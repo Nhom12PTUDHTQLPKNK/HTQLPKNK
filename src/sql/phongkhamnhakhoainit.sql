@@ -843,6 +843,46 @@ INSERT INTO PhieuThanhToan (maPhieu, maHoaDon, maKhachHang, maNhanVien, ngayThan
 ('PTT011', 'HD005', 'KH007', 'NV004', DATEADD(DAY, -2, CAST(GETDATE() AS DATE)), N'Tiền mặt', 200000.0, 0.0, N'Thanh toán mẫu'),
 ('PTT012', 'HD006', 'KH008', 'NV004', DATEADD(DAY, -1, CAST(GETDATE() AS DATE)), N'Tiền mặt', 100000.0, 0.0, N'Thanh toán mẫu'),
 ('PTT013', 'HD001', 'KH001', 'NV004', CAST(GETDATE() AS DATE), N'Tiền mặt', 200000.0, 0.0, N'Thanh toán mẫu');
+
+-- Dời dữ liệu phục vụ báo biểu về các ngày gần thời điểm khởi tạo.
+-- Nhờ vậy báo cáo mặc định 30 ngày có nhiều mốc ngày và dữ liệu nhiều nha sĩ/dịch vụ.
+UPDATE HoSoBenhAn
+SET ngayKham = DATEADD(DAY, CASE maBenhAn
+    WHEN 'BA001' THEN -1 WHEN 'BA002' THEN -3 WHEN 'BA003' THEN -5
+    WHEN 'BA004' THEN -8 WHEN 'BA005' THEN -12 WHEN 'BA006' THEN -18
+    WHEN 'BA007' THEN -22 END, CAST(GETDATE() AS DATE))
+WHERE maBenhAn IN ('BA001','BA002','BA003','BA004','BA005','BA006','BA007');
+
+UPDATE HoaDon
+SET ngayLap = DATEADD(DAY, CASE maHoaDon
+    WHEN 'HD001' THEN -1 WHEN 'HD002' THEN -3 WHEN 'HD003' THEN -5
+    WHEN 'HD004' THEN -12 WHEN 'HD005' THEN -18 WHEN 'HD006' THEN -22 END, CAST(GETDATE() AS DATE))
+WHERE maHoaDon IN ('HD001','HD002','HD003','HD004','HD005','HD006');
+
+UPDATE DonThuoc
+SET ngayKe = DATEADD(DAY, CASE maDonThuoc
+    WHEN 'DT001' THEN -3 WHEN 'DT002' THEN -5 WHEN 'DT003' THEN -22 END, CAST(GETDATE() AS DATE))
+WHERE maDonThuoc IN ('DT001','DT002','DT003');
+
+-- Bổ sung các đơn thuốc mẫu đa dạng theo thuốc, nha sĩ, số lượng và ngày kê.
+INSERT INTO DonThuoc (maDonThuoc, maBenhAn, maNhanVien, maKhachHang, maThuoc, tenThuoc, ngayKe, ghiChu, soLuong, cachDung)
+SELECT V.maDonThuoc, V.maBenhAn, V.maNhanVien, V.maKhachHang, V.maThuoc, T.TenThuoc,
+       DATEADD(DAY, -V.soNgayTruoc, CAST(GETDATE() AS DATE)), N'Dữ liệu mẫu báo biểu', V.soLuong, N'Dùng theo chỉ định của bác sĩ'
+FROM (VALUES
+    ('DT101','BA001','NV002','KH001','TH001',  6,  1),
+    ('DT102','BA002','NV003','KH002','TH002', 10,  2),
+    ('DT103','BA003','NV002','KH003','TH004',  1,  4),
+    ('DT104','BA004','NV001','KH004','TH003', 12,  6),
+    ('DT105','BA005','NV003','KH005','TH005',  8,  8),
+    ('DT106','BA006','NV002','KH007','TH006',  2, 10),
+    ('DT107','BA007','NV003','KH008','TH007',  5, 12),
+    ('DT108','BA001','NV002','KH001','TH008',  3, 14),
+    ('DT109','BA002','NV003','KH002','TH009',  2, 17),
+    ('DT110','BA003','NV002','KH003','TH010',  1, 20),
+    ('DT111','BA005','NV003','KH005','TH001', 14, 24),
+    ('DT112','BA007','NV003','KH008','TH004',  2, 28)
+) V(maDonThuoc,maBenhAn,maNhanVien,maKhachHang,maThuoc,soLuong,soNgayTruoc)
+JOIN THUOC T ON T.MaThuoc=V.maThuoc;
 GO
 
 -- Các hóa đơn mẫu đã được tính điểm trong dữ liệu ban đầu, không cộng lại khi chạy giao dịch mới.

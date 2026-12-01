@@ -359,6 +359,9 @@ public class ManHinhCapNhatKho extends JPanel {
             selectTxn(t.getId());
         } catch (IllegalArgumentException ex) {
             BoCongCuGiaoDien.warn(this, ex.getMessage());
+        } catch (java.sql.SQLException ex) {
+            ex.printStackTrace();
+            BoCongCuGiaoDien.warn(this, "Không đọc được giá nhập của lô thuốc từ SQL Server. Vui lòng kiểm tra kết nối và thử lại.");
         }
     }
 
