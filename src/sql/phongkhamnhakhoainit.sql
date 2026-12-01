@@ -19,9 +19,13 @@ GO
 
 
 -- Xóa bảng theo đúng thứ tự từ Bảng Con (có FK) đến Bảng Cha (Độc lập)
+IF OBJECT_ID('ChiTietChiDinhVatTu', 'U') IS NOT NULL DROP TABLE ChiTietChiDinhVatTu;
+IF OBJECT_ID('ChiTietHoaDonDichVu', 'U') IS NOT NULL DROP TABLE ChiTietHoaDonDichVu;
 IF OBJECT_ID('ChiTietChiDinh', 'U') IS NOT NULL DROP TABLE ChiTietChiDinh;
 IF OBJECT_ID('ChiTietKhamRang', 'U') IS NOT NULL DROP TABLE ChiTietKhamRang;
 IF OBJECT_ID('DanhMucTinhTrangRang', 'U') IS NOT NULL DROP TABLE DanhMucTinhTrangRang;
+IF OBJECT_ID('ChiTietHoaDonThuoc', 'U') IS NOT NULL DROP TABLE ChiTietHoaDonThuoc;
+IF OBJECT_ID('LoThuoc', 'U') IS NOT NULL DROP TABLE LoThuoc;
 IF OBJECT_ID('PhieuThanhToan', 'U') IS NOT NULL DROP TABLE PhieuThanhToan;
 IF OBJECT_ID('ChiTietHoaDon', 'U') IS NOT NULL DROP TABLE ChiTietHoaDon;
 IF OBJECT_ID('HoaDon', 'U') IS NOT NULL DROP TABLE HoaDon;
@@ -66,7 +70,14 @@ CREATE TABLE KhachHang (
     ngaySinh DATE,
     sdt VARCHAR(15),
     tienSuBenh NVARCHAR(MAX),
-    diemTichLuy INT DEFAULT 0
+    diemTichLuy INT NOT NULL CONSTRAINT DF_KhachHang_diemTichLuy DEFAULT 0,
+    hangThanhVien AS (CASE
+        WHEN diemTichLuy >= 200 THEN N'Vàng'
+        WHEN diemTichLuy >= 100 THEN N'Bạc'
+        WHEN diemTichLuy >= 50 THEN N'Đồng'
+        ELSE N'Thành viên'
+    END) PERSISTED,
+    CONSTRAINT CK_KhachHang_diemTichLuy CHECK (diemTichLuy >= 0)
 );
 
 -- Danh mục chức vụ dùng chung cho hồ sơ nhân viên
@@ -149,7 +160,7 @@ CREATE TABLE VatTu (
 CREATE TABLE KhuyenMai (
     maKhuyenMai VARCHAR(20) PRIMARY KEY,
     tenKhuyenMai NVARCHAR(100),
-    giaTriGiam FLOAT,
+    giaTriGiam FLOAT CONSTRAINT CK_KhuyenMai_giaTriGiam CHECK (giaTriGiam IS NULL OR giaTriGiam BETWEEN 0 AND 100),
     ngayBatDau DATE,
     ngayKetThuc DATE,
     trangThai BIT
@@ -266,6 +277,7 @@ CREATE TABLE THUOC (
     NhaSanXuat NVARCHAR(150),
     NuocSanXuat NVARCHAR(100),
     GiaNhap DECIMAL(18,2) NOT NULL CONSTRAINT DF_THUOC_GiaNhap DEFAULT 0,
+    GiaBan DECIMAL(18,2) NOT NULL CONSTRAINT DF_THUOC_GiaBan DEFAULT 0,
     QuyCachDongGoi NVARCHAR(150),
     MoTa NVARCHAR(1000),
     HinhAnh NVARCHAR(500),
@@ -273,6 +285,23 @@ CREATE TABLE THUOC (
     CONSTRAINT FK_THUOC_NHOMTHUOC FOREIGN KEY (MaNhomThuoc) REFERENCES NHOMTHUOC(MaNhomThuoc),
     CONSTRAINT FK_THUOC_DANGBAOCHE FOREIGN KEY (MaDangBaoChe) REFERENCES DANGBAOCHE(MaDangBaoChe),
     CONSTRAINT FK_THUOC_DUONGDUNG FOREIGN KEY (MaDuongDung) REFERENCES DUONGDUNG(MaDuongDung)
+);
+
+-- Lô thuốc lưu riêng tồn, hạn dùng và giá theo từng lô nhập.
+CREATE TABLE LoThuoc (
+    MaThuoc VARCHAR(20) NOT NULL,
+    SoLo NVARCHAR(50) NOT NULL,
+    HanSuDung DATE NULL,
+    SoLuongTon INT NOT NULL CONSTRAINT DF_LoThuoc_SoLuongTon DEFAULT 0,
+    DonViTinh NVARCHAR(100) NOT NULL CONSTRAINT DF_LoThuoc_DonViTinh DEFAULT N'Đơn vị',
+    GiaNhap DECIMAL(18,2) NOT NULL CONSTRAINT DF_LoThuoc_GiaNhap DEFAULT 0,
+    GiaBan DECIMAL(18,2) NOT NULL CONSTRAINT DF_LoThuoc_GiaBan DEFAULT 0,
+    NhaCungCap NVARCHAR(200) NULL,
+    GhiChu NVARCHAR(500) NULL,
+    NgayTao DATETIME2 NOT NULL CONSTRAINT DF_LoThuoc_NgayTao DEFAULT SYSDATETIME(),
+    CONSTRAINT PK_LoThuoc PRIMARY KEY (MaThuoc, SoLo),
+    CONSTRAINT FK_LoThuoc_THUOC FOREIGN KEY (MaThuoc) REFERENCES THUOC(MaThuoc),
+    CONSTRAINT CK_LoThuoc_Gia CHECK (SoLuongTon >= 0 AND GiaNhap >= 0 AND GiaBan >= 0)
 );
 
 -- 15. Bảng Thuốc Liều Dùng
@@ -361,10 +390,21 @@ CREATE TABLE HoaDon (
     maKhuyenMai VARCHAR(20),
     ngayLap DATE,
     loaiHoaDon NVARCHAR(40) NOT NULL DEFAULT N'Hóa đơn khám chữa bệnh',
+    tongTienTruocGiam DECIMAL(18,2) NOT NULL CONSTRAINT DF_HoaDon_tongTienTruocGiam DEFAULT 0,
+    giamHangThanhVien DECIMAL(18,2) NOT NULL CONSTRAINT DF_HoaDon_giamHangThanhVien DEFAULT 0,
+    giamKhuyenMai DECIMAL(18,2) NOT NULL CONSTRAINT DF_HoaDon_giamKhuyenMai DEFAULT 0,
+    tongThanhToan DECIMAL(18,2) NOT NULL CONSTRAINT DF_HoaDon_tongThanhToan DEFAULT 0,
+    diemDaCong BIT NOT NULL CONSTRAINT DF_HoaDon_diemDaCong DEFAULT 0,
     CONSTRAINT FK_HoaDon_HoSoBenhAn FOREIGN KEY (maBenhAn) REFERENCES HoSoBenhAn(maBenhAn),
     CONSTRAINT FK_HoaDon_KhachHang FOREIGN KEY (maKhachHang) REFERENCES KhachHang(maKhachHang),
     CONSTRAINT FK_HoaDon_NhanVien FOREIGN KEY (maNhanVien) REFERENCES NhanVien(maNhanVien),
-    CONSTRAINT FK_HoaDon_KhuyenMai FOREIGN KEY (maKhuyenMai) REFERENCES KhuyenMai(maKhuyenMai)
+    CONSTRAINT FK_HoaDon_KhuyenMai FOREIGN KEY (maKhuyenMai) REFERENCES KhuyenMai(maKhuyenMai),
+    CONSTRAINT CK_HoaDon_GiamGia CHECK (
+        tongTienTruocGiam >= 0 AND giamHangThanhVien >= 0 AND giamKhuyenMai >= 0
+        AND tongThanhToan >= 0
+        AND giamHangThanhVien + giamKhuyenMai <= tongTienTruocGiam
+        AND tongThanhToan = tongTienTruocGiam - giamHangThanhVien - giamKhuyenMai
+    )
 );
 
 -- 22. Bảng Chi Tiết Hóa Đơn
@@ -378,6 +418,29 @@ CREATE TABLE ChiTietHoaDon (
     CONSTRAINT FK_ChiTietHoaDon_HoaDon FOREIGN KEY (maHoaDon) REFERENCES HoaDon(maHoaDon),
     CONSTRAINT FK_ChiTietHoaDon_DichVu FOREIGN KEY (maDichVu) REFERENCES DichVu(maDichVu),
     CONSTRAINT FK_ChiTietHoaDon_VatTu FOREIGN KEY (maVatTu) REFERENCES VatTu(maVatTu)
+);
+
+CREATE TABLE ChiTietHoaDonDichVu (
+    maHoaDon VARCHAR(20) NOT NULL,
+    maDichVu VARCHAR(20) NOT NULL,
+    soLuong INT NOT NULL,
+    donGia DECIMAL(18,2) NOT NULL,
+    CONSTRAINT PK_ChiTietHoaDonDichVu PRIMARY KEY (maHoaDon,maDichVu),
+    CONSTRAINT FK_ChiTietHoaDonDichVu_HoaDon FOREIGN KEY (maHoaDon) REFERENCES HoaDon(maHoaDon),
+    CONSTRAINT FK_ChiTietHoaDonDichVu_DichVu FOREIGN KEY (maDichVu) REFERENCES DichVu(maDichVu),
+    CONSTRAINT CK_ChiTietHoaDonDichVu_SoLuong CHECK (soLuong>0 AND donGia>=0)
+);
+
+-- Giá thuốc được chốt theo từng hóa đơn để báo cáo không thay đổi khi cập nhật bảng giá.
+CREATE TABLE ChiTietHoaDonThuoc (
+    maHoaDon VARCHAR(20) NOT NULL,
+    maThuoc VARCHAR(20) NOT NULL,
+    soLuong INT NOT NULL,
+    donGiaBan DECIMAL(18,2) NOT NULL,
+    donGiaNhap DECIMAL(18,2) NOT NULL,
+    CONSTRAINT PK_ChiTietHoaDonThuoc PRIMARY KEY (maHoaDon, maThuoc),
+    CONSTRAINT FK_ChiTietHoaDonThuoc_HoaDon FOREIGN KEY (maHoaDon) REFERENCES HoaDon(maHoaDon),
+    CONSTRAINT FK_ChiTietHoaDonThuoc_THUOC FOREIGN KEY (maThuoc) REFERENCES THUOC(MaThuoc)
 );
 
 -- 23. Bảng Phiếu Thanh Toán
@@ -462,6 +525,19 @@ CREATE TABLE ChiTietChiDinh (
         REFERENCES RANG(MaRang)
 );
 GO
+
+-- Vật tư sử dụng được ghi gắn với từng chỉ định và chốt đơn giá tại thời điểm thêm.
+CREATE TABLE ChiTietChiDinhVatTu (
+    maChiDinh INT NOT NULL,
+    maVatTu VARCHAR(20) NOT NULL,
+    soLuong INT NOT NULL,
+    donGia DECIMAL(18,2) NOT NULL,
+    CONSTRAINT PK_ChiTietChiDinhVatTu PRIMARY KEY (maChiDinh, maVatTu),
+    CONSTRAINT FK_ChiTietChiDinhVatTu_ChiDinh FOREIGN KEY (maChiDinh) REFERENCES ChiTietChiDinh(maChiDinh) ON DELETE CASCADE,
+    CONSTRAINT FK_ChiTietChiDinhVatTu_VatTu FOREIGN KEY (maVatTu) REFERENCES VatTu(maVatTu),
+    CONSTRAINT CK_ChiTietChiDinhVatTu_SoLuong CHECK (soLuong > 0 AND donGia >= 0)
+);
+GO
 -- ----------------------------------------------------------------------------
 -- PHẦN 4: CHÈN DỮ LIỆU MẪU ĐẦY ĐỦ VÀ NGUYÊN BẢN
 -- ----------------------------------------------------------------------------
@@ -496,14 +572,25 @@ INSERT INTO TaiKhoan (tenDN, matKhau, trangThai, quyen, maNhanVien) VALUES
 ('yta', N'123456', 1, N'Y tá', 'NV005');
 
 -- 4. LichLamViec
-INSERT INTO LichLamViec (maLichLamViec, maNhanVien, ngayLamViec, gioBatDau, gioKetThuc, trangThai) VALUES
-('LLV001', 'NV001', '2026-10-29', '08:00', '12:00', N'Đã làm'),
-('LLV002', 'NV002', '2026-10-30', '08:00', '12:00', N'Đã làm'),
-('LLV003', 'NV003', '2026-11-2', '13:30', '17:30', N'Đang làm'),
-('LLV004', 'NV004', '2026-11-3', '13:30', '17:30', N'Đã xếp lịch'),
-('LLV005', 'NV005', '2026-11-4', '08:00', '12:00', N'Đã xếp lịch'),
-('LLV006', 'NV002', '2026-11-5', '08:00', '12:00', N'Đã xếp lịch'),
-('LLV007', 'NV003', '2026-11-5', '18:00', '21:00', N'Đã xếp lịch');
+;WITH Ngay AS (
+    SELECT CONVERT(DATE, '2026-12-01') AS ngayLamViec
+    UNION ALL
+    SELECT DATEADD(DAY, 1, ngayLamViec) FROM Ngay WHERE ngayLamViec < '2026-12-31'
+), BacSi AS (
+    SELECT 'NV001' AS maNhanVien, '08:00' AS gioBatDau, '12:00' AS gioKetThuc, 6 AS soNgayTuan
+    UNION ALL SELECT 'NV002', '13:30', '17:30', 5
+    UNION ALL SELECT 'NV003', '08:00', '12:00', 6
+), Lich AS (
+    SELECT B.maNhanVien, N.ngayLamViec, B.gioBatDau, B.gioKetThuc,
+           ROW_NUMBER() OVER (ORDER BY N.ngayLamViec, B.maNhanVien) AS stt
+    FROM Ngay N CROSS JOIN BacSi B
+    WHERE (DATEDIFF(DAY, '19000101', N.ngayLamViec) % 7) < B.soNgayTuan
+)
+INSERT INTO LichLamViec (maLichLamViec, maNhanVien, ngayLamViec, gioBatDau, gioKetThuc, trangThai)
+SELECT 'LLV26' + RIGHT('000' + CONVERT(VARCHAR(3), stt), 3), maNhanVien, ngayLamViec,
+       gioBatDau, gioKetThuc, N'Đã xếp lịch'
+FROM Lich
+OPTION (MAXRECURSION 31);
 
 
 
@@ -656,22 +743,32 @@ INSERT INTO DUONGDUNG (MaDuongDung, TenDuongDung, MoTa) VALUES
 ('DD004', N'Tiêm', N'Sử dụng bằng đường tiêm theo chỉ định chuyên môn'),
 ('DD005', N'Bôi tại chỗ', N'Sử dụng trực tiếp tại vùng cần điều trị');
 
+-- Giá bán mẫu theo đơn vị kê đơn; tham khảo giá công khai cho cùng hoạt chất/hàm lượng/quy cách nếu có.
+-- Một số thương hiệu/quy cách chưa có giá công khai phù hợp nên dùng giá mẫu để demo, cần rà lại trước khi vận hành thực tế.
 INSERT INTO THUOC (
     MaThuoc, TenThuoc, HoatChatChinh,
     MaNhomThuoc, MaDangBaoChe, MaDuongDung,
     NhaSanXuat, NuocSanXuat, QuyCachDongGoi,
-    MoTa, HinhAnh, TrangThai
+    MoTa, HinhAnh, TrangThai, GiaNhap, GiaBan
 ) VALUES
-('TH001', N'Amoxicillin 500mg', N'Amoxicillin', 'NT001', 'DBC001', 'DD001', N'GSK', N'Việt Nam', N'Hộp 10 vỉ x 10 viên', N'Kháng sinh nhóm Penicillin, sử dụng trong một số trường hợp nhiễm khuẩn răng miệng theo chỉ định nha sĩ.', N'/img/thuoc/amoxicillin.png', 1),
-('TH002', N'Metronidazole 250mg', N'Metronidazole', 'NT001', 'DBC001', 'DD001', N'Domesco', N'Việt Nam', N'Hộp 10 vỉ x 10 viên', N'Thuốc kháng khuẩn được sử dụng trong một số trường hợp nhiễm khuẩn kỵ khí.', N'/img/thuoc/metronidazole.png', 1),
-('TH003', N'Clindamycin 300mg', N'Clindamycin', 'NT001', 'DBC002', 'DD001', N'Pfizer', N'Mỹ', N'Hộp 10 vỉ x 10 viên', N'Kháng sinh nhóm Lincosamide, sử dụng theo chỉ định chuyên môn.', N'/img/thuoc/clindamycin.png', 1),
-('TH004', N'Paracetamol 500mg', N'Paracetamol', 'NT002', 'DBC001', 'DD001', N'Stada', N'Việt Nam', N'Hộp 10 vỉ x 10 viên', N'Thuốc giảm đau và hạ sốt.', N'/img/thuoc/paracetamol.png', 1),
-('TH005', N'Ibuprofen 400mg', N'Ibuprofen', 'NT003', 'DBC001', 'DD001', N'Abbott', N'Mỹ', N'Hộp 10 vỉ x 10 viên', N'Thuốc giảm đau, kháng viêm không steroid.', N'/img/thuoc/ibuprofen.png', 1),
-('TH006', N'Chlorhexidine 0.12%', N'Chlorhexidine', 'NT004', 'DBC003', 'DD002', N'Colgate', N'Mỹ', N'Chai 250ml', N'Dung dịch sát khuẩn khoang miệng, hỗ trợ kiểm soát mảng bám.', N'/img/thuoc/chlorhexidine.png', 1),
-('TH007', N'Povidone Iodine 10%', N'Povidone Iodine', 'NT004', 'DBC003', 'DD003', N'Betadine', N'Việt Nam', N'Chai 100ml', N'Dung dịch sát khuẩn dùng ngoài.', N'/img/thuoc/povidone.png', 1),
-('TH008', N'Dexamethasone 0.5mg', N'Dexamethasone', 'NT006', 'DBC001', 'DD001', N'Pharbaco', N'Việt Nam', N'Hộp 10 vỉ x 10 viên', N'Thuốc corticosteroid có tác dụng chống viêm.', N'/img/thuoc/dexamethasone.png', 1),
-('TH009', N'Lidocaine 2%', N'Lidocaine', 'NT005', 'DBC005', 'DD004', N'Pharmaceutical', N'Việt Nam', N'Hộp ống tiêm', N'Thuốc gây tê tại chỗ sử dụng trong thủ thuật nha khoa.', N'/img/thuoc/lidocaine.png', 1),
-('TH010', N'Gel Lidocaine 2%', N'Lidocaine', 'NT005', 'DBC004', 'DD005', N'Pharmaceutical', N'Việt Nam', N'Tuýp 10g', N'Chế phẩm gây tê tại chỗ dạng gel.', N'/img/thuoc/gel-lidocaine.png', 1);
+('TH001', N'Amoxicillin 500mg', N'Amoxicillin', 'NT001', 'DBC001', 'DD001', N'GSK', N'Việt Nam', N'Hộp 10 vỉ x 10 viên', N'Kháng sinh nhóm Penicillin, sử dụng trong một số trường hợp nhiễm khuẩn răng miệng theo chỉ định nha sĩ.', N'/img/thuoc/amoxicillin.png', 1, 700, 1000),
+('TH002', N'Metronidazole 250mg', N'Metronidazole', 'NT001', 'DBC001', 'DD001', N'Domesco', N'Việt Nam', N'Hộp 10 vỉ x 10 viên', N'Thuốc kháng khuẩn được sử dụng trong một số trường hợp nhiễm khuẩn kỵ khí.', N'/img/thuoc/metronidazole.png', 1, 200, 300),
+('TH003', N'Clindamycin 300mg', N'Clindamycin', 'NT001', 'DBC002', 'DD001', N'Pfizer', N'Mỹ', N'Hộp 10 vỉ x 10 viên', N'Kháng sinh nhóm Lincosamide, sử dụng theo chỉ định chuyên môn.', N'/img/thuoc/clindamycin.png', 1, 8000, 11000),
+('TH004', N'Paracetamol 500mg', N'Paracetamol', 'NT002', 'DBC001', 'DD001', N'Stada', N'Việt Nam', N'Hộp 10 vỉ x 10 viên', N'Thuốc giảm đau và hạ sốt.', N'/img/thuoc/paracetamol.png', 1, 350, 500),
+('TH005', N'Ibuprofen 400mg', N'Ibuprofen', 'NT003', 'DBC001', 'DD001', N'Abbott', N'Mỹ', N'Hộp 10 vỉ x 10 viên', N'Thuốc giảm đau, kháng viêm không steroid.', N'/img/thuoc/ibuprofen.png', 1, 420, 600),
+('TH006', N'Chlorhexidine 0.12%', N'Chlorhexidine', 'NT004', 'DBC003', 'DD002', N'Colgate', N'Mỹ', N'Chai 250ml', N'Dung dịch sát khuẩn khoang miệng, hỗ trợ kiểm soát mảng bám.', N'/img/thuoc/chlorhexidine.png', 1, 110000, 142000),
+('TH007', N'Povidone Iodine 10%', N'Povidone Iodine', 'NT004', 'DBC003', 'DD003', N'Betadine', N'Việt Nam', N'Chai 100ml', N'Dung dịch sát khuẩn dùng ngoài.', N'/img/thuoc/povidone.png', 1, 35000, 45000),
+('TH008', N'Dexamethasone 0.5mg', N'Dexamethasone', 'NT006', 'DBC001', 'DD001', N'Pharbaco', N'Việt Nam', N'Hộp 10 vỉ x 10 viên', N'Thuốc corticosteroid có tác dụng chống viêm.', N'/img/thuoc/dexamethasone.png', 1, 100, 150),
+('TH009', N'Lidocaine 2%', N'Lidocaine', 'NT005', 'DBC005', 'DD004', N'Pharmaceutical', N'Việt Nam', N'Hộp ống tiêm', N'Thuốc gây tê tại chỗ sử dụng trong thủ thuật nha khoa.', N'/img/thuoc/lidocaine.png', 1, 9000, 12000),
+('TH010', N'Gel Lidocaine 2%', N'Lidocaine', 'NT005', 'DBC004', 'DD005', N'Pharmaceutical', N'Việt Nam', N'Tuýp 10g', N'Chế phẩm gây tê tại chỗ dạng gel.', N'/img/thuoc/gel-lidocaine.png', 1, 22000, 30000);
+
+INSERT INTO LoThuoc (MaThuoc, SoLo, HanSuDung, SoLuongTon, DonViTinh, GiaNhap, GiaBan, NhaCungCap, GhiChu) VALUES
+('TH001', N'A101', DATEADD(DAY, 400, CAST(GETDATE() AS DATE)), 1200, N'Viên', 700, 1000, N'Công ty Dược phẩm ABC', N'Lô mẫu'),
+('TH001', N'A102', DATEADD(DAY, 20, CAST(GETDATE() AS DATE)), 100, N'Viên', 700, 1000, N'Công ty Dược phẩm ABC', N'Lô mẫu'),
+('TH002', N'MT2301', DATEADD(DAY, 300, CAST(GETDATE() AS DATE)), 120, N'Viên', 200, 300, N'Công ty Dược phẩm ABC', N'Lô mẫu'),
+('TH004', N'PA0907', DATEADD(DAY, -10, CAST(GETDATE() AS DATE)), 40, N'Viên', 350, 500, N'Công ty Dược phẩm XYZ', N'Lô mẫu hết hạn'),
+('TH004', N'PA1105', DATEADD(DAY, 500, CAST(GETDATE() AS DATE)), 500, N'Viên', 350, 500, N'Công ty Dược phẩm XYZ', N'Lô mẫu'),
+('TH009', N'LD77', DATEADD(DAY, 200, CAST(GETDATE() AS DATE)), 0, N'Ống tiêm', 9000, 12000, N'Công ty Dược phẩm ABC', N'Lô mẫu');
 
 INSERT INTO THUOCLIEUDUNG (MaThuoc, DoiTuong, LieuDung, TanSuat, ThoiGianSuDung, HuongDanSuDung) VALUES
 ('TH001', N'Người lớn', N'Theo liều lượng được nha sĩ hoặc bác sĩ kê đơn', N'Theo chỉ định', N'Theo liệu trình được kê đơn', N'Uống thuốc theo đơn, tuân thủ đầy đủ liệu trình điều trị'),
@@ -746,6 +843,89 @@ INSERT INTO PhieuThanhToan (maPhieu, maHoaDon, maKhachHang, maNhanVien, ngayThan
 ('PTT011', 'HD005', 'KH007', 'NV004', DATEADD(DAY, -2, CAST(GETDATE() AS DATE)), N'Tiền mặt', 200000.0, 0.0, N'Thanh toán mẫu'),
 ('PTT012', 'HD006', 'KH008', 'NV004', DATEADD(DAY, -1, CAST(GETDATE() AS DATE)), N'Tiền mặt', 100000.0, 0.0, N'Thanh toán mẫu'),
 ('PTT013', 'HD001', 'KH001', 'NV004', CAST(GETDATE() AS DATE), N'Tiền mặt', 200000.0, 0.0, N'Thanh toán mẫu');
+GO
+
+-- Các hóa đơn mẫu đã được tính điểm trong dữ liệu ban đầu, không cộng lại khi chạy giao dịch mới.
+UPDATE h
+SET diemDaCong = 1
+FROM HoaDon h
+WHERE EXISTS (SELECT 1 FROM PhieuThanhToan p WHERE p.maHoaDon = h.maHoaDon AND p.daThanhToan > 0);
+GO
+
+-- Điểm chỉ được cập nhật tự động trong trigger thanh toán.
+CREATE TRIGGER dbo.TR_KhachHang_BaoVeDiemTichLuy
+ON dbo.KhachHang
+AFTER UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF UPDATE(diemTichLuy)
+       AND ISNULL(TRY_CONVERT(INT, SESSION_CONTEXT(N'capNhatDiemTuThanhToan')), 0) <> 1
+       AND EXISTS (
+           SELECT 1 FROM inserted i
+           JOIN deleted d ON d.maKhachHang = i.maKhachHang
+           WHERE ISNULL(i.diemTichLuy, 0) <> ISNULL(d.diemTichLuy, 0)
+       )
+    BEGIN
+        ;THROW 51001, N'Điểm tích lũy chỉ được cộng tự động khi thanh toán hóa đơn.', 1;
+    END
+END;
+GO
+
+-- Cộng điểm đúng một lần khi hóa đơn đã thanh toán đủ. 50.000 đồng = 1 điểm.
+CREATE TRIGGER dbo.TR_PhieuThanhToan_CongDiemKhachHang
+ON dbo.PhieuThanhToan
+AFTER INSERT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    DECLARE @HoaDonDuocCong TABLE (
+        maBenhAn VARCHAR(20),
+        maKhachHang VARCHAR(20),
+        tongTienTruocGiam DECIMAL(18,2)
+    );
+
+    ;WITH BenhAnLienQuan AS (
+        SELECT DISTINCT h.maBenhAn
+        FROM inserted i JOIN dbo.HoaDon h ON h.maHoaDon=i.maHoaDon
+        WHERE h.maBenhAn IS NOT NULL
+    ), TinhTrangHoaDon AS (
+        SELECT h.maHoaDon,h.maBenhAn,h.maKhachHang,h.tongThanhToan,h.tongTienTruocGiam,
+               ISNULL(SUM(p.daThanhToan),0) AS daThu
+        FROM dbo.HoaDon h
+        JOIN BenhAnLienQuan b ON b.maBenhAn=h.maBenhAn
+        LEFT JOIN dbo.PhieuThanhToan p ON p.maHoaDon=h.maHoaDon
+        GROUP BY h.maHoaDon,h.maBenhAn,h.maKhachHang,h.tongThanhToan,h.tongTienTruocGiam
+    ), BenhAnDaThanhToan AS (
+        SELECT maBenhAn
+        FROM TinhTrangHoaDon
+        GROUP BY maBenhAn
+        HAVING MIN(CASE WHEN daThu>=tongThanhToan THEN 1 ELSE 0 END)=1
+    )
+    UPDATE h
+    SET diemDaCong = 1
+    OUTPUT inserted.maBenhAn,inserted.maKhachHang,inserted.tongTienTruocGiam
+    INTO @HoaDonDuocCong(maBenhAn,maKhachHang,tongTienTruocGiam)
+    FROM dbo.HoaDon h WITH (UPDLOCK, ROWLOCK)
+    JOIN BenhAnDaThanhToan d ON d.maBenhAn=h.maBenhAn
+    WHERE h.diemDaCong=0;
+
+    IF EXISTS (SELECT 1 FROM @HoaDonDuocCong WHERE tongTienTruocGiam>0)
+    BEGIN
+        EXEC sys.sp_set_session_context @key=N'capNhatDiemTuThanhToan', @value=1;
+
+        UPDATE kh
+        SET diemTichLuy = kh.diemTichLuy + d.diemCong
+        FROM dbo.KhachHang kh
+        JOIN (
+            SELECT maKhachHang,CONVERT(INT,FLOOR(SUM(tongTienTruocGiam)/50000.0)) AS diemCong
+            FROM @HoaDonDuocCong GROUP BY maKhachHang
+        ) d ON d.maKhachHang = kh.maKhachHang;
+
+        EXEC sys.sp_set_session_context @key=N'capNhatDiemTuThanhToan', @value=NULL;
+    END
+END;
 GO
 
 

@@ -3,6 +3,7 @@ package controllers;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -73,15 +74,17 @@ public final class BoNhoKho {
         private final LoaiGiaoDichKho type;
         private final LocalDate expiry;
         private final int qty;
+        private final BigDecimal donGiaNhap;
         private final LocalDateTime createdAt;
         private TrangThaiGiaoDichKho status = TrangThaiGiaoDichKho.CHO_XAC_NHAN;
         private LocalDateTime confirmedAt;
         private String confirmedBy = "";
 
         GiaoDichKho(String id, LoaiGiaoDichKho type, String itemCode, String lotNo, LocalDate expiry, int qty,
-            String reason, String createdBy, LocalDateTime createdAt) {
+            String reason, String createdBy, LocalDateTime createdAt, BigDecimal donGiaNhap) {
             this.id = id; this.type = type; this.itemCode = itemCode; this.lotNo = lotNo; this.expiry = expiry;
             this.qty = qty; this.reason = reason; this.createdBy = createdBy; this.createdAt = createdAt;
+            this.donGiaNhap = donGiaNhap == null ? BigDecimal.ZERO : donGiaNhap;
         }
         void markConfirmed(LocalDateTime at, String by) { status = TrangThaiGiaoDichKho.DA_XAC_NHAN; confirmedAt = at; confirmedBy = by; }
         void markCancelled(LocalDateTime at, String by) { status = TrangThaiGiaoDichKho.DA_HUY; confirmedAt = at; confirmedBy = by; }
@@ -92,6 +95,8 @@ public final class BoNhoKho {
         public String getLotNo() { return lotNo; }
         public LocalDate getExpiry() { return expiry; }
         public int getQty() { return qty; }
+        public BigDecimal getDonGiaNhap() { return donGiaNhap; }
+        public BigDecimal getThanhTien() { return donGiaNhap.multiply(BigDecimal.valueOf(Math.abs((long) getDelta()))); }
         public String getReason() { return reason; }
         public String getCreatedBy() { return createdBy; }
         public LocalDateTime getCreatedAt() { return createdAt; }
@@ -99,6 +104,18 @@ public final class BoNhoKho {
         public LocalDateTime getConfirmedAt() { return confirmedAt; }
         public String getConfirmedBy() { return confirmedBy; }
         public int getDelta() { return type == LoaiGiaoDichKho.XUAT ? -qty : qty; }
+    }
+
+    public static final class LoThuocSnapshot {
+        public final String maThuoc, tenThuoc, soLo, donViTinh;
+        public final LocalDate hanSuDung;
+        public final int soLuongTon;
+        public final BigDecimal giaNhap;
+        public LoThuocSnapshot(String maThuoc, String tenThuoc, String soLo, String donViTinh,
+                               LocalDate hanSuDung, int soLuongTon, BigDecimal giaNhap) {
+            this.maThuoc=maThuoc; this.tenThuoc=tenThuoc; this.soLo=soLo; this.donViTinh=donViTinh;
+            this.hanSuDung=hanSuDung; this.soLuongTon=soLuongTon; this.giaNhap=giaNhap;
+        }
     }
 
     public static final class DongTonKho {
@@ -170,20 +187,59 @@ public final class BoNhoKho {
     public synchronized List<MatHang> items() { return new ArrayList<MatHang>(items.values()); }
     public synchronized MatHang item(String code) { return items.get(normCode(code)); }
 
+    /** Replaces in-memory medicine stock with SQL lot balances. */
+    public synchronized void replaceMedicineLots(List<LoThuocSnapshot> lots) {
+        java.util.Set<String> medicineCodes = new java.util.HashSet<String>();
+        for (MatHang item : items.values()) if (item.getCategory() == DanhMucKho.THUOC) medicineCodes.add(item.getCode());
+        for (String code : medicineCodes) {
+            items.remove(code);
+            final String prefix=code+"|";
+            lotExpiry.keySet().removeIf(k->k.startsWith(prefix));
+        }
+        java.util.Iterator<GiaoDichKho> iterator=txns.iterator();
+        while(iterator.hasNext()) if(medicineCodes.contains(iterator.next().getItemCode())) iterator.remove();
+        int row=1;
+        for(LoThuocSnapshot lot:lots) {
+            String code=normCode(lot.maThuoc), batch=normLot(lot.soLo);
+            items.put(code,new MatHang(code,lot.tenThuoc,DanhMucKho.THUOC,
+                    lot.donViTinh==null||lot.donViTinh.trim().isEmpty()?"Đơn vị":lot.donViTinh,0));
+            if(lot.hanSuDung!=null)lotExpiry.put(key(code,batch),lot.hanSuDung);
+            LocalDateTime now=LocalDateTime.now();
+            GiaoDichKho snapshot=new GiaoDichKho(String.format("SQL%05d",row++),LoaiGiaoDichKho.NHAP,
+                    code,batch,lot.hanSuDung,lot.soLuongTon,"","SQL Server",now,lot.giaNhap);
+            snapshot.markConfirmed(now,"SQL Server"); txns.add(snapshot);
+        }
+        fire();
+    }
+
+    /** Adds a newly-created SQL lot to the live inventory view without dropping pending movements. */
+    public synchronized void addMedicineLot(LoThuocSnapshot lot) {
+        String code=normCode(lot.maThuoc), batch=normLot(lot.soLo);
+        String k=key(code,batch);
+        if(lotExpiry.containsKey(k)||!lotsOf(code,false).isEmpty()&&lotsOf(code,false).contains(batch))
+            throw bad("Lô thuốc đã tồn tại trong bộ nhớ kho: "+batch);
+        items.put(code,new MatHang(code,lot.tenThuoc,DanhMucKho.THUOC,
+                lot.donViTinh==null||lot.donViTinh.trim().isEmpty()?"Đơn vị":lot.donViTinh,0));
+        if(lot.hanSuDung!=null)lotExpiry.put(k,lot.hanSuDung);
+        LocalDateTime now=LocalDateTime.now();
+        GiaoDichKho snapshot=new GiaoDichKho("SQLNEW"+System.nanoTime(),LoaiGiaoDichKho.NHAP,
+                code,batch,lot.hanSuDung,lot.soLuongTon,"Tạo lô thuốc mới","SQL Server",now,lot.giaNhap);
+        snapshot.markConfirmed(now,"SQL Server"); txns.add(snapshot); fire();
+    }
+
     public synchronized GiaoDichKho create(LoaiGiaoDichKho type, String itemCode, String lotNo, LocalDate expiry,
                                    int qty, String reason, String user) {
+        return create(type,itemCode,lotNo,expiry,qty,reason,user,BigDecimal.ZERO);
+    }
+
+    public synchronized GiaoDichKho create(LoaiGiaoDichKho type, String itemCode, String lotNo, LocalDate expiry,
+                                   int qty, String reason, String user, BigDecimal donGiaNhap) {
         if (type == null) throw bad("Chưa chọn loại giao dịch.");
         MatHang it = requireItem(itemCode);
         String lot = normLot(lotNo);
         String why = reason == null ? "" : reason.trim();
-        if (type == LoaiGiaoDichKho.DIEU_CHINH) {
-            if (qty == 0) throw bad("Số lượng điều chỉnh phải khác 0.");
-            if (why.isEmpty()) throw bad("Điều chỉnh tồn kho bắt buộc phải có lý do.");
-        } else {
-            if (qty <= 0) throw bad("Số lượng phải lớn hơn 0.");
-            if (type == LoaiGiaoDichKho.XUAT && why.isEmpty()) throw bad("Xuất kho bắt buộc phải ghi lý do / bộ phận nhận.");
-        }
-        GiaoDichKho t = new GiaoDichKho(nextId(type), type, it.getCode(), lot, expiry, qty, why, nonEmpty(user), LocalDateTime.now());
+        if (qty < 1) throw bad("Số lượng phải ít nhất là 1.");
+        GiaoDichKho t = new GiaoDichKho(nextId(type), type, it.getCode(), lot, expiry, qty, why, nonEmpty(user), LocalDateTime.now(), donGiaNhap);
         validate(t);
         txns.add(t);
         fire();
@@ -346,6 +402,7 @@ public final class BoNhoKho {
     }
 
     private void validate(GiaoDichKho t) {
+        if (t.getQty() < 1) throw bad("Số lượng phải ít nhất là 1.");
         LocalDate today = LocalDate.now();
         String code = t.getItemCode(), lot = t.getLotNo();
         LocalDate known = lotExpiry.get(key(code, lot));
@@ -438,8 +495,11 @@ public final class BoNhoKho {
         seedTxn(LoaiGiaoDichKho.NHAP, "VT003", "", null, 100, "Công ty Vật tư Y tế Việt", 35, true);
         seedTxn(LoaiGiaoDichKho.NHAP, "TB001", "", null, 3, "Mua mới thiết bị", 80, true);
         seedTxn(LoaiGiaoDichKho.NHAP, "TB002", "", null, 2, "Mua mới thiết bị", 80, true);
-        seedTxn(LoaiGiaoDichKho.DIEU_CHINH, "TB002", "", null, -1, "Hỏng, thanh lý", 5, true);
+        seedTxn(LoaiGiaoDichKho.DIEU_CHINH, "TB002", "", null, 1, "Kiểm kê tăng bổ sung", 5, true);
         seedTxn(LoaiGiaoDichKho.NHAP, "TH002", "MT2302", today.plusDays(400), 200, "Công ty Dược phẩm ABC", 0, false);
+        seedTxn(LoaiGiaoDichKho.NHAP, "VT003", "", null, 12, "", 0, false);
+        seedTxn(LoaiGiaoDichKho.XUAT, "VT001", "GT01", null, 2, "", 0, false);
+        seedTxn(LoaiGiaoDichKho.DIEU_CHINH, "TB001", "", null, 1, "", 0, false);
     }
 
     private void put(String code, String name, DanhMucKho cat, String unit, int min) {
@@ -449,7 +509,7 @@ public final class BoNhoKho {
     private void seedTxn(LoaiGiaoDichKho type, String code, String lot, LocalDate exp, int qty, String reason, int daysAgo, boolean confirmed) {
         LocalDateTime at = LocalDateTime.now().minusDays(daysAgo).withHour(9).withMinute(0).withSecond(0).withNano(0);
         if (daysAgo == 0) at = LocalDateTime.now().minusMinutes(30);
-        GiaoDichKho t = new GiaoDichKho(nextId(type), type, code, normLot(lot), exp, qty, reason, "Hệ thống", at);
+        GiaoDichKho t = new GiaoDichKho(nextId(type), type, code, normLot(lot), exp, qty, reason, "Hệ thống", at, BigDecimal.ZERO);
         txns.add(t);
         if (confirmed) {
             String k = key(code, t.getLotNo());

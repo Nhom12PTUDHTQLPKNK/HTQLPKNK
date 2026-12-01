@@ -462,7 +462,7 @@ public class ManHinhDanhMucThuoc extends JPanel {
         actions.add(btnRefresh);
         top.add(actions, BorderLayout.NORTH);
 
-        String[] columns = {"Mã thuốc", "Tên thuốc", "Hoạt chất chính", "Nhóm thuốc", "Dạng bào chế", "Đường dùng", "Giá nhập (VNĐ)", "Trạng thái"};
+        String[] columns = {"Mã thuốc", "Tên thuốc", "Hoạt chất chính", "Nhóm thuốc", "Dạng bào chế", "Đường dùng", "Giá nhập (VNĐ)", "Giá bán (VNĐ)", "Trạng thái"};
         tableModel = new DefaultTableModel(columns, 0) {
             public boolean isCellEditable(int row, int column) { return false; }
         };
@@ -470,7 +470,7 @@ public class ManHinhDanhMucThuoc extends JPanel {
         medicineTable = new JTable(tableModel);
         styleTable(medicineTable);
 
-        int[] widths = {85, 155, 125, 145, 110, 105, 105, 120};
+        int[] widths = {85, 155, 125, 145, 110, 105, 105, 105, 120};
         for (int i = 0; i < widths.length; i++) {
             medicineTable.getColumnModel().getColumn(i).setPreferredWidth(widths[i]);
         }
@@ -765,7 +765,7 @@ public class ManHinhDanhMucThuoc extends JPanel {
         panel.setBackground(Color.WHITE);
         panel.setBorder(new EmptyBorder(8, 2, 4, 2));
 
-        String[] names = {"Mã thuốc", "Tên thuốc", "Hoạt chất chính", "Nhóm thuốc", "Dạng bào chế", "Đường dùng", "Nhà sản xuất", "Nước sản xuất", "Quy cách đóng gói", "Giá nhập (VNĐ)", "Trạng thái"};
+        String[] names = {"Mã thuốc", "Tên thuốc", "Hoạt chất chính", "Nhóm thuốc", "Dạng bào chế", "Đường dùng", "Nhà sản xuất", "Nước sản xuất", "Quy cách đóng gói", "Giá nhập (VNĐ)", "Giá bán (VNĐ)", "Trạng thái"};
         generalValues = new JLabel[names.length];
         panel.add(createInfoGrid(names, generalValues), BorderLayout.NORTH);
 
@@ -922,7 +922,7 @@ public class ManHinhDanhMucThuoc extends JPanel {
 
         for (int i = start; i < end; i++) {
             DuLieuThuoc m = filteredMedicines.get(i);
-            tableModel.addRow(new Object[]{m.code, m.name, m.activeIngredient, m.group, m.form, m.route, formatPrice(m.purchasePrice), m.status});
+            tableModel.addRow(new Object[]{m.code, m.name, m.activeIngredient, m.group, m.form, m.route, formatPrice(m.purchasePrice), formatPrice(m.salePrice), m.status});
         }
 
         lblPage.setText("Trang " + currentPage + "/" + totalPages);
@@ -939,7 +939,7 @@ public class ManHinhDanhMucThuoc extends JPanel {
             "SELECT T.MaThuoc, T.TenThuoc, T.HoatChatChinh, " +
             "N.TenNhomThuoc, DBC.TenDangBaoChe, DD.TenDuongDung, " +
             "T.NhaSanXuat, T.NuocSanXuat, T.QuyCachDongGoi, " +
-            "T.MoTa, T.HinhAnh, T.TrangThai, T.GiaNhap " +
+            "T.MoTa, T.HinhAnh, T.TrangThai, T.GiaNhap, T.GiaBan " +
             "FROM THUOC T " +
             "LEFT JOIN NHOMTHUOC N ON T.MaNhomThuoc = N.MaNhomThuoc " +
             "LEFT JOIN DANGBAOCHE DBC ON T.MaDangBaoChe = DBC.MaDangBaoChe " +
@@ -966,6 +966,7 @@ public class ManHinhDanhMucThuoc extends JPanel {
                 m.imagePath = rs.getString("HinhAnh");
                 m.status = rs.getBoolean("TrangThai") ? "Đang kinh doanh" : "Ngừng kinh doanh";
                 m.purchasePrice = rs.getBigDecimal("GiaNhap");
+                m.salePrice = rs.getBigDecimal("GiaBan");
 
                 // Tải bổ sung thông tin chi tiết an toàn
                 loadDetailDataForMedicine(conn, m);
@@ -1068,7 +1069,7 @@ public class ManHinhDanhMucThuoc extends JPanel {
         lblStatus.setForeground(active ? GREEN : RED);
         lblStatus.setBackground(active ? GREEN_BG : PINK_BG);
 
-        String[] general = {safe(m.code), safe(m.name), safe(m.activeIngredient), safe(m.group), safe(m.form), safe(m.route), safe(m.manufacturer), safe(m.country), safe(m.packageInfo), formatPrice(m.purchasePrice), safe(m.status)};
+        String[] general = {safe(m.code), safe(m.name), safe(m.activeIngredient), safe(m.group), safe(m.form), safe(m.route), safe(m.manufacturer), safe(m.country), safe(m.packageInfo), formatPrice(m.purchasePrice), formatPrice(m.salePrice), safe(m.status)};
         for (int i = 0; i < general.length; i++) generalValues[i].setText(general[i]);
 
         String[] dosage = {safe(m.adultDosage), safe(m.childDosage), safe(m.frequency), safe(m.duration)};
@@ -1128,7 +1129,7 @@ public class ManHinhDanhMucThuoc extends JPanel {
         dialog.setLocationRelativeTo(this);
         dialog.setLayout(new BorderLayout(10, 10));
 
-        JPanel formPanel = new JPanel(new GridLayout(9, 2, 10, 10));
+        JPanel formPanel = new JPanel(new GridLayout(10, 2, 10, 10));
         formPanel.setBorder(new EmptyBorder(15, 15, 15, 15));
 
         JTextField tfCode = new JTextField(medicine != null ? medicine.code : "");
@@ -1146,6 +1147,7 @@ public class ManHinhDanhMucThuoc extends JPanel {
         JTextField tfManuf = new JTextField(medicine != null ? medicine.manufacturer : "");
         JTextField tfCountry = new JTextField(medicine != null ? medicine.country : "");
         JTextField tfPurchasePrice = new JTextField(medicine != null && medicine.purchasePrice != null ? medicine.purchasePrice.toPlainString() : "0");
+        JTextField tfSalePrice = new JTextField(medicine != null && medicine.salePrice != null ? medicine.salePrice.toPlainString() : "0");
         
         if (medicine != null) {
             tfCode.setEditable(false);
@@ -1169,6 +1171,8 @@ public class ManHinhDanhMucThuoc extends JPanel {
         formPanel.add(tfCountry);
         formPanel.add(new JLabel("Giá nhập (VNĐ):"));
         formPanel.add(tfPurchasePrice);
+        formPanel.add(new JLabel("Giá bán (VNĐ):"));
+        formPanel.add(tfSalePrice);
 
         JPanel btnPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         JButton btnSave = createButton("Lưu", true);
@@ -1191,16 +1195,17 @@ public class ManHinhDanhMucThuoc extends JPanel {
                 return;
             }
 
-            java.math.BigDecimal purchasePrice;
+            java.math.BigDecimal purchasePrice, salePrice;
             try {
                 purchasePrice = new java.math.BigDecimal(tfPurchasePrice.getText().trim().replace(",", ""));
-                if (purchasePrice.signum() < 0) throw new NumberFormatException();
+                salePrice = new java.math.BigDecimal(tfSalePrice.getText().trim().replace(",", ""));
+                if (purchasePrice.signum() < 0 || salePrice.signum() < 0) throw new NumberFormatException();
             } catch (NumberFormatException ex) {
-                JOptionPane.showMessageDialog(dialog, "Giá nhập phải là số không âm.", "Lỗi", JOptionPane.ERROR_MESSAGE);
+                JOptionPane.showMessageDialog(dialog, "Giá nhập và giá bán phải là số không âm.", "Lỗi", JOptionPane.ERROR_MESSAGE);
                 return;
             }
 
-            if (saveOrUpdateMedicineToDB(code, name, tfActive.getText().trim(), selectedGroup.key, selectedForm.key, selectedRoute.key, tfManuf.getText().trim(), tfCountry.getText().trim(), purchasePrice, medicine == null)) {
+            if (saveOrUpdateMedicineToDB(code, name, tfActive.getText().trim(), selectedGroup.key, selectedForm.key, selectedRoute.key, tfManuf.getText().trim(), tfCountry.getText().trim(), purchasePrice, salePrice, medicine == null)) {
                 dialog.dispose();
                 loadMedicinesFromDatabase();
             }
@@ -1243,10 +1248,10 @@ public class ManHinhDanhMucThuoc extends JPanel {
         }
     }
 
-    private boolean saveOrUpdateMedicineToDB(String code, String name, String active, String maNhom, String maDBC, String maDD, String manuf, String country, java.math.BigDecimal purchasePrice, boolean isInsert) {
+    private boolean saveOrUpdateMedicineToDB(String code, String name, String active, String maNhom, String maDBC, String maDD, String manuf, String country, java.math.BigDecimal purchasePrice, java.math.BigDecimal salePrice, boolean isInsert) {
         String sql = isInsert 
-            ? "INSERT INTO THUOC (MaThuoc, TenThuoc, HoatChatChinh, MaNhomThuoc, MaDangBaoChe, MaDuongDung, NhaSanXuat, NuocSanXuat, GiaNhap, TrangThai) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1)"
-            : "UPDATE THUOC SET TenThuoc = ?, HoatChatChinh = ?, MaNhomThuoc = ?, MaDangBaoChe = ?, MaDuongDung = ?, NhaSanXuat = ?, NuocSanXuat = ?, GiaNhap = ? WHERE MaThuoc = ?";
+            ? "INSERT INTO THUOC (MaThuoc, TenThuoc, HoatChatChinh, MaNhomThuoc, MaDangBaoChe, MaDuongDung, NhaSanXuat, NuocSanXuat, GiaNhap, GiaBan, TrangThai) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)"
+            : "UPDATE THUOC SET TenThuoc = ?, HoatChatChinh = ?, MaNhomThuoc = ?, MaDangBaoChe = ?, MaDuongDung = ?, NhaSanXuat = ?, NuocSanXuat = ?, GiaNhap = ?, GiaBan = ? WHERE MaThuoc = ?";
 
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
@@ -1260,6 +1265,7 @@ public class ManHinhDanhMucThuoc extends JPanel {
                 pstmt.setString(7, manuf);
                 pstmt.setString(8, country);
                 pstmt.setBigDecimal(9, purchasePrice);
+                pstmt.setBigDecimal(10, salePrice);
             } else {
                 pstmt.setString(1, name);
                 pstmt.setString(2, active);
@@ -1269,7 +1275,8 @@ public class ManHinhDanhMucThuoc extends JPanel {
                 pstmt.setString(6, manuf);
                 pstmt.setString(7, country);
                 pstmt.setBigDecimal(8, purchasePrice);
-                pstmt.setString(9, code);
+                pstmt.setBigDecimal(9, salePrice);
+                pstmt.setString(10, code);
             }
             int affected = pstmt.executeUpdate();
             if (affected == 0) {
@@ -1336,7 +1343,7 @@ public class ManHinhDanhMucThuoc extends JPanel {
         public String adultDosage, childDosage, frequency, duration, dosageNote;
         public String indication, caution;
         public String imagePath;
-        public java.math.BigDecimal purchasePrice;
+        public java.math.BigDecimal purchasePrice, salePrice;
 
         public DuLieuThuoc() {}
     }

@@ -60,6 +60,9 @@ import javax.swing.table.DefaultTableModel;
 import javax.swing.table.JTableHeader;
 
 import models.dao.ChiTietChiDinhDAO;
+import models.dao.ChiTietChiDinhVatTuDAO;
+import models.dao.ChiTietChiDinhVatTuDAO.VatTuLuaChon;
+import models.dao.ChiTietChiDinhVatTuDAO.VatTuSuDung;
 import models.dao.ChiTietKhamRangDAO;
 import models.dao.DichVuDAO;
 import models.dao.HoSoBenhAnDAO;
@@ -1815,17 +1818,23 @@ private JPanel createPatientHeader() {
         header.add(btnAdd, BorderLayout.EAST);
         indicationPanel.add(header, BorderLayout.NORTH);
 
-        String[] indicationColumns = {"STT", "Dịch vụ / Chỉ định", "Số lượng", "Đơn vị", "Ghi chú", "Xóa"};
+        String[] indicationColumns = {"STT", "Dịch vụ / Chỉ định", "Số lượng", "Đơn vị", "Ghi chú", "Xóa", "Mã chỉ định"};
         indicationModel = new DefaultTableModel(indicationColumns, 0) {
             @Override public boolean isCellEditable(int row, int column) { return column == 5; }
         };
         
         tblIndication = new JTable(indicationModel);
         styleTable(tblIndication);
+        tblIndication.removeColumn(tblIndication.getColumnModel().getColumn(6));
         
         tblIndication.getColumnModel().getColumn(5).setCellRenderer(new BoVeThaoTac("Xóa"));
         tblIndication.getColumnModel().getColumn(5).setCellEditor(new BoSuaThaoTac(tblIndication, row -> {
             if (row >= 0 && row < indicationModel.getRowCount()) {
+                int maChiDinh = ((Number)indicationModel.getValueAt(row,6)).intValue();
+                if(maChiDinh>0) {
+                    try { new ChiTietChiDinhDAO().delete(maChiDinh); }
+                    catch(SQLException ex) { JOptionPane.showMessageDialog(this,"Không xóa được chỉ định và vật tư liên quan: "+ex.getMessage(),"Lỗi",JOptionPane.ERROR_MESSAGE); return; }
+                }
                 indicationModel.removeRow(row);
                 updateSTT(indicationModel);
             }
@@ -2014,7 +2023,7 @@ private JPanel createPatientHeader() {
                 }
             }
 
-            String sqlCD = "SELECT ctd.maDichVu, dv.tenDichVu, ctd.soLuong, ctd.donVi, ctd.ghiChu " +
+            String sqlCD = "SELECT ctd.maChiDinh,ctd.maDichVu, dv.tenDichVu, ctd.soLuong, ctd.donVi, ctd.ghiChu " +
                            "FROM ChiTietChiDinh ctd " +
                            "LEFT JOIN DichVu dv ON ctd.maDichVu = dv.maDichVu " +
                            "WHERE ctd.maBenhAn = ?";
@@ -2030,7 +2039,8 @@ private JPanel createPatientHeader() {
                             rs.getInt("soLuong"),
                             rs.getString("donVi"),
                             rs.getString("ghiChu"),
-                            "Xóa"
+                            "Xóa",
+                            rs.getInt("maChiDinh")
                         });
                     }
                 }
@@ -2352,6 +2362,7 @@ private JPanel createPatientHeader() {
 
             String soLuong = txtQuantity.getText().trim();
             String ghiChu = txtDescription.getText().trim();
+            int indicationId = 0;
 
             try {
                 int quantity = Integer.parseInt(soLuong);
@@ -2365,13 +2376,14 @@ private JPanel createPatientHeader() {
                     ChiTietChiDinh ctd = new ChiTietChiDinh();
                     ctd.setMaBenhAn(maLichHen);
                     ctd.setMaDichVu(selected.maDV);
-                    if (selectedTooth != null) {
+                    if (selectedTooth != null && !isTeethCleaningService(selected)) {
                         ctd.setMaRang(selectedTooth.code);
                     }
                     ctd.setSoLuong(quantity);
                     ctd.setDonVi(selected.donVi);
                     ctd.setGhiChu(ghiChu);
-                    chiDinhDAO.insert(ctd);
+                    if (!chiDinhDAO.insert(ctd)) throw new SQLException("Không lưu được chỉ định dịch vụ.");
+                    indicationId = ctd.getMaChiDinh();
                 }
 
                 if (indicationModel != null) {
@@ -2381,10 +2393,13 @@ private JPanel createPatientHeader() {
                         quantity,
                         selected.donVi,
                         ghiChu,
-                        "Xóa"
+                        "Xóa",
+                        indicationId
                     });
                 }
+                final int savedIndicationId = indicationId;
                 dialog.dispose();
+                if (savedIndicationId > 0) SwingUtilities.invokeLater(() -> showMaterialUsageDialog(savedIndicationId));
             } catch (NumberFormatException ex) {
                 JOptionPane.showMessageDialog(dialog, "Số lượng phải là số nguyên dương!");
                 txtQuantity.requestFocus();
@@ -2400,6 +2415,74 @@ private JPanel createPatientHeader() {
 
         dialog.add(root);
         dialog.setVisible(true);
+    }
+
+    private void showMaterialUsageDialog(int maChiDinh) {
+        ChiTietChiDinhVatTuDAO dao = new ChiTietChiDinhVatTuDAO();
+        List<VatTuLuaChon> available;
+        try { available = dao.getVatTuCoTheSuDung(); }
+        catch (SQLException ex) {
+            JOptionPane.showMessageDialog(this, "Không tải được danh sách vật tư: " + ex.getMessage(), "Lỗi", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        if (available.isEmpty()) return;
+
+        JDialog dialog = new JDialog(SwingUtilities.getWindowAncestor(this), "Vật tư dùng cho chỉ định", Dialog.ModalityType.APPLICATION_MODAL);
+        dialog.setSize(680, 420);
+        dialog.setLocationRelativeTo(this);
+        dialog.setLayout(new BorderLayout(10, 10));
+        JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 10));
+        JComboBox<VatTuLuaChon> cbMaterial = new JComboBox<>();
+        for (VatTuLuaChon item : available) cbMaterial.addItem(item);
+        JTextField txtQty = createIndicationField();
+        txtQty.setText("1"); txtQty.setPreferredSize(new Dimension(75, 38));
+        JButton add = createButton("Thêm vật tư", BLUE);
+        top.add(new JLabel("Vật tư:")); top.add(cbMaterial); top.add(new JLabel("Số lượng:")); top.add(txtQty); top.add(add);
+
+        DefaultTableModel model = new DefaultTableModel(new Object[]{"Mã", "Tên vật tư", "Số lượng", "ĐVT", "Đơn giá", "Thành tiền"}, 0) {
+            @Override public boolean isCellEditable(int row, int column) { return false; }
+        };
+        JTable table = new JTable(model); styleTable(table);
+        List<VatTuSuDung> usages = new ArrayList<>();
+        add.addActionListener(e -> {
+            VatTuLuaChon item = (VatTuLuaChon) cbMaterial.getSelectedItem();
+            try {
+                int qty = Integer.parseInt(txtQty.getText().trim());
+                if (item == null || qty < 1) throw new NumberFormatException();
+                int oldQty = 0, found = -1;
+                for (int i=0;i<usages.size();i++) if (usages.get(i).vatTu.maVatTu.equals(item.maVatTu)) { oldQty=usages.get(i).soLuong; found=i; break; }
+                if (oldQty + qty > item.tonKho) throw new IllegalArgumentException("Số lượng vượt tồn vật tư hiện tại ("+item.tonKho+").");
+                if(found>=0) usages.set(found,new VatTuSuDung(item,oldQty+qty)); else usages.add(new VatTuSuDung(item,qty));
+                reloadMaterialUsageRows(model, usages);
+            } catch(NumberFormatException ex) { JOptionPane.showMessageDialog(dialog,"Số lượng phải là số nguyên từ 1 trở lên."); }
+            catch(IllegalArgumentException ex) { JOptionPane.showMessageDialog(dialog,ex.getMessage()); }
+        });
+        JButton remove = createButton("Xóa dòng", PINK);
+        remove.addActionListener(e -> {
+            int row=table.getSelectedRow(); if(row<0)return;
+            usages.remove(table.convertRowIndexToModel(row)); reloadMaterialUsageRows(model,usages);
+        });
+        JPanel center = new JPanel(new BorderLayout(0,8));
+        center.setBorder(new EmptyBorder(0,10,0,10));
+        center.add(new JScrollPane(table),BorderLayout.CENTER); center.add(remove,BorderLayout.SOUTH);
+        JButton save = createButton("Lưu vật tư", BLUE); JButton skip = createButton("Không dùng thêm", PINK);
+        JPanel footer = new JPanel(new FlowLayout(FlowLayout.RIGHT)); footer.add(skip); footer.add(save);
+        skip.addActionListener(e->dialog.dispose());
+        save.addActionListener(e->{
+            try { dao.replaceUsage(maChiDinh,usages); dialog.dispose(); }
+            catch(SQLException ex) { JOptionPane.showMessageDialog(dialog,"Không lưu được vật tư sử dụng: "+ex.getMessage(),"Lỗi",JOptionPane.ERROR_MESSAGE); }
+        });
+        dialog.add(top,BorderLayout.NORTH); dialog.add(center,BorderLayout.CENTER); dialog.add(footer,BorderLayout.SOUTH);
+        dialog.setVisible(true);
+    }
+
+    private static void reloadMaterialUsageRows(DefaultTableModel model, List<VatTuSuDung> usages) {
+        model.setRowCount(0);
+        for(VatTuSuDung usage:usages) {
+            java.math.BigDecimal total=usage.vatTu.donGia.multiply(java.math.BigDecimal.valueOf(usage.soLuong));
+            model.addRow(new Object[]{usage.vatTu.maVatTu,usage.vatTu.tenVatTu,usage.soLuong,usage.vatTu.donViTinh,
+                    usage.vatTu.donGia,total});
+        }
     }
 
     private void styleComboDialog(JComboBox<?> combo) {
@@ -3273,13 +3356,20 @@ private JPanel createPatientHeader() {
             }
         });
 
+        cboServices.addActionListener(e -> {
+            ServiceComboItem selected = (ServiceComboItem) cboServices.getSelectedItem();
+            boolean teethCleaning = isTeethCleaningService(selected);
+            txtTooth.setEnabled(!teethCleaning);
+            if (teethCleaning) txtTooth.setText("");
+        });
+
         if (cboLoaiDieuTri.getItemCount() > 0) {
             cboLoaiDieuTri.setSelectedIndex(0);
         }
 
         addIndicationRow(form, 0, "♧", "Loại điều trị :", cboLoaiDieuTri);
         addIndicationRow(form, 1, "🦷", "Tên dịch vụ :", cboServices);
-        addIndicationRow(form, 2, "🦷", "Răng (nếu có) :", txtTooth);
+        addIndicationRow(form, 2, "🦷", "Răng / vị trí (lấy cao răng không cần) :", txtTooth);
         addIndicationRow(form, 3, "▱", "Số lượng :", txtQuantity);
         addIndicationRow(form, 4, "✎", "Ghi chú :", noteScroll);
 
@@ -3319,12 +3409,13 @@ private JPanel createPatientHeader() {
             }
 
             double subTotal = qty * selected.donGia;
-            String rangStr = txtTooth.getText().trim();
+            String rangStr = isTeethCleaningService(selected) ? "" : txtTooth.getText().trim();
 
             if (currentSelectedMaLichHen == null || currentSelectedMaLichHen.trim().isEmpty()) {
                 JOptionPane.showMessageDialog(dialog, "Hãy chọn phiếu khám trước khi thêm dịch vụ vào kế hoạch.");
                 return;
             }
+            int savedIndicationId;
             try {
                 ensureHoSoBenhAnExists(currentSelectedMaLichHen, currentSelectedMaLichHen);
                 ChiTietChiDinh ctd = new ChiTietChiDinh();
@@ -3335,6 +3426,7 @@ private JPanel createPatientHeader() {
                 ctd.setDonVi(selected.donVi);
                 ctd.setGhiChu(txtDescription.getText().trim());
                 if (!new ChiTietChiDinhDAO().insert(ctd)) throw new SQLException("Không lưu được chỉ định dịch vụ.");
+                savedIndicationId = ctd.getMaChiDinh();
             } catch (Exception ex) {
                 JOptionPane.showMessageDialog(dialog, "Không thể lưu dịch vụ vào bệnh án: " + ex.getMessage(), "Lỗi", JOptionPane.ERROR_MESSAGE);
                 return;
@@ -3352,6 +3444,7 @@ private JPanel createPatientHeader() {
                 updatePlanTotalsFromServiceTable();
             }
             dialog.dispose();
+            SwingUtilities.invokeLater(() -> showMaterialUsageDialog(savedIndicationId));
         });
 
         root.add(header, BorderLayout.NORTH);
@@ -3360,6 +3453,12 @@ private JPanel createPatientHeader() {
 
         dialog.add(root);
         dialog.setVisible(true);
+    }
+
+    private static boolean isTeethCleaningService(ServiceComboItem service) {
+        if (service == null || service.tenDV == null) return false;
+        String name = service.tenDV.toLowerCase(java.util.Locale.ROOT);
+        return name.contains("cao răng") || name.contains("cạo vôi răng");
     }
 
     private void loadTreatmentPlanData(String maBenhAn) {

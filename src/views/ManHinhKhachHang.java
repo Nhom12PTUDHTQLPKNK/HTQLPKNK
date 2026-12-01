@@ -204,13 +204,15 @@ private void createHeader() {
                 "Giới tính",
                 "Số điện thoại",
                 "Địa chỉ",
+                "Điểm",
+                "Hạng",
                 "Lịch sử khám"
         };
 
         tableModel = new DefaultTableModel(columns, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
-                return column == 5;
+                return column == 7;
             }
         };
 
@@ -227,11 +229,11 @@ private void createHeader() {
                 .setCellRenderer(new BoVeGioiTinh());
 
         //nút lịch sử khám
-        table.getColumnModel().getColumn(5)
+        table.getColumnModel().getColumn(7)
                 .setCellRenderer(new BoVeNutLichSu());
 
         // Editor nút lịch sử khám
-        table.getColumnModel().getColumn(5)
+        table.getColumnModel().getColumn(7)
                 .setCellEditor(new BoSuaNutLichSu());
 
         table.getColumnModel().getColumn(0).setPreferredWidth(85);
@@ -239,7 +241,9 @@ private void createHeader() {
         table.getColumnModel().getColumn(2).setPreferredWidth(90);
         table.getColumnModel().getColumn(3).setPreferredWidth(120);
         table.getColumnModel().getColumn(4).setPreferredWidth(150);
-        table.getColumnModel().getColumn(5).setPreferredWidth(110);
+        table.getColumnModel().getColumn(5).setPreferredWidth(65);
+        table.getColumnModel().getColumn(6).setPreferredWidth(90);
+        table.getColumnModel().getColumn(7).setPreferredWidth(110);
 
         table.getSelectionModel().addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting()) {
@@ -1007,12 +1011,18 @@ private void createHeader() {
                     patient.getGioiTinh(),
                     patient.getSdt(),
                     patient.getDiaChi(),
+                    patient.getDiemTichLuy() == null ? 0 : patient.getDiemTichLuy(),
+                    hangKhachHang(patient.getDiemTichLuy() == null ? 0 : patient.getDiemTichLuy()),
                     "Lịch sử"
             });
         }
 
         rowSorter.setRowFilter(null);
         updateEmptyPanel();
+    }
+
+    private String hangKhachHang(int diem) {
+        return diem >= 200 ? "Vàng" : diem >= 100 ? "Bạc" : diem >= 50 ? "Đồng" : "Thành viên";
     }
 //xóa
 

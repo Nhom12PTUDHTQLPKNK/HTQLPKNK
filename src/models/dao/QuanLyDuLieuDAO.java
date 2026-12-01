@@ -117,7 +117,7 @@ public class QuanLyDuLieuDAO {
             case D_KHO:
             case S_KHO:
                 return executeQueryToModel(
-                    "SELECT maThuoc AS Ma, tenThuoc AS Ten, 'Thuoc' AS Loai, soLuongTon AS Ton, donViTinh AS DonVi, CAST(0 AS DECIMAL(18,2)) AS giaBan, GiaNhap AS giaNhap, '' AS HanDung FROM Thuoc " +
+                    "SELECT maThuoc AS Ma, tenThuoc AS Ten, 'Thuoc' AS Loai, soLuongTon AS Ton, donViTinh AS DonVi, GiaBan AS giaBan, GiaNhap AS giaNhap, '' AS HanDung FROM Thuoc " +
                     "UNION ALL " +
                     "SELECT maVatTu AS Ma, tenVatTu AS Ten, 'VatTu' AS Loai, soLuongTon AS Ton, donViTinh AS DonVi, giaBan, giaNhap, CAST(ngaySuDung AS VARCHAR) AS HanDung FROM VatTu",
                     new String[]{"Mã", "Tên thuốc / vật tư", "Loại", "Tồn kho", "Đơn vị", "Giá bán (VNĐ)", "Giá nhập (VNĐ)", "Hạn dùng"});
@@ -147,8 +147,8 @@ public class QuanLyDuLieuDAO {
                     new String[]{"Mã BA", "Bệnh nhân", "Chẩn đoán", "Ngày khám", "Bác sĩ", "Điều trị"});
             case S_KH:
                 return executeQueryToModel(
-                    "SELECT maKhachHang, tenKH, sdt, ngaySinh, CASE WHEN diemTichLuy > 0 THEN N'Có' ELSE N'Không' END, GETDATE() FROM KhachHang",
-                    new String[]{"Mã KH", "Họ tên", "SĐT", "Ngày sinh", "Thành viên", "Ngày đăng ký"});
+                    "SELECT maKhachHang, tenKH, sdt, ngaySinh, hangThanhVien, GETDATE() FROM KhachHang",
+                    new String[]{"Mã KH", "Họ tên", "SĐT", "Ngày sinh", "Hạng", "Ngày đăng ký"});
             default:
                 return createEmptyModel(new String[]{"Thông tin"});
         }
@@ -479,15 +479,14 @@ public class QuanLyDuLieuDAO {
     private static boolean saveKhachHang(Object[] row, Object oldKey) {
         if (row == null || row.length < 5) return false;
         String sql = oldKey == null
-                ? "INSERT INTO KhachHang (maKhachHang, tenKH, sdt, ngaySinh, diemTichLuy) VALUES (?, ?, ?, ?, ?)"
-                : "UPDATE KhachHang SET maKhachHang = ?, tenKH = ?, sdt = ?, ngaySinh = ?, diemTichLuy = ? WHERE maKhachHang = ?";
+                ? "INSERT INTO KhachHang (maKhachHang, tenKH, sdt, ngaySinh) VALUES (?, ?, ?, ?)"
+                : "UPDATE KhachHang SET maKhachHang = ?, tenKH = ?, sdt = ?, ngaySinh = ? WHERE maKhachHang = ?";
         try (Connection conn = DBConnection.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, String.valueOf(row[0]));
             ps.setString(2, String.valueOf(row[1]));
             ps.setString(3, String.valueOf(row[2]));
             ps.setString(4, String.valueOf(row[3]));
-            ps.setInt(5, "Có".equalsIgnoreCase(String.valueOf(row[4])) ? 1 : 0);
-            if (oldKey != null) ps.setString(6, String.valueOf(oldKey));
+            if (oldKey != null) ps.setString(5, String.valueOf(oldKey));
             return ps.executeUpdate() > 0;
         } catch (SQLException e) {
             e.printStackTrace();

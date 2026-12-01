@@ -17,6 +17,7 @@ public class Thuoc {
     private String hinhAnh;
     private Boolean trangThai;
     private java.math.BigDecimal giaNhap;
+    private java.math.BigDecimal giaBan;
 
     public Thuoc() {}
 
@@ -58,6 +59,9 @@ public class Thuoc {
 
     public java.math.BigDecimal getGiaNhap() { return giaNhap; }
     public void setGiaNhap(java.math.BigDecimal giaNhap) { this.giaNhap = giaNhap; }
+
+    public java.math.BigDecimal getGiaBan() { return giaBan; }
+    public void setGiaBan(java.math.BigDecimal giaBan) { this.giaBan = giaBan; }
 
     @Override
     public String toString() {

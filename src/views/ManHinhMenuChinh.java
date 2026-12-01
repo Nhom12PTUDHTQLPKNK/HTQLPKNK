@@ -57,6 +57,7 @@ public class ManHinhMenuChinh extends JFrame {
     public static final String CARD_MEDICINE_GROUPS = "MEDICINE_GROUPS";
     public static final String CARD_MEDICINE_FORMS = "MEDICINE_FORMS";
     public static final String CARD_MEDICINE_ROUTES = "MEDICINE_ROUTES";
+    public static final String CARD_MEDICINE_LOTS = "MEDICINE_LOTS";
     public static final String CARD_SERVICE_TYPES = "SERVICE_TYPES";
     public static final String CARD_JOB_TITLES = "JOB_TITLES";
 
@@ -318,6 +319,7 @@ public class ManHinhMenuChinh extends JFrame {
         mainContentPanel.add(medicineCatalogPanel.createReferenceManagementScreen("Danh mục nhóm thuốc", "Quản lý nhóm phân loại thuốc.", "NHOMTHUOC", "MaNhomThuoc", "TenNhomThuoc", "MoTa"), CARD_MEDICINE_GROUPS);
         mainContentPanel.add(medicineCatalogPanel.createReferenceManagementScreen("Danh mục dạng bào chế", "Quản lý các dạng bào chế thuốc.", "DANGBAOCHE", "MaDangBaoChe", "TenDangBaoChe", "MoTa"), CARD_MEDICINE_FORMS);
         mainContentPanel.add(medicineCatalogPanel.createReferenceManagementScreen("Danh mục đường dùng", "Quản lý đường sử dụng thuốc.", "DUONGDUNG", "MaDuongDung", "TenDuongDung", "MoTa"), CARD_MEDICINE_ROUTES);
+        mainContentPanel.add(new ManHinhLoThuoc(), CARD_MEDICINE_LOTS);
         mainContentPanel.add(medicineCatalogPanel.createReferenceManagementScreen("Danh mục loại điều trị", "Quản lý loại điều trị dùng cho dịch vụ nha khoa.", "DanhMucLoaiDieuTri", "maLoaiDieuTri", "tenLoaiDieuTri", "moTa"), CARD_SERVICE_TYPES);
         mainContentPanel.add(new ManHinhXuLyKhamBenh(), CARD_EXAMINATION);
         mainContentPanel.add(new ManHinhKeHoachDieuTri(), CARD_TREATMENT_PLAN);
@@ -460,14 +462,11 @@ public class ManHinhMenuChinh extends JFrame {
         addItem(category, "Sơ đồ răng chuẩn", "/img/dental.png", CARD_DENTAL_CHART, 0, 0);
         addItem(category, "Danh mục thuốc chuẩn", "/img/medicine.png", CARD_MEDICINES, KeyEvent.VK_M, ActionEvent.CTRL_MASK | ActionEvent.SHIFT_MASK);
         addReferenceCategoryItems(category);
+        addItem(category, "Cập nhật kho vật tư, thiết bị", "/img/warehouse.png", CARD_INVENTORY_UPDATE, KeyEvent.VK_H, ActionEvent.CTRL_MASK);
+        addItem(category, "Cập nhật nhân sự & Tài khoản", "/img/user_update.png", CARD_PERSONNEL_UPDATE, KeyEvent.VK_U, ActionEvent.CTRL_MASK);
         bar.add(category);
 
-        JMenu update = createStyledMenu("3. Cập nhật", "/img/capnhat.png");
-        addItem(update, "Cập nhật kho vật tư, thiết bị", "/img/warehouse.png", CARD_INVENTORY_UPDATE, KeyEvent.VK_H, ActionEvent.CTRL_MASK);
-        addItem(update, "Cập nhật nhân sự & Tài khoản", "/img/user_update.png", CARD_PERSONNEL_UPDATE, KeyEvent.VK_U, ActionEvent.CTRL_MASK);
-        bar.add(update);
-
-        JMenu process = createStyledMenu("4. Xử lý", "/img/xuly.png");
+        JMenu process = createStyledMenu("3. Xử lý", "/img/xuly.png");
         addItem(process, "Đặt lịch hẹn", "/img/calendar.png", CARD_BOOKING, KeyEvent.VK_B, ActionEvent.CTRL_MASK);
         addItem(process, "Quản lý / xác nhận lịch hẹn", "/img/appointment.png", CARD_APPOINTMENT_UPDATE, KeyEvent.VK_N, ActionEvent.CTRL_MASK);
         addItem(process, "Khám bệnh & Chỉ định", "/img/medical.png", CARD_EXAMINATION, KeyEvent.VK_F1, 0);
@@ -478,7 +477,7 @@ public class ManHinhMenuChinh extends JFrame {
         addItem(process, "Xử lý khuyến mãi", "/img/promo.png", CARD_PROMO_PROCESS, 0, 0);
         bar.add(process);
 
-        JMenu search = createStyledMenu("5. Tìm kiếm", "/img/timkiem.png");
+        JMenu search = createStyledMenu("4. Tìm kiếm", "/img/timkiem.png");
         addItem(search, "Tra cứu khách hàng, điểm tích lũy", "/img/timkiem.png", CARD_SEARCH_CUSTOMER, KeyEvent.VK_F6, 0);
         addItem(search, "Tra cứu lịch hẹn", "/img/timkiem.png", CARD_SEARCH_APPOINTMENT, KeyEvent.VK_F7, 0);
         addItem(search, "Tra cứu khuyến mãi", "/img/timkiem.png", CARD_SEARCH_PROMO, KeyEvent.VK_F8, 0);
@@ -487,7 +486,7 @@ public class ManHinhMenuChinh extends JFrame {
         addItem(search, "Tra cứu hóa đơn, phiếu thu", "/img/timkiem.png", CARD_SEARCH_INVOICE, KeyEvent.VK_F11, 0);
         bar.add(search);
 
-        JMenu reports = createStyledMenu("6. Báo cáo", "/img/report.png");
+        JMenu reports = createStyledMenu("5. Báo cáo", "/img/report.png");
         addItem(reports, "Doanh thu, chi phí & công nợ", "/img/report_revenue.png", CARD_REPORT_REVENUE, KeyEvent.VK_R, ActionEvent.CTRL_MASK | ActionEvent.SHIFT_MASK);
         addItem(reports, "Thống kê dịch vụ & hiệu suất nha sĩ", "/img/report_service.png", CARD_REPORT_SERVICE, KeyEvent.VK_E, ActionEvent.CTRL_MASK | ActionEvent.SHIFT_MASK);
         addItem(reports, "Thống kê xuất nhập tồn kho", "/img/report_warehouse.png", CARD_REPORT_WAREHOUSE, KeyEvent.VK_A, ActionEvent.CTRL_MASK | ActionEvent.SHIFT_MASK);
@@ -505,6 +504,7 @@ public class ManHinhMenuChinh extends JFrame {
         addItem(menu, "Nhóm thuốc", "/img/medicine.png", CARD_MEDICINE_GROUPS, 0, 0);
         addItem(menu, "Dạng bào chế", "/img/medicine.png", CARD_MEDICINE_FORMS, 0, 0);
         addItem(menu, "Đường dùng", "/img/medicine.png", CARD_MEDICINE_ROUTES, 0, 0);
+        addItem(menu, "Tạo lô thuốc mới", "/img/medicine.png", CARD_MEDICINE_LOTS, 0, 0);
         addItem(menu, "Loại điều trị", "/img/service.png", CARD_SERVICE_TYPES, 0, 0);
     }
 
@@ -535,12 +535,10 @@ public class ManHinhMenuChinh extends JFrame {
         addItem(mnuCategory, "Sơ đồ răng chuẩn", "/img/dental.png", CARD_DENTAL_CHART, KeyEvent.VK_D, ActionEvent.CTRL_MASK | ActionEvent.SHIFT_MASK);
         addItem(mnuCategory, "Danh mục thuốc chuẩn", "/img/medicine.png", CARD_MEDICINES, KeyEvent.VK_M, ActionEvent.CTRL_MASK | ActionEvent.SHIFT_MASK);
         addReferenceCategoryItems(mnuCategory);
+        addItem(mnuCategory, "Cập nhật kho vật tư, thiết bị", "/img/warehouse.png", CARD_INVENTORY_UPDATE, KeyEvent.VK_H, ActionEvent.CTRL_MASK);
+        if (KiemSoatTruyCap.isAdministrator()) addItem(mnuCategory, "Cập nhật nhân sự & Tài khoản", "/img/user_update.png", CARD_PERSONNEL_UPDATE, KeyEvent.VK_U, ActionEvent.CTRL_MASK);
 
-        JMenu mnuUpdate = createStyledMenu("3. Cập nhật", "/img/capnhat.png");
-        addItem(mnuUpdate, "Cập nhật kho vật tư, thiết bị", "/img/warehouse.png", CARD_INVENTORY_UPDATE, KeyEvent.VK_H, ActionEvent.CTRL_MASK);
-        if (KiemSoatTruyCap.isAdministrator()) addItem(mnuUpdate, "Cập nhật nhân sự & Tài khoản", "/img/user_update.png", CARD_PERSONNEL_UPDATE, KeyEvent.VK_U, ActionEvent.CTRL_MASK);
-
-        JMenu mnuProcess = createStyledMenu("4. Xử lý", "/img/xuly.png");
+        JMenu mnuProcess = createStyledMenu("3. Xử lý", "/img/xuly.png");
         addItem(mnuProcess, "Đặt lịch hẹn", "/img/calendar.png", CARD_BOOKING, KeyEvent.VK_B, ActionEvent.CTRL_MASK);
         addItem(mnuProcess, "Quản lý / xác nhận lịch hẹn", "/img/appointment.png", CARD_APPOINTMENT_UPDATE, KeyEvent.VK_N, ActionEvent.CTRL_MASK);
         addItem(mnuProcess, "Khám bệnh & Chỉ định", "/img/medical.png", CARD_EXAMINATION, KeyEvent.VK_F1, 0);
@@ -549,7 +547,7 @@ public class ManHinhMenuChinh extends JFrame {
         addItem(mnuProcess, "Kê đơn thuốc điện tử", "/img/service.png", CARD_PRESCRIPTION, KeyEvent.VK_F3, 0);
         addItem(mnuProcess, "Phân ca lịch làm việc", "/img/shift.png", CARD_WORK_SHIFT, KeyEvent.VK_F5, ActionEvent.CTRL_MASK | ActionEvent.SHIFT_MASK);
 
-        JMenu mnuSearch = createStyledMenu("5. Tìm kiếm", "/img/timkiem.png");
+        JMenu mnuSearch = createStyledMenu("4. Tìm kiếm", "/img/timkiem.png");
         addItem(mnuSearch, "Tra cứu khách hàng, điểm tích lũy", "/img/timkiem.png", CARD_SEARCH_CUSTOMER, KeyEvent.VK_F6, 0);
         addItem(mnuSearch, "Tra cứu lịch hẹn", "/img/timkiem.png", CARD_SEARCH_APPOINTMENT, KeyEvent.VK_F7, 0);
         addItem(mnuSearch, "Tra cứu khuyến mãi", "/img/timkiem.png", CARD_SEARCH_PROMO, KeyEvent.VK_F8, 0);
@@ -557,14 +555,13 @@ public class ManHinhMenuChinh extends JFrame {
         addItem(mnuSearch, "Tra cứu tồn kho, thuốc", "/img/timkiem.png", CARD_SEARCH_INVENTORY, KeyEvent.VK_F10, 0);
         addItem(mnuSearch, "Tra cứu hóa đơn, phiếu thu", "/img/timkiem.png", CARD_SEARCH_INVOICE, KeyEvent.VK_F11, 0);
 
-        JMenu mnuReport = createStyledMenu("6. Báo biểu", "/img/baobieu.png");
+        JMenu mnuReport = createStyledMenu("5. Báo biểu", "/img/baobieu.png");
         addItem(mnuReport, "Doanh thu, chi phí & công nợ", "/img/report_revenue.png", CARD_REPORT_REVENUE, KeyEvent.VK_R, ActionEvent.CTRL_MASK | ActionEvent.SHIFT_MASK);
         addItem(mnuReport, "Thống kê dịch vụ & hiệu suất nha sĩ", "/img/report_service.png", CARD_REPORT_SERVICE, KeyEvent.VK_E, ActionEvent.CTRL_MASK | ActionEvent.SHIFT_MASK);
         addItem(mnuReport, "Thống kê xuất nhập tồn kho", "/img/report_warehouse.png", CARD_REPORT_WAREHOUSE, KeyEvent.VK_A, ActionEvent.CTRL_MASK | ActionEvent.SHIFT_MASK);
 
         menuBar.add(mnuSystem);
         menuBar.add(mnuCategory);
-        menuBar.add(mnuUpdate);
         menuBar.add(mnuProcess);
         menuBar.add(mnuSearch);
         menuBar.add(mnuReport);
@@ -593,23 +590,21 @@ public class ManHinhMenuChinh extends JFrame {
         addItem(mnuCategory, "Sơ đồ răng chuẩn", "/img/dental.png", CARD_DENTAL_CHART, KeyEvent.VK_D, ActionEvent.CTRL_MASK | ActionEvent.SHIFT_MASK);
         addItem(mnuCategory, "Danh mục thuốc chuẩn", "/img/medicine.png", CARD_MEDICINES, KeyEvent.VK_M, ActionEvent.CTRL_MASK | ActionEvent.SHIFT_MASK);
         addReferenceCategoryItems(mnuCategory);
-        
-        JMenu mnuUpdate = createStyledMenu("3. Cập nhật", "/img/capnhat.png");
+        addItem(mnuCategory, "Cập nhật kho vật tư, thiết bị", "/img/warehouse.png", CARD_INVENTORY_UPDATE, KeyEvent.VK_H, ActionEvent.CTRL_MASK);
 
-        JMenu mnuProcess = createStyledMenu("4. Xử lý", "/img/xuly.png");
+        JMenu mnuProcess = createStyledMenu("3. Xử lý", "/img/xuly.png");
         addItem(mnuProcess, "Khám bệnh & Chỉ định", "/img/medical.png", CARD_EXAMINATION, KeyEvent.VK_F1, 0);
         addItem(mnuProcess, "Kê đơn thuốc điện tử", "/img/service.png", CARD_PRESCRIPTION, KeyEvent.VK_F3, 0);
 
-        JMenu mnuSearch = createStyledMenu("5. Tìm kiếm", "/img/timkiem.png");
+        JMenu mnuSearch = createStyledMenu("4. Tìm kiếm", "/img/timkiem.png");
         addItem(mnuSearch, "Tra cứu khách hàng, điểm tích lũy", "/img/timkiem.png", CARD_SEARCH_CUSTOMER, KeyEvent.VK_F6, 0);
         addItem(mnuSearch, "Tra cứu lịch làm việc", "/img/timkiem.png", CARD_SEARCH_SHIFT, KeyEvent.VK_F9, 0);
         addItem(mnuSearch, "Tra cứu tồn kho, thuốc", "/img/timkiem.png", CARD_SEARCH_INVENTORY, KeyEvent.VK_F10, 0);
 
-        JMenu mnuReport = createStyledMenu("6. Báo biểu", "/img/baobCARD_SEARCH_APPOINTMENTieu.png");
+        JMenu mnuReport = createStyledMenu("5. Báo biểu", "/img/baobieu.png");
 
         menuBar.add(mnuSystem);
         menuBar.add(mnuCategory);
-        menuBar.add(mnuUpdate);
         menuBar.add(mnuProcess);
         menuBar.add(mnuSearch);
         menuBar.add(mnuReport);
@@ -636,22 +631,19 @@ public class ManHinhMenuChinh extends JFrame {
         addItem(mnuCategory, "Hồ sơ bệnh án", "/img/medical.png", CARD_MEDICAL_RECORDS, KeyEvent.VK_T, ActionEvent.CTRL_MASK);
         addItem(mnuCategory, "Danh mục thuốc chuẩn", "/img/medicine.png", CARD_MEDICINES, KeyEvent.VK_M, ActionEvent.CTRL_MASK | ActionEvent.SHIFT_MASK);
         addReferenceCategoryItems(mnuCategory);
+        addItem(mnuCategory, "Cập nhật kho vật tư, thiết bị", "/img/warehouse.png", CARD_INVENTORY_UPDATE, KeyEvent.VK_H, ActionEvent.CTRL_MASK);
 
-        JMenu mnuUpdate = createStyledMenu("3. Cập nhật", "/img/capnhat.png");
-        addItem(mnuUpdate, "Cập nhật kho vật tư, thiết bị", "/img/warehouse.png", CARD_INVENTORY_UPDATE, KeyEvent.VK_H, ActionEvent.CTRL_MASK);
+        JMenu mnuProcess = createStyledMenu("3. Xử lý", "/img/xuly.png");
 
-        JMenu mnuProcess = createStyledMenu("4. Xử lý", "/img/xuly.png");
-
-        JMenu mnuSearch = createStyledMenu("5. Tìm kiếm", "/img/timkiem.png");
+        JMenu mnuSearch = createStyledMenu("4. Tìm kiếm", "/img/timkiem.png");
         addItem(mnuSearch, "Tra cứu khách hàng, điểm tích lũy", "/img/timkiem.png", CARD_SEARCH_CUSTOMER, KeyEvent.VK_F6, 0);
         addItem(mnuSearch, "Tra cứu lịch làm việc", "/img/timkiem.png", CARD_SEARCH_SHIFT, KeyEvent.VK_F9, 0);
         addItem(mnuSearch, "Tra cứu tồn kho, thuốc", "/img/timkiem.png", CARD_SEARCH_INVENTORY, KeyEvent.VK_F10, 0);
 
-        JMenu mnuReport = createStyledMenu("6. Báo biểu", "/img/baobieu.png");
+        JMenu mnuReport = createStyledMenu("5. Báo biểu", "/img/baobieu.png");
 
         menuBar.add(mnuSystem);
         menuBar.add(mnuCategory);
-        menuBar.add(mnuUpdate);
         menuBar.add(mnuProcess);
         menuBar.add(mnuSearch);
         menuBar.add(mnuReport);
@@ -680,27 +672,24 @@ public class ManHinhMenuChinh extends JFrame {
         addItem(mnuCategory, "Hồ sơ bệnh án", "/img/medical.png", CARD_MEDICAL_RECORDS, KeyEvent.VK_T, ActionEvent.CTRL_MASK);
 
 
-        JMenu mnuUpdate = createStyledMenu("3. Cập nhật", "/img/capnhat.png");
-
-        JMenu mnuProcess = createStyledMenu("4. Xử lý", "/img/xuly.png");
+        JMenu mnuProcess = createStyledMenu("3. Xử lý", "/img/xuly.png");
         addItem(mnuProcess, "Đặt lịch hẹn", "/img/calendar.png", CARD_BOOKING, KeyEvent.VK_B, ActionEvent.CTRL_MASK);
         addItem(mnuProcess, "Quản lý / xác nhận lịch hẹn", "/img/appointment.png", CARD_APPOINTMENT_UPDATE, KeyEvent.VK_N, ActionEvent.CTRL_MASK);
         addItem(mnuProcess, "Bán hàng & Hóa đơn (POS)", "/img/billing.png", CARD_SALES_INVOICE, KeyEvent.VK_F4, 0);
 
 
-        JMenu mnuSearch = createStyledMenu("5. Tìm kiếm", "/img/timkiem.png");
+        JMenu mnuSearch = createStyledMenu("4. Tìm kiếm", "/img/timkiem.png");
         addItem(mnuSearch, "Tra cứu khách hàng, điểm tích lũy", "/img/timkiem.png", CARD_SEARCH_CUSTOMER, KeyEvent.VK_F6, 0);
         addItem(mnuSearch, "Tra cứu lịch hẹn", "/img/timkiem.png", CARD_SEARCH_APPOINTMENT, KeyEvent.VK_F7, 0);
         addItem(mnuSearch, "Tra cứu khuyến mãi", "/img/timkiem.png", CARD_SEARCH_PROMO, KeyEvent.VK_F8, 0);
         addItem(mnuSearch, "Tra cứu lịch làm việc", "/img/timkiem.png", CARD_SEARCH_SHIFT, KeyEvent.VK_F9, 0);
         addItem(mnuSearch, "Tra cứu hóa đơn, phiếu thu", "/img/timkiem.png", CARD_SEARCH_INVOICE, KeyEvent.VK_F11, 0);
 
-        JMenu mnuReport = createStyledMenu("6. Báo biểu", "/img/baobieu.png");
+        JMenu mnuReport = createStyledMenu("5. Báo biểu", "/img/baobieu.png");
         addItem(mnuReport, "Doanh thu, chi phí & công nợ", "/img/report_revenue.png", CARD_REPORT_REVENUE, KeyEvent.VK_R, ActionEvent.CTRL_MASK | ActionEvent.SHIFT_MASK);
 
         menuBar.add(mnuSystem);
         menuBar.add(mnuCategory);
-        menuBar.add(mnuUpdate);
         menuBar.add(mnuProcess);
         menuBar.add(mnuSearch);
         menuBar.add(mnuReport);
@@ -809,6 +798,7 @@ public class ManHinhMenuChinh extends JFrame {
         if (keyCode != 0) {
             KeyStroke ks = KeyStroke.getKeyStroke(keyCode, modifiers);
             item.setAccelerator(ks);
+            item.setToolTipText("Phím tắt: " + ks.toString().replace("pressed ", ""));
         }
 
         item.addMouseListener(new java.awt.event.MouseAdapter() {

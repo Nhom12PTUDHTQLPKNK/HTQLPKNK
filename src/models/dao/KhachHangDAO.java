@@ -11,7 +11,7 @@ import java.util.List;
 public class KhachHangDAO {
 
     public boolean insert(KhachHang kh) throws SQLException {
-        String sql = "INSERT INTO KhachHang (maKhachHang, tenKH, gioiTinh, diaChi, ngaySinh, sdt, tienSuBenh, diemTichLuy) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO KhachHang (maKhachHang, tenKH, gioiTinh, diaChi, ngaySinh, sdt, tienSuBenh) VALUES (?, ?, ?, ?, ?, ?, ?)";
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setString(1, kh.getMaKhachHang());
@@ -21,7 +21,6 @@ public class KhachHangDAO {
             stmt.setDate(5, (Date) kh.getNgaySinh());
             stmt.setString(6, kh.getSdt());
             stmt.setString(7, kh.getTienSuBenh());
-            stmt.setInt(8, kh.getDiemTichLuy() != null ? kh.getDiemTichLuy() : 0);
             boolean saved = stmt.executeUpdate() > 0;
             if (saved) NhatKyKiemToan.event("CREATE", "Khách hàng " + kh.getMaKhachHang());
             return saved;
@@ -29,7 +28,7 @@ public class KhachHangDAO {
     }
 
     public boolean update(KhachHang kh) throws SQLException {
-        String sql = "UPDATE KhachHang SET tenKH = ?, gioiTinh = ?, diaChi = ?, ngaySinh = ?, sdt = ?, tienSuBenh = ?, diemTichLuy = ? WHERE maKhachHang = ?";
+        String sql = "UPDATE KhachHang SET tenKH = ?, gioiTinh = ?, diaChi = ?, ngaySinh = ?, sdt = ?, tienSuBenh = ? WHERE maKhachHang = ?";
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setString(1, kh.getTenKH());
@@ -38,8 +37,7 @@ public class KhachHangDAO {
             stmt.setDate(4, (Date) kh.getNgaySinh());
             stmt.setString(5, kh.getSdt());
             stmt.setString(6, kh.getTienSuBenh());
-            stmt.setInt(7, kh.getDiemTichLuy() != null ? kh.getDiemTichLuy() : 0);
-            stmt.setString(8, kh.getMaKhachHang());
+            stmt.setString(7, kh.getMaKhachHang());
             boolean updated = stmt.executeUpdate() > 0;
             if (updated) NhatKyKiemToan.event("UPDATE", "Khách hàng " + kh.getMaKhachHang());
             return updated;

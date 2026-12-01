@@ -19,9 +19,9 @@ import javax.swing.plaf.basic.BasicProgressBarUI;
 
 public class ManHinhTraCuuKhachHang extends JPanel {
 
-    private static final Color PINK = new Color(0xE91E78), PINK_SOFT = new Color(0xFDE8F1), BLUE = new Color(0x1E6FD9), BLUE_SOFT = new Color(0xE6F0FD), BG = new Color(0xF4F7FC), TEXT = new Color(0x1F2A44), MUTED = new Color(0x6B7794), LINE = new Color(0xE3E8F2), GOLD_BG = new Color(0xFFF5D9), GOLD_TEXT = new Color(0xB77916), SILVER_BG = new Color(0xE6F0FD), SILVER_TEXT = new Color(0x2874D0), MEMBER_BG = new Color(0xEEF0F4), MEMBER_TEXT = new Color(0x687386);
+    private static final Color PINK = new Color(0xE91E78), PINK_SOFT = new Color(0xFDE8F1), BLUE = new Color(0x1E6FD9), BLUE_SOFT = new Color(0xE6F0FD), BG = new Color(0xF4F7FC), TEXT = new Color(0x1F2A44), MUTED = new Color(0x6B7794), LINE = new Color(0xE3E8F2), GOLD_BG = new Color(0xFFF5D9), GOLD_TEXT = new Color(0xB77916), SILVER_BG = new Color(0xE6F0FD), SILVER_TEXT = new Color(0x2874D0), BRONZE_BG = new Color(0xF8E7D7), BRONZE_TEXT = new Color(0x9A5B2E), MEMBER_BG = new Color(0xEEF0F4), MEMBER_TEXT = new Color(0x687386);
     private static final Font F = new Font("Segoe UI", Font.PLAIN, 13), FB = F.deriveFont(Font.BOLD);
-    private static final int SILVER = QuanLyKhachHang.SILVER_POINTS, GOLD = QuanLyKhachHang.GOLD_POINTS;
+    private static final int BRONZE = QuanLyKhachHang.BRONZE_POINTS, SILVER = QuanLyKhachHang.SILVER_POINTS, GOLD = QuanLyKhachHang.GOLD_POINTS;
     private final QuanLyKhachHang customerRules = new QuanLyKhachHang();
     private static final String[] COLS = {"Mã KH", "Họ tên", "Giới tính", "Số điện thoại", "Ngày sinh", "Điểm", "Hạng"};
     private static final int[] WIDTHS = {80, 210, 80, 130, 100, 75, 110};
@@ -35,8 +35,8 @@ public class ManHinhTraCuuKhachHang extends JPanel {
     private JTable table;
     private DefaultTableModel model;
     private JProgressBar bar;
-    private JButton btnAdd, btnSub, btnAddCustomer;
-    private JButton[] tierButtons = new JButton[4];
+    private JButton btnAddCustomer;
+    private JButton[] tierButtons = new JButton[5];
     private JPanel tableContent, profileHeader;
     private CardLayout tableLayout;
     private int selectedTier = 0;
@@ -165,7 +165,7 @@ public class ManHinhTraCuuKhachHang extends JPanel {
         JPanel quickFilter = new JPanel(new FlowLayout(FlowLayout.LEFT, 9, 0));
         quickFilter.setOpaque(false);
 
-        String[] tierNames = {"Tất cả", "Hạng Vàng", "Hạng Bạc", "Thành viên"};
+        String[] tierNames = {"Tất cả", "Hạng Vàng", "Hạng Bạc", "Hạng Đồng", "Thành viên"};
         for (int i = 0; i < tierNames.length; i++) {
             final int index = i;
             tierButtons[i] = createChip(tierNames[i], i);
@@ -408,24 +408,11 @@ public class ManHinhTraCuuKhachHang extends JPanel {
         ds.getVerticalScrollBar().setUnitIncrement(14);
         ds.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
 
-        btnAdd = btn("+  Cộng điểm", PINK, Color.WHITE);
-        btnSub = btn("-  Trừ điểm", BLUE_SOFT, BLUE);
-        btnAdd.setEnabled(false);
-        btnSub.setEnabled(false);
-        btnAdd.setPreferredSize(new Dimension(140, 46));
-        btnSub.setPreferredSize(new Dimension(140, 46));
-
-        JPanel bp = new JPanel(new GridLayout(1, 2, 10, 0));
-        bp.setOpaque(false);
-        bp.add(btnAdd);
-        bp.add(btnSub);
-
         TheThongTin detail = new TheThongTin(PINK);
         detail.setLayout(new BorderLayout(0, 10));
         detail.setPreferredSize(new Dimension(340, 0));
         detail.setMinimumSize(new Dimension(320, 0));
         detail.add(ds, BorderLayout.CENTER);
-        detail.add(bp, BorderLayout.SOUTH);
 
         JPanel center = new JPanel(new BorderLayout(14, 0));
         center.setOpaque(false);
@@ -455,9 +442,6 @@ public class ManHinhTraCuuKhachHang extends JPanel {
             load();
         });
 
-        btnAdd.addActionListener(e -> adjust(1));
-        btnSub.addActionListener(e -> adjust(-1));
-
         table.getSelectionModel().addListSelectionListener(e -> {
             int r = table.getSelectedRow();
             if (!e.getValueIsAdjusting() && r >= 0) {
@@ -478,7 +462,7 @@ public class ManHinhTraCuuKhachHang extends JPanel {
         new SwingWorker<Object[], Void>() {
             @Override
             protected Object[] doInBackground() throws Exception {
-                TraCuuKhachHangDAO.CustomerRows result = customerDAO.search(kw, lv, sort, SILVER, GOLD);
+                TraCuuKhachHangDAO.CustomerRows result = customerDAO.search(kw, lv, sort, BRONZE, SILVER, GOLD);
                 return new Object[]{result.rows, result.statistics};
             }
 
@@ -557,50 +541,12 @@ public class ManHinhTraCuuKhachHang extends JPanel {
                         vals[i].setText(wrap(d[i + 2].isEmpty() ? "Chưa có" : d[i + 2], 250));
                     }
 
-                    btnAdd.setEnabled(true);
-                    btnSub.setEnabled(true);
                 } catch (Exception e) {
                     err(e);
                 }
             }
         }.execute();
     }
-
-    private void adjust(int sign) {
-        if (selectedId == null) return;
-
-        JSpinner sp = new JSpinner(new SpinnerNumberModel(10, 1, 100000, 5));
-
-        if (JOptionPane.showConfirmDialog(this, new Object[]{sign > 0 ? "Số điểm cộng thêm:" : "Số điểm trừ đi:", sp}, "Điều chỉnh điểm - " + selectedId, JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE) != JOptionPane.OK_OPTION) return;
-
-        try {
-            sp.commitEdit();
-        } catch (Exception ignored) {
-        }
-
-        final int pts = (Integer) sp.getValue() * sign;
-        final String ma = selectedId;
-
-        new SwingWorker<Void, Void>() {
-            @Override
-            protected Void doInBackground() throws Exception {
-                customerDAO.adjustPoints(ma, pts);
-                return null;
-            }
-
-            @Override
-            protected void done() {
-                try {
-                    get();
-                    load();
-                    loadDetail(ma);
-                } catch (Exception e) {
-                    err(e);
-                }
-            }
-        }.execute();
-    }
-
 
     private JButton createChip(String text, int index) {
         JButton b = new JButton(text);
@@ -697,11 +643,11 @@ public class ManHinhTraCuuKhachHang extends JPanel {
     }
 
     private static Color tierBackground(String t) {
-        return t.equals("Vàng") ? GOLD_BG : t.equals("Bạc") ? SILVER_BG : MEMBER_BG;
+        return t.equals("Vàng") ? GOLD_BG : t.equals("Bạc") ? SILVER_BG : t.equals("Đồng") ? BRONZE_BG : MEMBER_BG;
     }
 
     private static Color tierText(String t) {
-        return t.equals("Vàng") ? GOLD_TEXT : t.equals("Bạc") ? SILVER_TEXT : MEMBER_TEXT;
+        return t.equals("Vàng") ? GOLD_TEXT : t.equals("Bạc") ? SILVER_TEXT : t.equals("Đồng") ? BRONZE_TEXT : MEMBER_TEXT;
     }
 
     // Kiểm tra file ảnh có tồn tại không (trong resources hoặc src/img)

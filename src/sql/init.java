@@ -37,7 +37,22 @@ public class init {
         }
     }
     public static void main(String[] args) {
-        initDatabase("phongkhamnhaakhoainit.sql");
+        initDatabase("phongkhamnhakhoainit.sql");
+    }
+
+    private static void applySqlResource(Statement stmt, String resourceName) throws Exception {
+        InputStream inputStream = init.class.getResourceAsStream(resourceName);
+        if (inputStream == null) {
+            throw new IllegalArgumentException("Không tìm thấy file SQL: " + resourceName);
+        }
+        String sqlScript;
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(inputStream, StandardCharsets.UTF_8))) {
+            sqlScript = reader.lines().collect(Collectors.joining("\n"));
+        }
+        for (String sql : sqlScript.split("(?i)\\bGO\\b")) {
+            String trimmedSql = sql.trim();
+            if (!trimmedSql.isEmpty()) stmt.execute(trimmedSql);
+        }
     }
 
     public static void initDatabase(String resourceName) {
@@ -66,29 +81,13 @@ public class init {
                         + "WHERE ngayHen < CAST(GETDATE() AS DATE) "
                         + "OR (ngayHen = CAST(GETDATE() AS DATE) AND TRY_CONVERT(time, gioKham) < CAST(GETDATE() AS time)) "
                         + "OR (ngayHen > CAST(GETDATE() AS DATE) AND trangThai = N'Đã xác nhận')");
-                System.out.println(">>> Cơ sở dữ liệu đã tồn tại; bỏ qua khởi tạo để giữ dữ liệu hiện có.");
+                applySqlResource(stmt, "migration_hang_thanh_vien_tich_diem.sql");
+                applySqlResource(stmt, "migration_gia_thuoc_vattu.sql");
+                System.out.println(">>> Cơ sở dữ liệu đã tồn tại; giữ nguyên dữ liệu, đã cập nhật cấu trúc giá thuốc.");
                 return;
             }
 
-            InputStream inputStream = init.class.getResourceAsStream(resourceName);
-            if (inputStream == null) {
-                System.err.println("Không tìm thấy file SQL: " + resourceName);
-                return;
-            }
-
-            String sqlScript;
-            try (BufferedReader reader = new BufferedReader(new InputStreamReader(inputStream, StandardCharsets.UTF_8))) {
-                sqlScript = reader.lines().collect(Collectors.joining("\n"));
-            }
-
-            String[] sqlStatements = sqlScript.split("(?i)\\bGO\\b");
-
-            for (String sql : sqlStatements) {
-                String trimmedSql = sql.trim();
-                if (!trimmedSql.isEmpty()) {
-                    stmt.execute(trimmedSql);
-                }
-            }
+            applySqlResource(stmt, resourceName);
 
             System.out.println(">>> Khởi tạo cơ sở dữ liệu SQL Server thành công!");
             initDefaultAdmin();

@@ -220,7 +220,7 @@ public final class DichVuBaoCao {
     }
 
     // =================================================================== HÓA ĐƠN
-    public static void exportInvoice(File file, String code, String date, String customer, String service,
+    public static void exportInvoice(File file, String code, String date, String customer, String invoiceType, List<Object[]> details,
                                      int price, String promo, int discount, int total,
                                      String method, String staff) throws Exception {
         BaseFont bf = baseFont();
@@ -255,20 +255,31 @@ public final class DichVuBaoCao {
             doc.add(new Paragraph("Mã hóa đơn: " + code, fBody));
             doc.add(new Paragraph("Ngày: " + d, fBody));
             doc.add(new Paragraph("Khách hàng: " + customer, fBody));
+            doc.add(new Paragraph("Loại hóa đơn: " + invoiceType, fBody));
             doc.add(new Paragraph("Thu ngân: " + staff, fBody));
             doc.add(new Paragraph("Phương thức: " + method, fBody));
 
-            PdfPTable tb = new PdfPTable(new float[]{3f, 1.5f});
+            PdfPTable tb = new PdfPTable(new float[]{3.5f, 0.8f, 1.1f, 1.4f, 1.5f});
             tb.setWidthPercentage(100);
             tb.setSpacingBefore(12);
-            tb.addCell(cell("Nội dung", fHead, Element.ALIGN_CENTER, BLUE, 6));
-            tb.addCell(cell("Số tiền", fHead, Element.ALIGN_CENTER, BLUE, 6));
-            tb.addCell(cell(service, fBody, Element.ALIGN_LEFT, null, 6));
-            tb.addCell(cell(money(price), fBody, Element.ALIGN_RIGHT, null, 6));
-            tb.addCell(cell("Khuyến mãi: " + promo, fBody, Element.ALIGN_LEFT, ZEBRA, 6));
-            tb.addCell(cell("- " + money(discount), fBody, Element.ALIGN_RIGHT, ZEBRA, 6));
-            tb.addCell(cell("THÀNH TIỀN", fBold, Element.ALIGN_LEFT, null, 7));
-            tb.addCell(cell(money(total), fBold, Element.ALIGN_RIGHT, null, 7));
+            tb.setHeaderRows(1);
+            for(String heading:new String[]{"Dịch vụ / Vật tư / Thuốc","SL","ĐVT","Đơn giá","Thành tiền"})
+                tb.addCell(cell(heading, fHead, Element.ALIGN_CENTER, BLUE, 5));
+            if(details==null||details.isEmpty()) {
+                PdfPCell none=cell("Không có chi tiết",fBody,Element.ALIGN_CENTER,ZEBRA,5); none.setColspan(5); tb.addCell(none);
+            } else for(Object[] row:details) {
+                tb.addCell(cell(row.length>0?String.valueOf(row[0]):"",fBody,Element.ALIGN_LEFT,null,4));
+                tb.addCell(cell(row.length>1?String.valueOf(row[1]):"",fBody,Element.ALIGN_RIGHT,null,4));
+                tb.addCell(cell(row.length>2?String.valueOf(row[2]):"",fBody,Element.ALIGN_LEFT,null,4));
+                tb.addCell(cell(money(row.length>3?((Number)row[3]).intValue():0),fBody,Element.ALIGN_RIGHT,null,4));
+                tb.addCell(cell(money(row.length>4?((Number)row[4]).intValue():0),fBody,Element.ALIGN_RIGHT,null,4));
+            }
+            PdfPCell subtotalLabel=cell("Tạm tính",fBody,Element.ALIGN_RIGHT,ZEBRA,6); subtotalLabel.setColspan(4); tb.addCell(subtotalLabel);
+            tb.addCell(cell(money(price),fBody,Element.ALIGN_RIGHT,ZEBRA,6));
+            PdfPCell discountLabel=cell("Khuyến mãi: " + promo,fBody,Element.ALIGN_RIGHT,null,6); discountLabel.setColspan(4); tb.addCell(discountLabel);
+            tb.addCell(cell("- " + money(discount),fBody,Element.ALIGN_RIGHT,null,6));
+            PdfPCell totalLabel=cell("THÀNH TIỀN",fBold,Element.ALIGN_RIGHT,null,7); totalLabel.setColspan(4); tb.addCell(totalLabel);
+            tb.addCell(cell(money(total),fBold,Element.ALIGN_RIGHT,null,7));
             doc.add(tb);
 
             Paragraph thanks = new Paragraph("Cảm ơn quý khách đã sử dụng dịch vụ!", fBody);
