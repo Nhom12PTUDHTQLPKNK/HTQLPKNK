@@ -303,7 +303,6 @@ public class ManHinhMenuChinh extends JFrame {
         invoicePanel = new ManHinhXuLyBanHang();
         mainContentPanel.add(invoicePanel, CARD_SALES_INVOICE);
         mainContentPanel.add(new ManHinhPhanCaLamViec(), CARD_WORK_SHIFT);
-        mainContentPanel.add(new ManHinhXuLyKhuyenMai(), CARD_PROMO_PROCESS);
 
         mainContentPanel.add(new ManHinhTraCuuKhachHang(), CARD_SEARCH_CUSTOMER);
         mainContentPanel.add(new ManHinhTraCuuLichHen(), CARD_SEARCH_APPOINTMENT);

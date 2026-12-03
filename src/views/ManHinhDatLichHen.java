@@ -17,10 +17,15 @@ import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.JTableHeader;
 import javax.swing.table.TableRowSorter;
+import javax.swing.text.JTextComponent;
 
 import java.awt.*;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
 import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
+import java.awt.event.KeyAdapter;
+import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
@@ -37,9 +42,11 @@ import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 
+import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 public class ManHinhDatLichHen extends JPanel {
@@ -81,7 +88,6 @@ public class ManHinhDatLichHen extends JPanel {
 
     private static final int PAGE_SIZE = 10;
 
-
     private static class MucDichVu {
         String id;
         String name;
@@ -114,8 +120,17 @@ public class ManHinhDatLichHen extends JPanel {
 
     private static class MucKhachHang {
         final String id, name, phone;
-        MucKhachHang(String id, String name, String phone) { this.id = id; this.name = name; this.phone = phone; }
-        @Override public String toString() { return id + " - " + name + (phone == null || phone.isEmpty() ? "" : " (" + phone + ")"); }
+
+        MucKhachHang(String id, String name, String phone) {
+            this.id = id;
+            this.name = name;
+            this.phone = phone;
+        }
+
+        @Override
+        public String toString() {
+            return id + " - " + name + (phone == null || phone.isEmpty() ? "" : " (" + phone + ")");
+        }
     }
 
     // dữ liệu một hồ sơ lịch hẹn dùng để in PDF
@@ -149,6 +164,7 @@ public class ManHinhDatLichHen extends JPanel {
     private JLabel lblDayTableTitle;
 
     private JPanel timeGridPanel;
+    private String selectedTimeSlot = null;
 
     // dl form
 
@@ -174,13 +190,15 @@ public class ManHinhDatLichHen extends JPanel {
 
     private int hoveredRow = -1;
 
-
     private boolean isDateSelected = false;
     private boolean existingCustomer = false;
     private String existingCustomerId = null;
     private String lastLookedPhone = "";
 
     private boolean loading = false;
+    private boolean updatingCustomerUi = false;
+
+    private final List<MucKhachHang> customers = new ArrayList<MucKhachHang>();
 
     private Set<String> busyTimes = new HashSet<String>();
     private Set<String> availableTimes = new HashSet<String>();
@@ -188,7 +206,7 @@ public class ManHinhDatLichHen extends JPanel {
     // tên lễ tân đang đăng nhập, sẽ in ở góc dưới bên trái của file PDF
     private String receptionistName = "";
 
-    // CONSTRUCTOR 
+    // CONSTRUCTOR
 
     public ManHinhDatLichHen() {
 
@@ -207,6 +225,15 @@ public class ManHinhDatLichHen extends JPanel {
         add(content, BorderLayout.CENTER);
 
         refreshData();
+    }
+
+    @Override
+    public void addNotify() {
+        super.addNotify();
+        if (!loading) {
+            loadCustomers();
+            refreshPreviewIds();
+        }
     }
 
     // gọi hàm này sau khi tạo panel để truyền tên lễ tân đang đăng nhập vào
@@ -238,7 +265,6 @@ public class ManHinhDatLichHen extends JPanel {
     //  HEADER HỒNG LOANG NÈ TRỜI
     private JPanel createHeaderPanel() {
 
-        // hiệu ứng chuyển màu và bo góc
         JPanel headerCard = new JPanel() {
 
             @Override
@@ -247,17 +273,14 @@ public class ManHinhDatLichHen extends JPanel {
 
                 Graphics2D g2 = (Graphics2D) g.create();
 
-                // Làm mịn các góc của card
                 g2.setRenderingHint(
                         RenderingHints.KEY_ANTIALIASING,
                         RenderingHints.VALUE_ANTIALIAS_ON
                 );
 
-                // Màu hồng pastel và xanh pastel
                 Color pinkPastel = new Color(255, 232, 243);
                 Color bluePastel = new Color(219, 234, 254);
 
-                // Tạo hiệu ứng chuyển màu từ trái sang phải
                 GradientPaint gradient = new GradientPaint(
                         0, 0, pinkPastel,
                         getWidth(), 0, bluePastel
@@ -265,14 +288,12 @@ public class ManHinhDatLichHen extends JPanel {
 
                 g2.setPaint(gradient);
 
-                // Vẽ nền card bo góc
                 g2.fillRoundRect(
                         0, 0,
                         getWidth(), getHeight(),
                         16, 16
                 );
 
-                // Vẽ đường viền card
                 g2.setColor(BORDER_LIGHT);
                 g2.drawRoundRect(
                         0, 0,
@@ -291,13 +312,11 @@ public class ManHinhDatLichHen extends JPanel {
         headerCard.setPreferredSize(new Dimension(0, 110));
         headerCard.setMinimumSize(new Dimension(0, 110));
 
-        // Khu vực bên trái chứa logo và thông tin tiêu đề
         JPanel leftPanel = new JPanel(
                 new FlowLayout(FlowLayout.LEFT, 15, 0)
         );
         leftPanel.setOpaque(false);
 
-        // Tải logo phòng khám
         JLabel logoLabel = new JLabel();
         java.net.URL imgUrl = getClass().getResource("/img/logo5.png");
 
@@ -311,7 +330,6 @@ public class ManHinhDatLichHen extends JPanel {
 
             logoLabel.setIcon(new ImageIcon(scaledImg));
         } else {
-            // Hiển thị ký hiệu thay thế nếu không tìm thấy logo
             logoLabel.setText("✚");
             logoLabel.setFont(new Font("Segoe UI", Font.BOLD, 38));
             logoLabel.setForeground(BLUE_PRIMARY);
@@ -319,22 +337,17 @@ public class ManHinhDatLichHen extends JPanel {
             System.out.println("Không tìm thấy file ảnh tại: /img/logo5.png");
         }
 
-        // Khu vực chứa tiêu đề và mô tả
         JPanel titleBox = new JPanel();
         titleBox.setLayout(new BoxLayout(titleBox, BoxLayout.Y_AXIS));
         titleBox.setOpaque(false);
 
-        // Tiêu đề chính của giao diện
         JLabel title = new JLabel("Đặt Lịch Hẹn");
         title.setFont(new Font("Segoe UI", Font.BOLD, 25));
         title.setForeground(TEXT_DARK);
         title.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        // Dòng mô tả bên dưới tiêu đề
-        // Sắp xếp tiêu đề và mô tả theo chiều dọc
         titleBox.add(title);
         titleBox.add(Box.createVerticalStrut(5));
-        // Ghép logo và tiêu đề thành một hàng ngang
         leftPanel.add(logoLabel);
         leftPanel.add(titleBox);
 
@@ -351,7 +364,7 @@ public class ManHinhDatLichHen extends JPanel {
 
         card.setLayout(new BorderLayout(0, 12));
         card.setBorder(new EmptyBorder(18, 18, 18, 18));
-        card.setPreferredSize(new Dimension(420, 0));
+        card.setPreferredSize(new Dimension(540, 0));
 
         JLabel heading = new JLabel("Thông tin lịch hẹn");
         heading.setFont(new Font("Segoe UI", Font.BOLD, 17));
@@ -373,36 +386,97 @@ public class ManHinhDatLichHen extends JPanel {
 
         txtPhone = createTextField(true);
         txtCustName = createTextField(true);
-        txtPhone.setEditable(false);
-        txtCustName.setEditable(false);
+        txtPhone.setToolTipText("Nhập số điện thoại để tìm khách hàng hoặc tạo khách hàng mới");
+
         cbCustomer = new JComboBox<MucKhachHang>();
-        cbCustomer.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        styleCombo(cbCustomer);
+        cbCustomer.setEditable(true);
+        cbCustomer.setMaximumRowCount(8);
+        cbCustomer.setAlignmentX(Component.LEFT_ALIGNMENT);
+        cbCustomer.setPreferredSize(new Dimension(340, 36));
+        cbCustomer.setMinimumSize(new Dimension(180, 36));
         cbCustomer.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
-        addRow(customerGroup, "Khách hàng đã tạo", cbCustomer);
+
+        Component editorComp = cbCustomer.getEditor().getEditorComponent();
+        if (editorComp instanceof JTextComponent) {
+            JTextComponent customerEditor = (JTextComponent) editorComp;
+            customerEditor.setEditable(true);
+            customerEditor.setEnabled(true);
+            customerEditor.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+            customerEditor.setForeground(TEXT_DARK);
+            customerEditor.setBackground(Color.WHITE);
+            customerEditor.setBorder(new EmptyBorder(4, 8, 4, 8));
+            customerEditor.setToolTipText("Gõ mã KH, tên hoặc SĐT để tìm kiếm khách hàng");
+            customerEditor.getDocument().addDocumentListener(new DocumentListener() {
+                @Override
+                public void insertUpdate(DocumentEvent e) {
+                    if (!loading && !updatingCustomerUi) {
+                        SwingUtilities.invokeLater(() -> filterCustomerComboByInput(customerEditor.getText()));
+                    }
+                }
+
+                @Override
+                public void removeUpdate(DocumentEvent e) {
+                    if (!loading && !updatingCustomerUi) {
+                        SwingUtilities.invokeLater(() -> filterCustomerComboByInput(customerEditor.getText()));
+                    }
+                }
+
+                @Override
+                public void changedUpdate(DocumentEvent e) {
+                    if (!loading && !updatingCustomerUi) {
+                        SwingUtilities.invokeLater(() -> filterCustomerComboByInput(customerEditor.getText()));
+                    }
+                }
+            });
+            customerEditor.addKeyListener(new KeyAdapter() {
+                @Override
+                public void keyPressed(KeyEvent e) {
+                    if (e.getKeyCode() == KeyEvent.VK_DOWN && !cbCustomer.isPopupVisible()) {
+                        cbCustomer.showPopup();
+                    } else if (e.getKeyCode() == KeyEvent.VK_ENTER) {
+                        Object item = cbCustomer.getSelectedItem();
+                        if (item instanceof MucKhachHang) {
+                            updateSelectedCustomer();
+                            cbCustomer.setPopupVisible(false);
+                        }
+                    }
+                }
+            });
+        }
+
+        JLabel lblCustomerCombo = new JLabel("Khách hàng đã tạo (nhập để tìm kiếm)");
+        lblCustomerCombo.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        lblCustomerCombo.setForeground(TEXT_DARK);
+        lblCustomerCombo.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        customerGroup.add(lblCustomerCombo);
+        customerGroup.add(Box.createVerticalStrut(5));
+        customerGroup.add(cbCustomer);
+        customerGroup.add(Box.createVerticalStrut(12));
+
         addRow(customerGroup, "Số điện thoại", txtPhone);
 
-        lblCustomerStatus = new JLabel("Nhập số điện thoại để kiểm tra khách hàng");
+        lblCustomerStatus = new JLabel("Nhập số điện thoại hoặc tìm kiếm trong danh sách khách hàng");
         lblCustomerStatus.setFont(new Font("Segoe UI", Font.BOLD, 11));
         lblCustomerStatus.setOpaque(true);
         lblCustomerStatus.setBorder(new EmptyBorder(7, 9, 7, 9));
 
         lblCustomerStatus.setAlignmentX(Component.LEFT_ALIGNMENT);
+        lblCustomerStatus.setPreferredSize(new Dimension(340, 35));
+        lblCustomerStatus.setMinimumSize(new Dimension(180, 35));
         lblCustomerStatus.setMaximumSize(new Dimension(Integer.MAX_VALUE, 35));
 
         customerGroup.add(lblCustomerStatus);
         customerGroup.add(Box.createVerticalStrut(8));
         addRow(customerGroup, "Tên khách hàng", txtCustName);
-        loadCustomers();
         form.add(customerGroup);
         form.add(Box.createVerticalStrut(14));
 
         // Nhóm dịch vụ và lịch hẹn
         JPanel appointmentGroup = createGroupPanel("Thông tin dịch vụ và lịch hẹn");
-     // ComboBox dịch vụ: vừa chọn danh sách, vừa nhập tự do
         cbService = new JComboBox<MucDichVu>();
 
-        
-     // Nhấn vào bất kỳ vị trí nào trong ComboBox cũng xổ danh sách
         cbService.addMouseListener(new java.awt.event.MouseAdapter() {
             @Override
             public void mousePressed(java.awt.event.MouseEvent e) {
@@ -414,10 +488,7 @@ public class ManHinhDatLichHen extends JPanel {
 
         cbService.setEditable(false);
         cbService.setMaximumRowCount(8);
-        cbService.setEditable(false);
-        cbService.setMaximumRowCount(8);
 
-        // Luôn hiển thị nút mũi tên xổ xuống
         cbService.setUI(new javax.swing.plaf.basic.BasicComboBoxUI() {
             @Override
             protected JButton createArrowButton() {
@@ -439,10 +510,10 @@ public class ManHinhDatLichHen extends JPanel {
         cbService.setBackground(Color.WHITE);
         cbService.setForeground(TEXT_DARK);
 
-        cbService.setPreferredSize(new Dimension(360, 36));
+        cbService.setPreferredSize(new Dimension(340, 36));
+        cbService.setMinimumSize(new Dimension(180, 36));
         cbService.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
 
-        // Phần nhập tên dịch vụ
         JTextField serviceEditor =
                 (JTextField) cbService.getEditor().getEditorComponent();
         serviceEditor.addMouseListener(new java.awt.event.MouseAdapter() {
@@ -505,18 +576,13 @@ public class ManHinhDatLichHen extends JPanel {
         appointmentGroup.add(timeLabel);
         appointmentGroup.add(Box.createVerticalStrut(7));
 
-        // Lưới giờ trống
+        // Lưới giờ trống: Buổi sáng phía trên, Buổi chiều phía dưới (không thanh cuộn)
         timeGridPanel = new JPanel();
         timeGridPanel.setOpaque(false);
-        timeGridPanel.setLayout(new BoxLayout(timeGridPanel, BoxLayout.X_AXIS));
-        JScrollPane timeScroll = new JScrollPane(timeGridPanel);
-        timeScroll.setBorder(BorderFactory.createLineBorder(BORDER_LIGHT));
-        timeScroll.setPreferredSize(new Dimension(340, 125));
-        timeScroll.setMaximumSize(new Dimension(Integer.MAX_VALUE, 125));
-        timeScroll.setMinimumSize(new Dimension(0, 125));
-        timeScroll.setVerticalScrollBarPolicy(JScrollPane.VERTICAL_SCROLLBAR_NEVER);
-        timeScroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
-        appointmentGroup.add(timeScroll);
+        timeGridPanel.setLayout(new BoxLayout(timeGridPanel, BoxLayout.Y_AXIS));
+        timeGridPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
+        timeGridPanel.setBorder(new EmptyBorder(4, 4, 4, 4));
+        appointmentGroup.add(timeGridPanel);
 
         // Chú thích màu giờ hẹn
 
@@ -524,23 +590,77 @@ public class ManHinhDatLichHen extends JPanel {
         legendPanel.setOpaque(false);
         legendPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
         legendPanel.add(createLegendItem(new Color(211, 245, 229), "Còn trống"));
-        legendPanel.add(createLegendItem(new Color(255, 225, 228),"Đã đặt"));
-        legendPanel.add(createLegendItem(new Color(232, 235, 240),"Không khả dụng"));
+        legendPanel.add(createLegendItem(new Color(255, 225, 228), "Đã đặt"));
+        legendPanel.add(createLegendItem(new Color(232, 235, 240), "Không khả dụng"));
         appointmentGroup.add(legendPanel);
 
-        // Combo giờ được giữ lại để phục vụ logic lưu dữ liệu.
-        // Người dùng chọn giờ trực tiếp trên lưới.
-
         cbTime.setVisible(false);
-        form.add(appointmentGroup);JScrollPane formScroll = new JScrollPane(form);
+        form.add(appointmentGroup);
+
+        JScrollPane formScroll = new JScrollPane(form);
         formScroll.setBorder(null);
         formScroll.setOpaque(false);
         formScroll.getViewport().setOpaque(false);
-        formScroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        formScroll.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
         formScroll.getVerticalScrollBar().setUnitIncrement(15);
 
-        // Sự kiện chọn nha sĩ
+        formScroll.getViewport().addComponentListener(new ComponentAdapter() {
+            @Override
+            public void componentResized(ComponentEvent e) {
+                int vw = formScroll.getViewport().getWidth();
+                if (vw > 40) {
+                    int targetW = vw - 8;
+                    form.setMaximumSize(new Dimension(targetW, Integer.MAX_VALUE));
+                    customerGroup.setMaximumSize(new Dimension(targetW, Integer.MAX_VALUE));
+                    appointmentGroup.setMaximumSize(new Dimension(targetW, Integer.MAX_VALUE));
+                    form.revalidate();
+                }
+            }
+        });
 
+        // Sự kiện nhập số điện thoại để tìm kiếm khách hàng
+        txtPhone.getDocument().addDocumentListener(new DocumentListener() {
+            private void changed() {
+                if (!loading && !updatingCustomerUi) {
+                    lookupCustomer(false);
+                    refreshPreviewIds();
+                }
+            }
+
+            @Override
+            public void insertUpdate(DocumentEvent e) {
+                changed();
+            }
+
+            @Override
+            public void removeUpdate(DocumentEvent e) {
+                changed();
+            }
+
+            @Override
+            public void changedUpdate(DocumentEvent e) {
+                changed();
+            }
+        });
+
+        txtPhone.addFocusListener(new FocusAdapter() {
+            @Override
+            public void focusLost(FocusEvent e) {
+                if (!loading && !updatingCustomerUi) {
+                    lookupCustomer(true);
+                    refreshPreviewIds();
+                }
+            }
+        });
+
+        // Sự kiện chọn khách hàng trong ComboBox
+        cbCustomer.addActionListener(e -> {
+            if (!loading && !updatingCustomerUi) {
+                updateSelectedCustomer();
+            }
+        });
+
+        // Sự kiện chọn nha sĩ
         cbDoctor.addActionListener(e -> {
             if (!loading) {
                 refreshAvailability();
@@ -557,27 +677,16 @@ public class ManHinhDatLichHen extends JPanel {
                 refreshAvailability();
             }
         });
-        cbCustomer.addActionListener(e -> updateSelectedCustomer());
 
         // Nút lưu lịch hẹn
-        JButton btnSave = createButton(
-                "LƯU LỊCH HẸN",
-                new Color(18, 105, 60)
-        );
+        Color saveBg = new Color(22, 130, 76);
+        Color saveHover = new Color(15, 98, 56);
+        JButton btnSave = createButton("LƯU LỊCH HẸN", saveBg, saveHover);
 
         btnSave.setFont(new Font("Segoe UI", Font.BOLD, 16));
-        btnSave.setForeground(Color.GREEN);
-        btnSave.setBackground(new Color(18, 105, 60));
-
-        btnSave.setOpaque(true);
-        btnSave.setContentAreaFilled(true);
-        btnSave.setBorderPainted(false);
-        btnSave.setFocusPainted(false);
-
         btnSave.setPreferredSize(new Dimension(0, 54));
         btnSave.setMinimumSize(new Dimension(0, 54));
         btnSave.setBorder(new EmptyBorder(12, 20, 12, 20));
-        btnSave.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 
         btnSave.addActionListener(e -> performSave());
 
@@ -585,9 +694,7 @@ public class ManHinhDatLichHen extends JPanel {
         card.add(formScroll, BorderLayout.CENTER);
         card.add(btnSave, BorderLayout.SOUTH);
 
-        setCustomerBadge("Nhập số điện thoại để kiểm tra khách hàng",
-                TEXT_GRAY,
-                READONLY_BG);
+        loadCustomers();
         return card;
     }
 
@@ -614,15 +721,16 @@ public class ManHinhDatLichHen extends JPanel {
         return item;
     }
 
-    // GROUP PANEL 
+    // GROUP PANEL
     private JPanel createGroupPanel(String title) {
         JPanel panel = new JPanel();
 
         panel.setOpaque(false);
+        panel.setAlignmentX(Component.LEFT_ALIGNMENT);
         panel.setLayout(
                 new BoxLayout(panel, BoxLayout.Y_AXIS));
         TitledBorder border = BorderFactory.createTitledBorder(
-                BorderFactory.createLineBorder(BORDER_LIGHT),title);
+                BorderFactory.createLineBorder(BORDER_LIGHT), title);
 
         border.setTitleFont(
                 new Font("Segoe UI", Font.BOLD, 12));
@@ -634,7 +742,7 @@ public class ManHinhDatLichHen extends JPanel {
         return panel;
     }
 
-    //  TABLE CARD 
+    //  TABLE CARD
     private JPanel createDayTableCard() {
 
         KhungVienBoGoc card = new KhungVienBoGoc(16, CARD_BG);
@@ -659,6 +767,7 @@ public class ManHinhDatLichHen extends JPanel {
             isDateSelected = false;
             currentPage = 0;
 
+            loadCustomers();
             refreshAvailability();
             JOptionPane.showMessageDialog(
                     this,
@@ -674,7 +783,6 @@ public class ManHinhDatLichHen extends JPanel {
         btnPrintPdf.setToolTipText("Chọn một lịch hẹn trong bảng rồi bấm để xuất PDF");
         btnPrintPdf.addActionListener(e -> exportSelectedToPdf());
 
-        // Gom 2 nút (In PDF + Tải lại) vào một khung bên phải
         JPanel actionPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         actionPanel.setOpaque(false);
         actionPanel.add(btnPrintPdf);
@@ -684,7 +792,7 @@ public class ManHinhDatLichHen extends JPanel {
         topPanel.add(titlePanel);
         topPanel.add(Box.createVerticalStrut(12));
 
-        // THẺ THỐNG KÊ 
+        // THẺ THỐNG KÊ
 
         JPanel statsPanel = new JPanel(new GridLayout(1, 3, 10, 0));
 
@@ -699,7 +807,7 @@ public class ManHinhDatLichHen extends JPanel {
 
         JPanel pendingCard = createStatCard(
                 "Chờ xác nhận",
-                "0",new Color(190, 130, 25),
+                "0", new Color(190, 130, 25),
                 new Color(255, 245, 225),
                 "/img/ca-cancel.png"
         );
@@ -712,9 +820,9 @@ public class ManHinhDatLichHen extends JPanel {
                 "/img/ca-confirm.png"
         );
 
-        lblTotalAppointments =(JLabel) totalCard.getClientProperty("valueLabel");
-        lblPendingAppointments =(JLabel) pendingCard.getClientProperty("valueLabel");
-        lblConfirmedAppointments =(JLabel) confirmedCard.getClientProperty("valueLabel");
+        lblTotalAppointments = (JLabel) totalCard.getClientProperty("valueLabel");
+        lblPendingAppointments = (JLabel) pendingCard.getClientProperty("valueLabel");
+        lblConfirmedAppointments = (JLabel) confirmedCard.getClientProperty("valueLabel");
 
         statsPanel.add(totalCard);
         statsPanel.add(pendingCard);
@@ -726,7 +834,7 @@ public class ManHinhDatLichHen extends JPanel {
         topPanel.add(statsPanel);
         topPanel.add(Box.createVerticalStrut(14));
 
-        //  THANH TÌM KIẾM 
+        //  THANH TÌM KIẾM
         JPanel searchPanel = new JPanel(new BorderLayout(10, 0));
 
         searchPanel.setOpaque(false);
@@ -756,7 +864,7 @@ public class ManHinhDatLichHen extends JPanel {
         topPanel.add(searchPanel);
         topPanel.add(Box.createVerticalStrut(12));
 
-        // BẢNG DỮ LIỆU 
+        // BẢNG DỮ LIỆU
 
         String[] columns = {
                 "Mã Lịch Hẹn",
@@ -803,7 +911,6 @@ public class ManHinhDatLichHen extends JPanel {
             }
         };
 
-        // Chỉ cho chọn 1 hồ sơ mỗi lần để in PDF
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
 
         sorter = new TableRowSorter<DefaultTableModel>(
@@ -815,9 +922,9 @@ public class ManHinhDatLichHen extends JPanel {
         scroll.setBorder(BorderFactory.createLineBorder(BORDER_LIGHT));
         scroll.getViewport().setBackground(Color.WHITE);
 
-        // PHÂN TRANG 
+        // PHÂN TRANG
 
-        JPanel paginationPanel = new JPanel( new FlowLayout(FlowLayout.CENTER, 12, 5));
+        JPanel paginationPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 12, 5));
 
         paginationPanel.setOpaque(false);
         btnPrevious = createOutlineButton("‹ Trước");
@@ -873,11 +980,13 @@ public class ManHinhDatLichHen extends JPanel {
         );
 
         cbStatusFilter.addActionListener(e -> {
-            currentPage = 0; updatePagination();});
+            currentPage = 0;
+            updatePagination();
+        });
 
         JPanel bottomPanel = new JPanel(new BorderLayout());
         bottomPanel.setOpaque(false);
-        bottomPanel.add(paginationPanel,BorderLayout.CENTER);
+        bottomPanel.add(paginationPanel, BorderLayout.CENTER);
 
         card.add(topPanel, BorderLayout.NORTH);
         card.add(scroll, BorderLayout.CENTER);
@@ -949,21 +1058,21 @@ public class ManHinhDatLichHen extends JPanel {
         int pending = 0;
         int confirmed = 0;
         for (int i = 0; i < modelDayTable.getRowCount(); i++) {
-            String status = String.valueOf(modelDayTable.getValueAt(i, 5) ).trim();
+            String status = String.valueOf(modelDayTable.getValueAt(i, 5)).trim();
 
             if ("Chờ xác nhận".equalsIgnoreCase(status)) {
                 pending++;
             }
             if ("Đã xác nhận".equalsIgnoreCase(status)) {
-            	confirmed++;
+                confirmed++;
             }
         }
-        lblTotalAppointments.setText( String.valueOf(total));
+        lblTotalAppointments.setText(String.valueOf(total));
         lblPendingAppointments.setText(String.valueOf(pending));
-        lblConfirmedAppointments.setText( String.valueOf(confirmed));
+        lblConfirmedAppointments.setText(String.valueOf(confirmed));
     }
 
-    //bảng STYLE 
+    //bảng STYLE
 
     private void styleTable(JTable table) {
         table.setRowHeight(40);
@@ -979,7 +1088,7 @@ public class ManHinhDatLichHen extends JPanel {
         table.setSelectionForeground(TEXT_DARK);
         table.setIntercellSpacing(new Dimension(0, 1));
         JTableHeader header = table.getTableHeader();
-        header.setFont( new Font("Segoe UI", Font.BOLD, 12) );
+        header.setFont(new Font("Segoe UI", Font.BOLD, 12));
         header.setBackground(new Color(239, 245, 252));
         header.setForeground(TEXT_DARK);
         header.setPreferredSize(new Dimension(0, 40));
@@ -991,44 +1100,40 @@ public class ManHinhDatLichHen extends JPanel {
                 SwingConstants.CENTER
         );
 
-        // Renderer căn giữa các cột thông thường
         DefaultTableCellRenderer center = new DefaultTableCellRenderer() {
 
-                    @Override
-                    public Component getTableCellRendererComponent(JTable table,Object value,boolean selected,boolean focus,int row,int column) {
+            @Override
+            public Component getTableCellRendererComponent(JTable table, Object value, boolean selected, boolean focus, int row, int column) {
 
-                        super.getTableCellRendererComponent(
-                                table,
-                                value,
-                                selected,
-                                focus,
-                                row,
-                                column
-                        );
-                        setHorizontalAlignment(SwingConstants.CENTER);
+                super.getTableCellRendererComponent(
+                        table,
+                        value,
+                        selected,
+                        focus,
+                        row,
+                        column
+                );
+                setHorizontalAlignment(SwingConstants.CENTER);
 
-                        if (selected) {
-                            setBackground(BLUE_LIGHT);
-                        } else if (row == hoveredRow) {
-                            setBackground(new Color(235, 244, 255));
-                        } else if (row % 2 == 0) {
-                            setBackground(Color.WHITE);
-                        } else {
-                            setBackground(new Color(248, 250, 253));
-                        }
-                        setForeground(TEXT_DARK);
-                        return this;
-                    }
-                };
+                if (selected) {
+                    setBackground(BLUE_LIGHT);
+                } else if (row == hoveredRow) {
+                    setBackground(new Color(235, 244, 255));
+                } else if (row % 2 == 0) {
+                    setBackground(Color.WHITE);
+                } else {
+                    setBackground(new Color(248, 250, 253));
+                }
+                setForeground(TEXT_DARK);
+                return this;
+            }
+        };
 
         for (int i = 0; i < table.getColumnCount(); i++) {
             table.getColumnModel().getColumn(i).setCellRenderer(center);
         }
-        // HuyHieu trạng thái
-
         table.getColumnModel().getColumn(5).setCellRenderer(new BoVeHuyHieuTrangThai());
 
-        // Hover hàng
         table.addMouseMotionListener(new MouseAdapter() {
 
             @Override
@@ -1054,27 +1159,32 @@ public class ManHinhDatLichHen extends JPanel {
     private class BoVeHuyHieuTrangThai extends DefaultTableCellRenderer {
 
         @Override
-        public Component getTableCellRendererComponent(JTable table,Object value,boolean selected, boolean focus, int row,int column) {
-            JLabel label = new JLabel( value == null ? "" : value.toString());
-            label.setFont(new Font("Segoe UI", Font.BOLD, 11) );
+        public Component getTableCellRendererComponent(JTable table, Object value, boolean selected, boolean focus, int row, int column) {
+            JLabel label = new JLabel(value == null ? "" : value.toString());
+            label.setFont(new Font("Segoe UI", Font.BOLD, 11));
             label.setHorizontalAlignment(SwingConstants.CENTER);
 
             label.setOpaque(true);
             String status = value == null ? "" : value.toString().trim();
 
-            Color fg = TEXT_GRAY; Color bg = READONLY_BG;
+            Color fg = TEXT_GRAY;
+            Color bg = READONLY_BG;
 
             if ("Chờ xác nhận".equalsIgnoreCase(status)) {
-                fg = new Color(160, 110, 10);bg = ORANGE_LIGHT;
+                fg = new Color(160, 110, 10);
+                bg = ORANGE_LIGHT;
 
             } else if ("Đã xác nhận".equalsIgnoreCase(status)) {
 
-                fg = BLUE_PRIMARY; bg = BLUE_LIGHT;
+                fg = BLUE_PRIMARY;
+                bg = BLUE_LIGHT;
             } else if ("Hoàn thành".equalsIgnoreCase(status)) {
-                fg = new Color(25, 130, 85);bg = GREEN_LIGHT;
+                fg = new Color(25, 130, 85);
+                bg = GREEN_LIGHT;
 
             } else if ("Đã hủy".equalsIgnoreCase(status)) {
-                fg = RED_ACCENT;bg = RED_LIGHT;
+                fg = RED_ACCENT;
+                bg = RED_LIGHT;
             }
 
             if (selected) {
@@ -1106,15 +1216,14 @@ public class ManHinhDatLichHen extends JPanel {
         if (sorter == null) {
             return;
         }
-        final String keyword = txtSearch == null ? "": txtSearch.getText().trim().toLowerCase();
-        final String status = cbStatusFilter == null ? "Tất cả": (String) cbStatusFilter.getSelectedItem();
-        // Đếm số dòng phù hợp với tìm kiếm và trạng thái
+        final String keyword = txtSearch == null ? "" : txtSearch.getText().trim().toLowerCase();
+        final String status = cbStatusFilter == null ? "Tất cả" : (String) cbStatusFilter.getSelectedItem();
 
         int matchingRows = 0;
         for (int i = 0; i < modelDayTable.getRowCount(); i++) {
-            String customer = String.valueOf(modelDayTable.getValueAt(i, 2) ).toLowerCase();
+            String customer = String.valueOf(modelDayTable.getValueAt(i, 2)).toLowerCase();
             String phone = String.valueOf(modelDayTable.getValueAt(i, 3)).toLowerCase();
-            String rowStatus = String.valueOf( modelDayTable.getValueAt(i, 5) );
+            String rowStatus = String.valueOf(modelDayTable.getValueAt(i, 5));
 
             boolean matchKeyword = keyword.isEmpty()
                     || customer.contains(keyword)
@@ -1128,7 +1237,7 @@ public class ManHinhDatLichHen extends JPanel {
         }
 
         totalPages = Math.max(
-                1,(int) Math.ceil( matchingRows / (double) PAGE_SIZE) );
+                1, (int) Math.ceil(matchingRows / (double) PAGE_SIZE));
 
         if (currentPage >= totalPages) {
             currentPage = totalPages - 1;
@@ -1183,7 +1292,7 @@ public class ManHinhDatLichHen extends JPanel {
     private JTextField createTextField(boolean editable) {
         JTextField field = new JTextField();
 
-        field.setFont( new Font("Segoe UI", Font.PLAIN, 13));
+        field.setFont(new Font("Segoe UI", Font.PLAIN, 13));
 
         field.setForeground(TEXT_DARK);
         field.setEditable(editable);
@@ -1225,38 +1334,58 @@ public class ManHinhDatLichHen extends JPanel {
         combo.setBackground(Color.WHITE);
         combo.setForeground(TEXT_DARK);
     }
-    private void addRow( JPanel panel,String labelText,JComponent field) {
+
+    private void addRow(JPanel panel, String labelText, JComponent field) {
         addRow(panel, labelText, field, 36);
     }
-    private void addRow(JPanel panel,String labelText,JComponent field,int height) {
+
+    private void addRow(JPanel panel, String labelText, JComponent field, int height) {
         JLabel label = new JLabel(labelText);
-        label.setFont(new Font("Segoe UI", Font.BOLD, 12) );
+        label.setFont(new Font("Segoe UI", Font.BOLD, 12));
         label.setForeground(TEXT_DARK);
         label.setAlignmentX(Component.LEFT_ALIGNMENT);
         field.setAlignmentX(Component.LEFT_ALIGNMENT);
-        field.setPreferredSize(new Dimension(360, height));
+        field.setPreferredSize(new Dimension(340, height));
+        field.setMinimumSize(new Dimension(180, height));
         field.setMaximumSize(new Dimension(Integer.MAX_VALUE, height));
         panel.add(label);
         panel.add(Box.createVerticalStrut(5));
         panel.add(field);
         panel.add(Box.createVerticalStrut(12));
     }
-    private void setCustomerBadge(String text,Color fg, Color bg) {
+
+    private void setCustomerBadge(String text, Color fg, Color bg) {
+        if (lblCustomerStatus == null) return;
         lblCustomerStatus.setText(text);
         lblCustomerStatus.setForeground(fg);
         lblCustomerStatus.setBackground(bg);
     }
+
     // BUTTON
 
-    private JButton createButton(  String text, Color background ) {
-        JButton button = new JButton(text);
-        button.setFont(new Font("Segoe UI", Font.BOLD, 14) );
+    private JButton createButton(String text, Color background) {
+        return createButton(text, background, background.darker());
+    }
+
+    private JButton createButton(String text, Color background, Color hover) {
+        JButton button = new JButton(text) {
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setColor(getBackground());
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 10, 10);
+                g2.dispose();
+                super.paintComponent(g);
+            }
+        };
+        button.setFont(new Font("Segoe UI", Font.BOLD, 14));
 
         button.setForeground(Color.WHITE);
         button.setBackground(background);
 
-        button.setOpaque(true);
-        button.setContentAreaFilled(true);
+        button.setOpaque(false);
+        button.setContentAreaFilled(false);
         button.setBorderPainted(false);
         button.setFocusPainted(false);
         button.setBorder(
@@ -1265,11 +1394,10 @@ public class ManHinhDatLichHen extends JPanel {
 
         button.setCursor(
                 Cursor.getPredefinedCursor(
-                        Cursor.HAND_CURSOR )
+                        Cursor.HAND_CURSOR)
         );
 
         Color normal = background;
-        Color hover = new Color(10, 80, 45);
         button.addMouseListener(new MouseAdapter() {
 
             @Override
@@ -1279,10 +1407,12 @@ public class ManHinhDatLichHen extends JPanel {
 
             @Override
             public void mouseExited(MouseEvent e) {
-            	button.setBackground(normal);
-            }});
+                button.setBackground(normal);
+            }
+        });
         return button;
     }
+
     private JButton createOutlineButton(String text) {
         JButton button = new JButton(text);
         button.setFont(new Font("Segoe UI", Font.BOLD, 12));
@@ -1293,9 +1423,9 @@ public class ManHinhDatLichHen extends JPanel {
         button.setFocusPainted(false);
 
         button.setBorder(
-                BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(new Color(190, 211, 243) ),new EmptyBorder(6, 12, 6, 12) )
+                BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(new Color(190, 211, 243)), new EmptyBorder(6, 12, 6, 12))
         );
-        button.setCursor( Cursor.getPredefinedCursor(Cursor.HAND_CURSOR ));
+        button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         button.addMouseListener(new MouseAdapter() {
 
             @Override
@@ -1314,50 +1444,50 @@ public class ManHinhDatLichHen extends JPanel {
     //  tải service
     private void loadServices() {
         cbService.removeAllItems();
-        String sql = "SELECT maDichVu, tenDichVu "+ "FROM DichVu ORDER BY tenDichVu";
+        String sql = "SELECT maDichVu, tenDichVu " + "FROM DichVu ORDER BY tenDichVu";
         try (Connection conn = DBConnection.getConnection();
-                PreparedStatement ps = conn.prepareStatement(sql);
-                ResultSet rs = ps.executeQuery()
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()
         ) {
 
             while (rs.next()) {
                 cbService.addItem(new MucDichVu(
-                                rs.getString("maDichVu"),
-                                rs.getString("tenDichVu")));
+                        rs.getString("maDichVu"),
+                        rs.getString("tenDichVu")));
             }
 
         } catch (SQLException e) {
-            showError("Không thể tải danh sách dịch vụ!\n"+ e.getMessage());
+            showError("Không thể tải danh sách dịch vụ!\n" + e.getMessage());
         }
     }
 
     // LOAD DOCTOR
     private void loadDoctors() {
-        MucNhaSi old =(MucNhaSi) cbDoctor.getSelectedItem();
+        MucNhaSi old = (MucNhaSi) cbDoctor.getSelectedItem();
         String oldId = old == null ? null : old.id;
         cbDoctor.removeAllItems();
-        String sql ="SELECT DISTINCT nv.maNhanVien, nv.tenNhanVien FROM NhanVien nv "
-                        + "JOIN LichLamViec llv ON llv.maNhanVien = nv.maNhanVien "
-                        + "AND llv.ngayLamViec = ? "
-                        + "WHERE nv.chucVu LIKE N'%Bác sĩ%' "
-                        + "OR nv.chucVu LIKE N'%Nha sĩ%' "
-                        + "ORDER BY nv.tenNhanVien";
+        String sql = "SELECT DISTINCT nv.maNhanVien, nv.tenNhanVien FROM NhanVien nv "
+                + "JOIN LichLamViec llv ON llv.maNhanVien = nv.maNhanVien "
+                + "AND llv.ngayLamViec = ? "
+                + "WHERE nv.chucVu LIKE N'%Bác sĩ%' "
+                + "OR nv.chucVu LIKE N'%Nha sĩ%' "
+                + "ORDER BY nv.tenNhanVien";
         try (Connection conn = DBConnection.getConnection();
-                PreparedStatement ps = conn.prepareStatement(sql);
+             PreparedStatement ps = conn.prepareStatement(sql);
         ) {
             ps.setDate(1, java.sql.Date.valueOf(getSelectedDate()));
             try (ResultSet rs = ps.executeQuery()) {
 
-            while (rs.next()) {
-                cbDoctor.addItem(
-                        new MucNhaSi(
-                                rs.getString("maNhanVien"),
-                                rs.getString("tenNhanVien")));
-            }
+                while (rs.next()) {
+                    cbDoctor.addItem(
+                            new MucNhaSi(
+                                    rs.getString("maNhanVien"),
+                                    rs.getString("tenNhanVien")));
+                }
             }
 
         } catch (SQLException e) {
-            showError( "Không thể tải danh sách nha sĩ!\n"+ e.getMessage());
+            showError("Không thể tải danh sách nha sĩ!\n" + e.getMessage());
         }
 
         if (oldId != null) {
@@ -1372,24 +1502,194 @@ public class ManHinhDatLichHen extends JPanel {
 
     private void loadCustomers() {
         if (cbCustomer == null) return;
-        cbCustomer.removeAllItems();
-        try (Connection c = DBConnection.getConnection();
-             PreparedStatement p = c.prepareStatement("SELECT maKhachHang, tenKH, sdt FROM KhachHang ORDER BY tenKH");
-             ResultSet r = p.executeQuery()) {
-            while (r.next()) cbCustomer.addItem(new MucKhachHang(r.getString(1), r.getString(2), r.getString(3)));
-        } catch (SQLException ex) { showError("Không thể tải khách hàng đã tạo!\n" + ex.getMessage()); }
-        updateSelectedCustomer();
+        String keepId = existingCustomerId;
+        if (keepId == null && cbCustomer.getSelectedItem() instanceof MucKhachHang) {
+            keepId = ((MucKhachHang) cbCustomer.getSelectedItem()).id;
+        }
+
+        updatingCustomerUi = true;
+        try {
+            customers.clear();
+            DefaultComboBoxModel<MucKhachHang> fullModel = new DefaultComboBoxModel<MucKhachHang>();
+            try (Connection c = DBConnection.getConnection();
+                 PreparedStatement p = c.prepareStatement("SELECT maKhachHang, tenKH, sdt FROM KhachHang ORDER BY tenKH");
+                 ResultSet r = p.executeQuery()) {
+                while (r.next()) {
+                    MucKhachHang item = new MucKhachHang(r.getString(1), r.getString(2), r.getString(3));
+                    customers.add(item);
+                    fullModel.addElement(item);
+                }
+            } catch (SQLException ex) {
+                showError("Không thể tải khách hàng đã tạo!\n" + ex.getMessage());
+            }
+            cbCustomer.setModel(fullModel);
+
+            if (keepId != null) {
+                for (int i = 0; i < cbCustomer.getItemCount(); i++) {
+                    if (keepId.equals(cbCustomer.getItemAt(i).id)) {
+                        cbCustomer.setSelectedIndex(i);
+                        updateSelectedCustomer();
+                        return;
+                    }
+                }
+            }
+
+            if (cbCustomer.getItemCount() > 0) {
+                cbCustomer.setSelectedIndex(0);
+                updateSelectedCustomer();
+            } else {
+                cbCustomer.setSelectedItem(null);
+                updateSelectedCustomer();
+            }
+        } finally {
+            updatingCustomerUi = false;
+        }
+    }
+
+    private void filterCustomerComboByInput(String rawText) {
+        String keyword = rawText == null ? "" : rawText.trim().toLowerCase();
+        MucKhachHang currentSelected = cbCustomer.getSelectedItem() instanceof MucKhachHang
+                ? (MucKhachHang) cbCustomer.getSelectedItem()
+                : null;
+        if (currentSelected != null && currentSelected.toString().toLowerCase().equals(keyword)) {
+            return;
+        }
+
+        updatingCustomerUi = true;
+        try {
+            DefaultComboBoxModel<MucKhachHang> comboModel = new DefaultComboBoxModel<MucKhachHang>();
+            MucKhachHang exactMatch = null;
+            for (MucKhachHang item : customers) {
+                String label = item.toString().toLowerCase();
+                String idMatch = item.id == null ? "" : item.id.toLowerCase();
+                String nameMatch = item.name == null ? "" : item.name.toLowerCase();
+                String phoneMatch = item.phone == null ? "" : item.phone.toLowerCase();
+                if (keyword.isEmpty() || label.contains(keyword) || idMatch.contains(keyword) || nameMatch.contains(keyword) || phoneMatch.contains(keyword)) {
+                    comboModel.addElement(item);
+                    if (exactMatch == null && !keyword.isEmpty() && (idMatch.equals(keyword) || phoneMatch.equals(keyword) || label.equals(keyword))) {
+                        exactMatch = item;
+                    }
+                }
+            }
+            cbCustomer.setModel(comboModel);
+            cbCustomer.setSelectedItem(exactMatch);
+            cbCustomer.getEditor().setItem(rawText == null ? "" : rawText);
+
+            if (exactMatch != null) {
+                existingCustomer = true;
+                existingCustomerId = exactMatch.id;
+                lastLookedPhone = exactMatch.phone == null ? "" : exactMatch.phone.trim();
+                txtCustId.setText(exactMatch.id);
+                txtCustName.setText(exactMatch.name == null ? "" : exactMatch.name);
+                txtCustName.setEditable(false);
+                txtCustName.setBackground(READONLY_BG);
+                if (!lastLookedPhone.equals(txtPhone.getText().trim())) {
+                    txtPhone.setText(lastLookedPhone);
+                }
+                setCustomerBadge("Đã tìm thấy khách hàng " + exactMatch.id, BLUE_PRIMARY, BLUE_LIGHT);
+            } else {
+                existingCustomer = false;
+                existingCustomerId = null;
+                txtCustName.setEditable(true);
+                txtCustName.setBackground(Color.WHITE);
+                if (keyword.isEmpty()) {
+                    setCustomerBadge("Nhập số điện thoại hoặc tìm kiếm trong danh sách khách hàng", TEXT_GRAY, READONLY_BG);
+                } else if (comboModel.getSize() > 0) {
+                    setCustomerBadge("Tìm thấy " + comboModel.getSize() + " khách hàng khớp \"" + rawText.trim() + "\"", BLUE_PRIMARY, BLUE_LIGHT);
+                } else {
+                    setCustomerBadge("Không có khách hàng khớp \"" + rawText.trim() + "\" trong danh sách", ORANGE_ACCENT, ORANGE_LIGHT);
+                }
+                if (comboModel.getSize() > 0 && cbCustomer.isShowing() && cbCustomer.getEditor().getEditorComponent().hasFocus()) {
+                    cbCustomer.showPopup();
+                }
+            }
+        } finally {
+            updatingCustomerUi = false;
+        }
+    }
+
+    private MucKhachHang findCustomerByPhone(String phone) {
+        if (phone == null || phone.trim().isEmpty()) return null;
+        String normalized = phone.trim();
+        for (MucKhachHang c : customers) {
+            if (c.phone != null && c.phone.trim().equals(normalized)) {
+                return c;
+            }
+        }
+        return null;
+    }
+
+    private void selectCustomerInCombo(MucKhachHang target) {
+        updatingCustomerUi = true;
+        try {
+            DefaultComboBoxModel<MucKhachHang> comboModel = new DefaultComboBoxModel<MucKhachHang>();
+            for (MucKhachHang item : customers) {
+                comboModel.addElement(item);
+            }
+            cbCustomer.setModel(comboModel);
+            cbCustomer.setSelectedItem(target);
+            if (target != null) {
+                cbCustomer.getEditor().setItem(target.toString());
+                existingCustomer = true;
+                existingCustomerId = target.id;
+                lastLookedPhone = target.phone == null ? "" : target.phone.trim();
+                txtCustId.setText(target.id);
+                txtCustName.setText(target.name == null ? "" : target.name);
+                txtCustName.setEditable(false);
+                txtCustName.setBackground(READONLY_BG);
+                setCustomerBadge(
+                        "Đã khớp khách hàng " + target.id + " - " + target.name,
+                        BLUE_PRIMARY,
+                        BLUE_LIGHT
+                );
+            } else {
+                existingCustomer = false;
+                existingCustomerId = null;
+                txtCustName.setEditable(true);
+                txtCustName.setBackground(Color.WHITE);
+            }
+        } finally {
+            updatingCustomerUi = false;
+        }
     }
 
     private void updateSelectedCustomer() {
-        MucKhachHang selected = cbCustomer == null ? null : (MucKhachHang) cbCustomer.getSelectedItem();
-        txtCustId.setText(selected == null ? "" : selected.id);
-        txtCustName.setText(selected == null ? "" : selected.name);
-        txtPhone.setText(selected == null ? "" : selected.phone);
-        existingCustomer = selected != null;
-        existingCustomerId = selected == null ? null : selected.id;
-        if (lblCustomerStatus != null) setCustomerBadge(selected == null ? "Hãy tạo khách hàng trước khi đặt lịch" : "Đã chọn khách hàng " + selected.id,
-                selected == null ? RED_ACCENT : GREEN_ACCENT, selected == null ? RED_LIGHT : GREEN_LIGHT);
+        Object rawSelected = cbCustomer == null ? null : cbCustomer.getSelectedItem();
+        MucKhachHang selected = rawSelected instanceof MucKhachHang ? (MucKhachHang) rawSelected : null;
+        updatingCustomerUi = true;
+        try {
+            if (selected != null) {
+                cbCustomer.getEditor().setItem(selected.toString());
+                existingCustomer = true;
+                existingCustomerId = selected.id;
+                lastLookedPhone = selected.phone == null ? "" : selected.phone.trim();
+                txtCustId.setText(selected.id);
+                txtCustName.setText(selected.name == null ? "" : selected.name);
+                txtCustName.setEditable(false);
+                txtCustName.setBackground(READONLY_BG);
+                if (!lastLookedPhone.equals(txtPhone.getText().trim())) {
+                    txtPhone.setText(lastLookedPhone);
+                }
+                setCustomerBadge(
+                        "Đã chọn khách hàng " + selected.id,
+                        GREEN_ACCENT,
+                        GREEN_LIGHT
+                );
+            } else {
+                existingCustomer = false;
+                existingCustomerId = null;
+                txtCustId.setText("");
+                txtCustName.setEditable(true);
+                txtCustName.setBackground(Color.WHITE);
+                setCustomerBadge(
+                        "Nhập SĐT hoặc tìm kiếm trong danh sách khách hàng",
+                        RED_ACCENT,
+                        RED_LIGHT
+                );
+            }
+        } finally {
+            updatingCustomerUi = false;
+        }
     }
 
     //  giới tính
@@ -1402,14 +1702,14 @@ public class ManHinhDatLichHen extends JPanel {
             boolean lock
     ) throws SQLException {
         String sql = "SELECT ISNULL(MAX(TRY_CONVERT(INT, "
-                        + "SUBSTRING(" + column + ", 3, 18))), 0) + 1 "
-                        + "FROM " + tableName
-                        + (lock ? " WITH (UPDLOCK, HOLDLOCK)" : "")
-                        + " WHERE " + column + " LIKE '"
-                        + prefix + "%'";
+                + "SUBSTRING(" + column + ", 3, 18))), 0) + 1 "
+                + "FROM " + tableName
+                + (lock ? " WITH (UPDLOCK, HOLDLOCK)" : "")
+                + " WHERE " + column + " LIKE '"
+                + prefix + "%'";
 
         try (PreparedStatement ps = conn.prepareStatement(sql);
-                ResultSet rs = ps.executeQuery()
+             ResultSet rs = ps.executeQuery()
         ) {
 
             if (rs.next()) {
@@ -1418,7 +1718,8 @@ public class ManHinhDatLichHen extends JPanel {
                         rs.getInt(1)
                 );
             }
-        } return prefix + "001";
+        }
+        return prefix + "001";
     }
 
     private void refreshPreviewIds() {
@@ -1466,33 +1767,49 @@ public class ManHinhDatLichHen extends JPanel {
         existingCustomerId = null;
         lastLookedPhone = "";
 
+        updatingCustomerUi = true;
+        try {
+            cbCustomer.setSelectedItem(null);
+            cbCustomer.getEditor().setItem("");
+        } finally {
+            updatingCustomerUi = false;
+        }
+
         txtCustName.setEditable(true);
         txtCustName.setBackground(Color.WHITE);
         txtCustId.setText("");
         setCustomerBadge(
                 "Nhập số điện thoại để kiểm tra khách hàng",
-                TEXT_GRAY,READONLY_BG);
+                TEXT_GRAY, READONLY_BG);
     }
 
     private void lookupCustomer(boolean force) {
         String phone = txtPhone.getText().trim();
         if (!phone.matches("\\d{10,15}")) {
 
-            if (!phone.isEmpty()&& phone.length() >= 10&& force) {
-                setCustomerBadge("Số điện thoại phải gồm 10 đến 15 chữ số",RED_ACCENT,RED_LIGHT);
+            if (!phone.isEmpty() && phone.length() >= 10 && force) {
+                setCustomerBadge("Số điện thoại phải gồm 10 đến 15 chữ số", RED_ACCENT, RED_LIGHT);
 
             } else {
                 resetCustomerState();
             }
             return;
         }
+
+        MucKhachHang cached = findCustomerByPhone(phone);
+        if (cached != null) {
+            selectCustomerInCombo(cached);
+            return;
+        }
+
         if (!force && phone.equals(lastLookedPhone)) {
             return;
         }
+
         String sql = "SELECT TOP 1 maKhachHang, tenKH, diemTichLuy "
-                        + "FROM KhachHang "
-                        + "WHERE sdt = ? "
-                        + "ORDER BY maKhachHang";
+                + "FROM KhachHang "
+                + "WHERE sdt = ? "
+                + "ORDER BY maKhachHang";
 
         try (
                 Connection conn = DBConnection.getConnection();
@@ -1503,13 +1820,21 @@ public class ManHinhDatLichHen extends JPanel {
                 lastLookedPhone = phone;
 
                 if (rs.next()) {
-                    existingCustomer = true;
-                    existingCustomerId = rs.getString("maKhachHang");
-                    txtCustId.setText(existingCustomerId);
-                    txtCustName.setText(rs.getString("tenKH"));
-                    txtCustName.setEditable(false);
-                    txtCustName.setBackground(READONLY_BG);
-
+                    String custId = rs.getString("maKhachHang");
+                    String custName = rs.getString("tenKH");
+                    MucKhachHang matched = new MucKhachHang(custId, custName, phone);
+                    boolean existsInList = false;
+                    for (MucKhachHang item : customers) {
+                        if (custId.equals(item.id)) {
+                            matched = item;
+                            existsInList = true;
+                            break;
+                        }
+                    }
+                    if (!existsInList) {
+                        customers.add(matched);
+                    }
+                    selectCustomerInCombo(matched);
                     setCustomerBadge(
                             "Khách hàng cũ - "
                                     + rs.getInt("diemTichLuy")
@@ -1522,6 +1847,14 @@ public class ManHinhDatLichHen extends JPanel {
 
                     existingCustomer = false;
                     existingCustomerId = null;
+
+                    updatingCustomerUi = true;
+                    try {
+                        cbCustomer.setSelectedItem(null);
+                        cbCustomer.getEditor().setItem("");
+                    } finally {
+                        updatingCustomerUi = false;
+                    }
 
                     if (!txtCustName.isEditable()) {
                         txtCustName.setText("");
@@ -1539,13 +1872,13 @@ public class ManHinhDatLichHen extends JPanel {
                             ) + " (mới)"
                     );
                     setCustomerBadge(
-                            "Khách hàng mới - hồ sơ sẽ được tạo khi lưu",
-                            ORANGE_ACCENT,ORANGE_LIGHT);
+                            "Khách hàng mới - nhập tên để tạo khi lưu",
+                            ORANGE_ACCENT, ORANGE_LIGHT);
                 }
             }
 
         } catch (SQLException e) {
-            showError("Lỗi tra cứu khách hàng!\n"+ e.getMessage());
+            showError("Lỗi tra cứu khách hàng!\n" + e.getMessage());
         }
     }
 
@@ -1556,7 +1889,7 @@ public class ManHinhDatLichHen extends JPanel {
                 .atZone(ZoneId.systemDefault())
                 .toLocalDate();
     }
-    
+
     private void showCalendarPicker() {
         LocalDate currentDate = getSelectedDate();
 
@@ -1766,6 +2099,7 @@ public class ManHinhDatLichHen extends JPanel {
         dialog.setLocationRelativeTo(spDate);
         dialog.setVisible(true);
     }
+
     private String formatTime(String time) {
         if (time == null) {
             return "";
@@ -1779,8 +2113,11 @@ public class ManHinhDatLichHen extends JPanel {
 
     private LocalTime parseShiftTime(String value) {
         if (value == null || value.trim().isEmpty()) return null;
-        try { return LocalTime.parse(formatTime(value)); }
-        catch (RuntimeException ex) { return null; }
+        try {
+            return LocalTime.parse(formatTime(value));
+        } catch (RuntimeException ex) {
+            return null;
+        }
     }
 
     // tải all cái lịch hẹn
@@ -1796,8 +2133,8 @@ public class ManHinhDatLichHen extends JPanel {
                         + "ORDER BY LH.ngayHen DESC, LH.gioKham ASC";
 
         try (Connection conn = DBConnection.getConnection();
-                PreparedStatement ps = conn.prepareStatement(sql);
-                ResultSet rs = ps.executeQuery()
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()
         ) {
 
             while (rs.next()) {
@@ -1812,12 +2149,13 @@ public class ManHinhDatLichHen extends JPanel {
             }
 
         } catch (SQLException e) {
-            showError("Không thể tải tất cả lịch hẹn!\n"+ e.getMessage());
+            showError("Không thể tải tất cả lịch hẹn!\n" + e.getMessage());
         }
         currentPage = 0;
         updateStatistics();
         updatePagination();
     }
+
     // tải all bởi ngày
 
     private void loadAppointmentsByDate(LocalDate date) {
@@ -1832,8 +2170,8 @@ public class ManHinhDatLichHen extends JPanel {
                         + "ORDER BY LH.gioKham ASC";
 
         try (Connection conn = DBConnection.getConnection();
-                PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setDate(1,java.sql.Date.valueOf(date));
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setDate(1, java.sql.Date.valueOf(date));
 
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
@@ -1849,7 +2187,7 @@ public class ManHinhDatLichHen extends JPanel {
             }
 
         } catch (SQLException e) {
-            showError("Không thể tải lịch hẹn của ngày đã chọn!\n"+ e.getMessage());
+            showError("Không thể tải lịch hẹn của ngày đã chọn!\n" + e.getMessage());
         }
 
         currentPage = 0;
@@ -1864,14 +2202,44 @@ public class ManHinhDatLichHen extends JPanel {
     ) {
 
         timeGridPanel.removeAll();
-        JPanel morningPanel = createTimeGroup("Buổi sáng",0,8,busy,date);
-        JPanel afternoonPanel = createTimeGroup("Buổi chiều",8,STANDARD_TIMES.length,busy,date);
+        JPanel morningPanel = createTimeGroup("Buổi sáng", 0, 8, busy, date);
+        JPanel afternoonPanel = createTimeGroup("Buổi chiều", 8, STANDARD_TIMES.length, busy, date);
 
         timeGridPanel.add(morningPanel);
-        timeGridPanel.add(Box.createHorizontalStrut(12));
+        timeGridPanel.add(Box.createVerticalStrut(10));
         timeGridPanel.add(afternoonPanel);
+        updateSelectedTimeButton(selectedTimeSlot);
         timeGridPanel.revalidate();
         timeGridPanel.repaint();
+    }
+
+    private JButton createSlotButton(String slot, Color bg, Color fg) {
+        JButton button = new JButton(slot) {
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                Color fill = getBackground();
+                if (fill != null) {
+                    g2.setColor(fill);
+                    g2.fillRoundRect(0, 0, getWidth(), getHeight(), 8, 8);
+                }
+                g2.dispose();
+                super.paintComponent(g);
+            }
+        };
+        button.setFont(new Font("Segoe UI", Font.BOLD, 11));
+        button.setFocusPainted(false);
+        button.setOpaque(false);
+        button.setContentAreaFilled(false);
+        button.setBorderPainted(false);
+        button.setMargin(new Insets(2, 3, 2, 3));
+        button.setBorder(new EmptyBorder(3, 4, 3, 4));
+        button.setPreferredSize(new Dimension(60, 28));
+        button.setMinimumSize(new Dimension(52, 28));
+        button.setBackground(bg);
+        button.setForeground(fg);
+        return button;
     }
 
     private JPanel createTimeGroup(
@@ -1881,9 +2249,10 @@ public class ManHinhDatLichHen extends JPanel {
             Set<String> busy,
             LocalDate date
     ) {
-        JPanel group = new JPanel(new GridLayout(0, 4, 5, 4));
+        JPanel group = new JPanel(new GridLayout(2, 4, 6, 5));
 
         group.setOpaque(false);
+        group.setAlignmentX(Component.LEFT_ALIGNMENT);
         group.setBorder(new EmptyBorder(2, 2, 3, 2));
         for (int i = start; i < end; i++) {
 
@@ -1894,34 +2263,37 @@ public class ManHinhDatLichHen extends JPanel {
             boolean expired = date.isBefore(LocalDate.now())
                     || (date.equals(LocalDate.now())
                     && !LocalTime.parse(slot).isAfter(LocalTime.now()));
-            JButton button = new JButton(slot);
-            button.setFont(new Font("Segoe UI", Font.BOLD, 12));
-            button.setFocusPainted(false);
-            button.setOpaque(true);
-            button.setContentAreaFilled(true);
-            button.setBorderPainted(false);
-            button.setMargin(new Insets(2, 4, 2, 4));
-            button.setBorder(new EmptyBorder(3, 5, 3, 5));
-            button.setPreferredSize(new Dimension(65, 30));
-            button.setMinimumSize(new Dimension(65, 30));
+
+            Color bg;
+            Color fg;
+            if (occupied) {
+                bg = new Color(255, 225, 228);
+                fg = new Color(190, 45, 55);
+            } else if (expired || outsideShift) {
+                bg = new Color(232, 235, 240);
+                fg = new Color(125, 135, 150);
+            } else {
+                bg = new Color(211, 245, 229);
+                fg = new Color(20, 125, 85);
+            }
+
+            JButton button = createSlotButton(slot, bg, fg);
+            button.putClientProperty("baseBg", bg);
+            button.putClientProperty("baseFg", fg);
 
             if (occupied) {
-                button.setBackground(new Color(255, 225, 228));
-                button.setForeground(new Color(190, 45, 55));
                 button.setToolTipText("Giờ đã có lịch hẹn");
                 button.setEnabled(false);
 
             } else if (expired || outsideShift) {
-                button.setBackground(new Color(232, 235, 240));
-                button.setForeground(new Color(125, 135, 150));
                 button.setToolTipText(outsideShift ? "Bác sĩ không làm việc trong ca này" : "Không thể chọn giờ này");
                 button.setEnabled(false);
 
             } else {
-                button.setBackground(new Color(211, 245, 229));
-                button.setForeground(new Color(20, 125, 85));
+                button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
                 button.setToolTipText("Chọn giờ " + slot);
                 button.addActionListener(e -> {
+                    selectedTimeSlot = slot;
                     cbTime.setSelectedItem(slot);
                     updateSelectedTimeButton(slot);
                 });
@@ -1931,6 +2303,7 @@ public class ManHinhDatLichHen extends JPanel {
 
         JPanel wrapper = new JPanel();
         wrapper.setOpaque(false);
+        wrapper.setAlignmentX(Component.LEFT_ALIGNMENT);
         wrapper.setLayout(new BoxLayout(wrapper, BoxLayout.Y_AXIS));
         JLabel groupTitle = new JLabel(title);
         groupTitle.setFont(new Font("Segoe UI", Font.BOLD, 12));
@@ -1961,16 +2334,16 @@ public class ManHinhDatLichHen extends JPanel {
 
                                 JButton button =
                                         (JButton) buttonComponent;
-                                if (button.getText().equals(selected)) {
-
+                                Color baseBg = (Color) button.getClientProperty("baseBg");
+                                Color baseFg = (Color) button.getClientProperty("baseFg");
+                                if (selected != null && button.getText().equals(selected) && button.isEnabled()) {
                                     button.setBackground(BLUE_PRIMARY);
                                     button.setForeground(Color.WHITE);
-
-                                } else if (button.isEnabled()) {
-
-                                	button.setBackground(new Color(211, 245, 229));
-                                    button.setForeground(new Color(20, 125, 85));
+                                } else if (baseBg != null && baseFg != null) {
+                                    button.setBackground(baseBg);
+                                    button.setForeground(baseFg);
                                 }
+                                button.repaint();
                             }
                         }
                     }
@@ -1986,8 +2359,9 @@ public class ManHinhDatLichHen extends JPanel {
         }
         MucNhaSi doctor =
                 (MucNhaSi) cbDoctor.getSelectedItem();
-        String previousTime =
-                (String) cbTime.getSelectedItem();
+        String previousTime = selectedTimeSlot != null
+                ? selectedTimeSlot
+                : (String) cbTime.getSelectedItem();
         cbTime.removeAllItems();
         modelDayTable.setRowCount(0);
 
@@ -1999,11 +2373,11 @@ public class ManHinhDatLichHen extends JPanel {
 
         } else {
             LocalDate selectedDate = getSelectedDate();
-            lblDayTableTitle.setText("Lịch hẹn ngày "+ String.format("%02d/%02d/%d",
-                                    selectedDate.getDayOfMonth(),
-                                    selectedDate.getMonthValue(),
-                                    selectedDate.getYear()
-                            ));
+            lblDayTableTitle.setText("Lịch hẹn ngày " + String.format("%02d/%02d/%d",
+                    selectedDate.getDayOfMonth(),
+                    selectedDate.getMonthValue(),
+                    selectedDate.getYear()
+            ));
 
             loadAppointmentsByDate(selectedDate);
         }
@@ -2038,10 +2412,10 @@ public class ManHinhDatLichHen extends JPanel {
             return;
         }
 
-        String sql ="SELECT gioKham, trangThai FROM LichHen "+ "WHERE maNhanVien = ? AND ngayHen = ?";
+        String sql = "SELECT gioKham, trangThai FROM LichHen " + "WHERE maNhanVien = ? AND ngayHen = ?";
 
         try (Connection conn = DBConnection.getConnection();
-                PreparedStatement ps = conn.prepareStatement(sql)) {
+             PreparedStatement ps = conn.prepareStatement(sql)) {
 
             ps.setString(1, doctor.id);
             ps.setDate(
@@ -2054,16 +2428,16 @@ public class ManHinhDatLichHen extends JPanel {
                             rs.getString("gioKham")
                     );
                     String status = rs.getString("trangThai");
-                    if (!time.isEmpty()&& !"Đã hủy".equalsIgnoreCase(
-                                    status == null ? "" : status.trim()
-                            )) {
+                    if (!time.isEmpty() && !"Đã hủy".equalsIgnoreCase(
+                            status == null ? "" : status.trim()
+                    )) {
                         busyTimes.add(time);
                     }
                 }
             }
 
         } catch (SQLException e) {
-            showError("Không thể kiểm tra giờ trống!\n"+ e.getMessage());
+            showError("Không thể kiểm tra giờ trống!\n" + e.getMessage());
 
             return;
         }
@@ -2089,6 +2463,7 @@ public class ManHinhDatLichHen extends JPanel {
         if (previousTime != null) {
             for (int i = 0; i < cbTime.getItemCount(); i++) {
                 if (previousTime.equals(cbTime.getItemAt(i))) {
+                    selectedTimeSlot = previousTime;
                     cbTime.setSelectedItem(previousTime);
                     updateSelectedTimeButton(previousTime);
                     break;
@@ -2102,18 +2477,30 @@ public class ManHinhDatLichHen extends JPanel {
     private void performSave() {
         String phone = txtPhone.getText().trim();
         String name = txtCustName.getText().trim();
-        MucKhachHang selectedCustomer = (MucKhachHang) cbCustomer.getSelectedItem();
-        Object selectedService = cbService.getSelectedItem();
+        Object rawSelectedCustomer = cbCustomer.getSelectedItem();
+        MucKhachHang selectedCustomer = rawSelectedCustomer instanceof MucKhachHang ? (MucKhachHang) rawSelectedCustomer : null;
+        if (selectedCustomer == null && !phone.isEmpty()) {
+            selectedCustomer = findCustomerByPhone(phone);
+        }
 
-        String serviceName = selectedService == null? "": selectedService.toString().trim();
+        Object selectedService = cbService.getSelectedItem();
+        String serviceName = selectedService == null ? "" : selectedService.toString().trim();
 
         MucNhaSi doctor = (MucNhaSi) cbDoctor.getSelectedItem();
-        String time = cbTime.getSelectedItem() == null? null: cbTime.getSelectedItem().toString();
+        String time = selectedTimeSlot != null
+                ? selectedTimeSlot
+                : (cbTime.getSelectedItem() == null ? null : cbTime.getSelectedItem().toString());
         LocalDate date = getSelectedDate();
 
         if (selectedCustomer == null) {
-            showWarning("Vui lòng tạo khách hàng trước, sau đó chọn khách hàng trong danh sách!");
-            return;
+            if (!phone.matches("\\d{10,15}")) {
+                showWarning("Vui lòng chọn khách hàng đã tạo hoặc nhập số điện thoại (10 - 15 chữ số) để tạo khách hàng mới!");
+                return;
+            }
+            if (name.isEmpty()) {
+                showWarning("Vui lòng nhập tên khách hàng mới!");
+                return;
+            }
         }
 
         if (serviceName.isEmpty() || doctor == null) {
@@ -2130,7 +2517,7 @@ public class ManHinhDatLichHen extends JPanel {
             return;
         }
         if (busyTimes.contains(time)) {
-            showWarning( "Giờ hẹn này đã có người đặt. "+ "Vui lòng chọn giờ khác!");
+            showWarning("Giờ hẹn này đã có người đặt. " + "Vui lòng chọn giờ khác!");
             refreshAvailability();
             return;
         }
@@ -2140,8 +2527,7 @@ public class ManHinhDatLichHen extends JPanel {
             return;
         }
 
-        java.sql.Date sqlDate =
-                java.sql.Date.valueOf(date);
+        java.sql.Date sqlDate = java.sql.Date.valueOf(date);
         String savedAppId;
         String savedCustId;
 
@@ -2150,7 +2536,31 @@ public class ManHinhDatLichHen extends JPanel {
             conn.setAutoCommit(false);
 
             try {
-                String customerId = selectedCustomer.id;
+                String customerId;
+                if (selectedCustomer != null) {
+                    customerId = selectedCustomer.id;
+                } else {
+                    String findSql = "SELECT TOP 1 maKhachHang FROM KhachHang WHERE sdt = ?";
+                    try (PreparedStatement psFind = conn.prepareStatement(findSql)) {
+                        psFind.setString(1, phone);
+                        try (ResultSet rsFind = psFind.executeQuery()) {
+                            if (rsFind.next()) {
+                                customerId = rsFind.getString(1);
+                            } else {
+                                customerId = generateId(conn, "KhachHang", "maKhachHang", "KH", true);
+                                String insertCustSql = "INSERT INTO KhachHang (maKhachHang, tenKH, sdt, diemTichLuy) VALUES (?, ?, ?, 0)";
+                                try (PreparedStatement psInsertCust = conn.prepareStatement(insertCustSql)) {
+                                    psInsertCust.setString(1, customerId);
+                                    psInsertCust.setString(2, name);
+                                    psInsertCust.setString(3, phone);
+                                    psInsertCust.executeUpdate();
+                                }
+                                createdNewCustomer = true;
+                            }
+                        }
+                    }
+                }
+
                 // Chỉ nhân viên được phân công đúng ngày mới có thể nhận lịch.
                 String assignedSql = "SELECT COUNT(*) FROM LichLamViec WHERE maNhanVien=? AND ngayLamViec=?";
                 try (PreparedStatement ps = conn.prepareStatement(assignedSql)) {
@@ -2232,8 +2642,8 @@ public class ManHinhDatLichHen extends JPanel {
                 conn.rollback();
                 throw ex;
 
-            } finally { 
-            	conn.setAutoCommit(true);
+            } finally {
+                conn.setAutoCommit(true);
             }
 
         } catch (SQLException ex) {
@@ -2245,11 +2655,11 @@ public class ManHinhDatLichHen extends JPanel {
 
         // Ghi nhật ký
         try {
-            NhatKyKiemToan.event("CREATE","Đặt lịch hẹn - mã " + savedAppId
-                            + (createdNewCustomer
-                            ? " (tạo khách hàng mới "
-                            + savedCustId + ")"
-                            : "")
+            NhatKyKiemToan.event("CREATE", "Đặt lịch hẹn - mã " + savedAppId
+                    + (createdNewCustomer
+                    ? " (tạo khách hàng mới "
+                    + savedCustId + ")"
+                    : "")
             );
 
         } catch (Exception ignored) {
@@ -2365,31 +2775,27 @@ public class ManHinhDatLichHen extends JPanel {
         dialog.setVisible(true);
     }
 
-    // clean 
+    // clean
 
     private void clearForm() {
         existingCustomer = false;
         existingCustomerId = null;
         lastLookedPhone = "";
+        selectedTimeSlot = null;
 
-        if (cbCustomer.getItemCount() > 0) cbCustomer.setSelectedIndex(0);
-        else updateSelectedCustomer();
+        loadCustomers();
         txtCustId.setText("");
 
         if (cbService.getItemCount() > 0) {
             cbService.setSelectedIndex(0);
         }
 
-        setCustomerBadge(cbCustomer.getItemCount() == 0 ? "Hãy tạo khách hàng trước khi đặt lịch" : "Đã chọn khách hàng",
-                cbCustomer.getItemCount() == 0 ? RED_ACCENT : GREEN_ACCENT,
-                cbCustomer.getItemCount() == 0 ? RED_LIGHT : GREEN_LIGHT);
         refreshPreviewIds();
         refreshAvailability();
     }
 
     // ====================== XUẤT HỒ SƠ LỊCH HẸN RA PDF ======================
 
-    // xử lý khi bấm nút "In PDF": lấy hồ sơ đang chọn -> hỏi nơi lưu -> xuất file
     private void exportSelectedToPdf() {
         int viewRow = table.getSelectedRow();
         if (viewRow < 0) {
@@ -2397,7 +2803,6 @@ public class ManHinhDatLichHen extends JPanel {
             return;
         }
 
-        // đổi chỉ số dòng trên giao diện sang chỉ số dòng trong model (do có sorter/filter)
         int modelRow = table.convertRowIndexToModel(viewRow);
         String appId = String.valueOf(modelDayTable.getValueAt(modelRow, 0));
 
@@ -2407,7 +2812,6 @@ public class ManHinhDatLichHen extends JPanel {
             return;
         }
 
-        // hộp thoại chọn nơi lưu file
         JFileChooser chooser = new JFileChooser();
         chooser.setDialogTitle("Lưu phiếu hẹn khám");
         chooser.setFileFilter(new FileNameExtensionFilter("Tệp PDF (*.pdf)", "pdf"));
@@ -2422,7 +2826,6 @@ public class ManHinhDatLichHen extends JPanel {
             file = new File(file.getParentFile(), file.getName() + ".pdf");
         }
 
-        // hỏi xác nhận nếu file đã tồn tại
         if (file.exists()) {
             int confirm = JOptionPane.showConfirmDialog(
                     this,
@@ -2443,11 +2846,9 @@ public class ManHinhDatLichHen extends JPanel {
             return;
         }
 
-        // ghi nhật ký (lỗi ghi nhật ký không ảnh hưởng việc xuất file)
         try {
             NhatKyKiemToan.event("EXPORT", "In phiếu hẹn PDF - mã " + record.id);
         } catch (Exception ignored) {
-            // Không ảnh hưởng việc xuất PDF
         }
 
         int open = JOptionPane.showConfirmDialog(
@@ -2466,7 +2867,6 @@ public class ManHinhDatLichHen extends JPanel {
         }
     }
 
-    // đọc đầy đủ thông tin 1 hồ sơ lịch hẹn từ SQL
     private BanGhiLichHen loadAppointmentRecord(String appId) {
         String sql =
                 "SELECT LH.maLichHen, LH.ngayHen, LH.gioKham, LH.trangThai, LH.ghiChu, "
@@ -2477,7 +2877,7 @@ public class ManHinhDatLichHen extends JPanel {
                         + "WHERE LH.maLichHen = ?";
 
         try (Connection conn = DBConnection.getConnection();
-                PreparedStatement ps = conn.prepareStatement(sql)) {
+             PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, appId);
 
             try (ResultSet rs = ps.executeQuery()) {
@@ -2503,17 +2903,14 @@ public class ManHinhDatLichHen extends JPanel {
         return null;
     }
 
-    // đổi null thành "---" để không in chữ "null" ra PDF
     private String pdfValue(String s) {
         return (s == null || s.trim().isEmpty()) ? "---" : s.trim();
     }
 
-    // tạo font cho PDF với cỡ chữ số thực
     private Font pdfFont(int style, float size) {
         return new Font("Segoe UI", style, 12).deriveFont(size);
     }
 
-    // cắt bớt chữ nếu dài hơn khung, thêm dấu ...
     private String fitText(String s, FontMetrics fm, int maxWidth) {
         if (s == null) {
             return "";
@@ -2528,7 +2925,6 @@ public class ManHinhDatLichHen extends JPanel {
         return s + ellipsis;
     }
 
-    // vẽ chữ căn giữa theo trục x
     private void drawCenteredText(Graphics2D g, String text, float centerX, float baselineY, Font font, Color color) {
         g.setFont(font);
         g.setColor(color);
@@ -2536,20 +2932,17 @@ public class ManHinhDatLichHen extends JPanel {
         g.drawString(text, centerX - fm.stringWidth(text) / 2f, baselineY);
     }
 
-    // vẽ khung thông tin (nhiều dòng nhãn - giá trị), trả về toạ độ y phía dưới khung
     private int drawInfoBox(Graphics2D g, int x, int y, int w, String[][] rows) {
         final int rowH = 30;
         final int pad = 6;
         int h = rows.length * rowH + pad * 2;
 
-        // nền + viền khung
         g.setColor(new Color(244, 248, 254));
         g.fillRoundRect(x, y, w, h, 14, 14);
         g.setColor(new Color(205, 222, 245));
         g.setStroke(new BasicStroke(0.8f));
         g.drawRoundRect(x, y, w, h, 14, 14);
 
-        // nét đứt để ngăn cách các dòng
         Stroke dashed = new BasicStroke(0.7f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER,
                 10f, new float[]{2f, 2f}, 0f);
 
@@ -2557,12 +2950,10 @@ public class ManHinhDatLichHen extends JPanel {
             int rowTop = y + pad + i * rowH;
             int baseline = rowTop + 19;
 
-            // nhãn bên trái
             g.setFont(pdfFont(Font.PLAIN, 11f));
             g.setColor(new Color(110, 128, 152));
             g.drawString(rows[i][0], x + 18, baseline);
 
-            // giá trị bên phải
             if ("Trạng thái".equals(rows[i][0])) {
                 drawStatusBadge(g, rows[i][1], x + 170, rowTop + 5);
             } else {
@@ -2581,7 +2972,6 @@ public class ManHinhDatLichHen extends JPanel {
         return y + h;
     }
 
-    // vẽ nhãn trạng thái dạng viên thuốc có màu theo trạng thái
     private void drawStatusBadge(Graphics2D g, String status, int x, int y) {
         Color fg = new Color(90, 105, 130);
         Color bg = new Color(236, 240, 246);
@@ -2611,12 +3001,10 @@ public class ManHinhDatLichHen extends JPanel {
         g.drawString(s, x + 12, y + 14);
     }
 
-    // vẽ cả trang A4 (595 x 842 điểm) ra ảnh độ phân giải cao (200 dpi)
     private BufferedImage renderAppointmentPage(BanGhiLichHen r) {
         final int pxW = 1654;
         final int pxH = 2339;
 
-        // bảng màu chủ đạo xanh - trắng
         final Color blueDeep = new Color(18, 88, 190);
         final Color blueMain = new Color(45, 112, 220);
         final Color blueSoft = new Color(232, 241, 255);
@@ -2630,18 +3018,14 @@ public class ManHinhDatLichHen extends JPanel {
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
         g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
 
-        // nền trắng
         g.setColor(Color.WHITE);
         g.fillRect(0, 0, pxW, pxH);
 
-        // từ đây vẽ theo toạ độ điểm (pt) của trang A4
         g.scale(pxW / 595.0, pxH / 842.0);
 
-        // ---------- BANNER XANH Ở TRÊN ----------
         g.setPaint(new GradientPaint(0, 0, blueDeep, 595, 0, new Color(70, 140, 240)));
         g.fillRect(0, 0, 595, 120);
 
-        // vài vòng tròn mờ trang trí ở góc phải banner
         g.setClip(0, 0, 595, 120);
         g.setColor(new Color(255, 255, 255, 28));
         g.fillOval(440, -70, 230, 230);
@@ -2649,7 +3033,6 @@ public class ManHinhDatLichHen extends JPanel {
         g.fillOval(360, 50, 120, 120);
         g.setClip(null);
 
-        // vòng tròn trắng chứa logo
         g.setColor(Color.WHITE);
         g.fillOval(40, 28, 64, 64);
 
@@ -2658,13 +3041,11 @@ public class ManHinhDatLichHen extends JPanel {
             Image logo = new ImageIcon(logoUrl).getImage();
             g.drawImage(logo, 46, 34, 52, 52, null);
         } else {
-            // không có logo thì vẽ dấu cộng xanh thay thế
             g.setColor(blueMain);
             g.fillRoundRect(64, 42, 16, 36, 4, 4);
             g.fillRoundRect(54, 52, 36, 16, 4, 4);
         }
 
-        // tên phòng khám
         g.setFont(pdfFont(Font.BOLD, 28f));
         g.setColor(Color.WHITE);
         g.drawString("SMILE DENTAL", 120, 64);
@@ -2672,10 +3053,8 @@ public class ManHinhDatLichHen extends JPanel {
         g.setColor(new Color(220, 234, 255));
         g.drawString("PHÒNG KHÁM NHA KHOA", 121, 86);
 
-        // ---------- TIÊU ĐỀ PHIẾU ----------
         drawCenteredText(g, "PHIẾU HẸN KHÁM", 297.5f, 165, pdfFont(Font.BOLD, 25f), blueDeep);
 
-        // viên thuốc hiển thị mã lịch hẹn
         g.setFont(pdfFont(Font.BOLD, 13f));
         FontMetrics pillFm = g.getFontMetrics();
         String pillText = "Mã lịch hẹn: " + pdfValue(r.id);
@@ -2689,7 +3068,6 @@ public class ManHinhDatLichHen extends JPanel {
         g.setColor(blueMain);
         g.drawString(pillText, pillX + 18, 196);
 
-        // ---------- THÔNG TIN KHÁCH HÀNG ----------
         g.setColor(blueMain);
         g.fillRoundRect(40, 236, 4, 18, 4, 4);
         g.setFont(pdfFont(Font.BOLD, 13f));
@@ -2702,7 +3080,6 @@ public class ManHinhDatLichHen extends JPanel {
                 {"Số điện thoại", pdfValue(r.phone)}
         });
 
-        // ---------- THÔNG TIN LỊCH HẸN ----------
         int sec2 = bottom1 + 34;
         g.setColor(blueMain);
         g.fillRoundRect(40, sec2 - 14, 4, 18, 4, 4);
@@ -2721,7 +3098,6 @@ public class ManHinhDatLichHen extends JPanel {
                 {"Trạng thái", pdfValue(r.status)}
         });
 
-        // ---------- LƯU Ý ----------
         int noteY = sec2 + 12 + 6 * 30 + 12 + 22;
         g.setColor(new Color(240, 247, 255));
         g.fillRoundRect(40, noteY, 515, 30, 10, 10);
@@ -2731,15 +3107,13 @@ public class ManHinhDatLichHen extends JPanel {
         g.setColor(new Color(70, 95, 140));
         g.drawString("Quý khách vui lòng đến trước giờ hẹn 10 phút và mang theo phiếu này khi đến khám.", 56, noteY + 19);
 
-        // ---------- KHU VỰC KÝ TÊN ----------
-        // ngày giờ in phiếu căn phải
         String printed = "Ngày in: " + LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"));
         g.setFont(pdfFont(Font.ITALIC, 10.5f));
         g.setColor(TEXT_GRAY);
         g.drawString(printed, 555 - g.getFontMetrics().stringWidth(printed), noteY + 62);
 
-        final float leftCx = 150f;   // tâm khối ký bên trái (lễ tân)
-        final float rightCx = 445f;  // tâm khối ký bên phải (khách hàng)
+        final float leftCx = 150f;
+        final float rightCx = 445f;
         final float signTitleY = noteY + 92;
 
         drawCenteredText(g, "LỄ TÂN PHỤ TRÁCH", leftCx, signTitleY, pdfFont(Font.BOLD, 12.5f), blueDeep);
@@ -2748,25 +3122,20 @@ public class ManHinhDatLichHen extends JPanel {
         drawCenteredText(g, "KHÁCH HÀNG", rightCx, signTitleY, pdfFont(Font.BOLD, 12.5f), blueDeep);
         drawCenteredText(g, "(Ký và ghi rõ họ tên)", rightCx, signTitleY + 15, pdfFont(Font.ITALIC, 10f), TEXT_GRAY);
 
-        // vị trí in tên bên dưới khoảng trống để ký
         final float nameY = signTitleY + 105;
 
-        // đường kẻ mảnh phía trên tên
         g.setColor(new Color(190, 211, 243));
         g.setStroke(new BasicStroke(0.8f));
         g.drawLine((int) leftCx - 80, (int) nameY - 16, (int) leftCx + 80, (int) nameY - 16);
         g.drawLine((int) rightCx - 80, (int) nameY - 16, (int) rightCx + 80, (int) nameY - 16);
 
-        // tên lễ tân bên trái (nếu chưa truyền vào thì để trống cho lễ tân tự ký)
         if (!receptionistName.isEmpty()) {
             drawCenteredText(g, receptionistName, leftCx, nameY, pdfFont(Font.BOLD, 12.5f), TEXT_DARK);
         }
-        // tên khách hàng bên phải
         if (r.custName != null && !r.custName.trim().isEmpty()) {
             drawCenteredText(g, r.custName.trim(), rightCx, nameY, pdfFont(Font.BOLD, 12.5f), TEXT_DARK);
         }
 
-        // ---------- CHÂN TRANG ----------
         g.setPaint(new GradientPaint(0, 0, blueDeep, 595, 0, new Color(70, 140, 240)));
         g.fillRect(0, 812, 595, 30);
         drawCenteredText(g, "Cảm ơn quý khách đã tin tưởng Smile Dental", 297.5f, 831,
@@ -2776,9 +3145,7 @@ public class ManHinhDatLichHen extends JPanel {
         return img;
     }
 
-    // ghi ảnh trang vừa vẽ thành file PDF 1 trang (không cần thư viện ngoài)
     private void writePdf(BufferedImage image, File file) throws IOException {
-        // nén ảnh sang JPEG chất lượng cao
         ByteArrayOutputStream jpegBytes = new ByteArrayOutputStream();
         ImageWriter writer = ImageIO.getImageWritersByFormatName("jpg").next();
         ImageWriteParam param = writer.getDefaultWriteParam();
@@ -2793,7 +3160,6 @@ public class ManHinhDatLichHen extends JPanel {
         }
         byte[] jpeg = jpegBytes.toByteArray();
 
-        // dựng cấu trúc PDF: 1 Catalog, 2 Pages, 3 Page, 4 Content, 5 Image
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         int[] offsets = new int[6];
 
@@ -2822,7 +3188,6 @@ public class ManHinhDatLichHen extends JPanel {
         out.write(jpeg);
         writeAscii(out, "\nendstream\nendobj\n");
 
-        // bảng xref để trình đọc PDF tìm được từng đối tượng
         int xrefPos = out.size();
         StringBuilder xref = new StringBuilder();
         xref.append("xref\n0 6\n0000000000 65535 f \n");
@@ -2839,26 +3204,26 @@ public class ManHinhDatLichHen extends JPanel {
         }
     }
 
-    // ghi chuỗi ASCII vào luồng byte
     private void writeAscii(ByteArrayOutputStream out, String text) throws IOException {
         out.write(text.getBytes(java.nio.charset.StandardCharsets.ISO_8859_1));
     }
 
     // tin nhắn
     private void showWarning(String message) {
-        JOptionPane.showMessageDialog(this, message,"Thông báo",JOptionPane.WARNING_MESSAGE
+        JOptionPane.showMessageDialog(this, message, "Thông báo", JOptionPane.WARNING_MESSAGE
         );
     }
 
     private void showError(String message) {
-        JOptionPane.showMessageDialog(this,message,"Lỗi",JOptionPane.ERROR_MESSAGE);
+        JOptionPane.showMessageDialog(this, message, "Lỗi", JOptionPane.ERROR_MESSAGE);
     }
 
     // panel tròn
     private static class KhungVienBoGoc extends JPanel {
         private final int radius;
         private final Color backgroundColor;
-        KhungVienBoGoc(int radius,Color backgroundColor) {
+
+        KhungVienBoGoc(int radius, Color backgroundColor) {
             this.radius = radius;
             this.backgroundColor = backgroundColor;
             setOpaque(false);
@@ -2867,7 +3232,7 @@ public class ManHinhDatLichHen extends JPanel {
         @Override
         protected void paintComponent(Graphics g) {
             Graphics2D g2 = (Graphics2D) g.create();
-            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             g2.setColor(backgroundColor);
             g2.fillRoundRect(
                     0,

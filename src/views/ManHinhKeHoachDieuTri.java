@@ -9,3 +9,4 @@ public class ManHinhKeHoachDieuTri extends ManHinhQuyTrinhLamSang {
                 new String[]{"Mã kế hoạch", "Mã bệnh án", "Nha sĩ", "Dịch vụ", "Ngày lập", "Số lần khám", "Thời gian", "Chi phí dự kiến", "Trạng thái"});
     }
 }
+

@@ -1,6 +1,5 @@
 package views;
 
-
 import models.dao.LichHenDAO;
 
 import javax.swing.*;
@@ -20,9 +19,7 @@ import java.time.LocalDate;
 import java.time.DayOfWeek;
 import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 import java.util.regex.Pattern;
 
 public class ManHinhTraCuuLichHen extends JPanel {
@@ -34,9 +31,7 @@ public class ManHinhTraCuuLichHen extends JPanel {
     private static final Color TEXT_DARK = new Color(15, 29, 69);
     private static final Color BORDER_LIGHT = new Color(224, 233, 243);
     private static final Color MUTED = new Color(91, 112, 145);
-    private static final Color GREEN = new Color(22, 163, 74);
     private static final Color ORANGE = new Color(217, 119, 6);
-    private static final Color RED = new Color(220, 38, 38);
 
     // Danh sách các trang tra cứu đang mở, dùng để báo cập nhật khi nơi khác sửa lịch hẹn
     private static final List<ManHinhTraCuuLichHen> INSTANCES = new ArrayList<>();
@@ -48,7 +43,6 @@ public class ManHinhTraCuuLichHen extends JPanel {
 
     private JLabel lblTotal;
     private JLabel lblUrgent;
-    private JLabel lblCompletion;
     private JLabel lblResultCount;
 
     private JComboBox<String> cboDateFilter;
@@ -74,8 +68,6 @@ public class ManHinhTraCuuLichHen extends JPanel {
 
     private String selectedStatus = "Tất cả";
     private String selectedAppointmentId;
-
-    private final Set<String> remindedAppointments = new HashSet<>();
 
     public ManHinhTraCuuLichHen() {
         setLayout(new BorderLayout(0, 12));
@@ -204,11 +196,11 @@ public class ManHinhTraCuuLichHen extends JPanel {
                 BorderFactory.createLineBorder(BORDER_LIGHT),
                 new EmptyBorder(4, 9, 4, 9)));
 
-        JButton btnSearch = createButton("Tra cứu", BLUE_PRIMARY, 88);
+        JButton btnSearch = createButton("Tra cứu", BLUE_PRIMARY, new Color(9, 76, 166), 88);
         btnSearch.addActionListener(e -> applyFilters());
 
         // Nút tải lại nằm cạnh nút tra cứu: xóa bộ lọc và tải mới dữ liệu
-        JButton btnRefresh = createButton("Tải lại", new Color(74, 88, 105), 88);
+        JButton btnRefresh = createButton("Tải lại", new Color(74, 88, 105), new Color(54, 65, 78), 88);
         btnRefresh.addActionListener(e -> resetPage());
 
         txtSearch.addActionListener(e -> applyFilters());
@@ -283,14 +275,13 @@ public class ManHinhTraCuuLichHen extends JPanel {
         resetDetailPanel();
     }
 
-    // Tạo ba thẻ thống kê
+    // Tạo hai thẻ thống kê
     private JPanel createDashboardPanel() {
-        JPanel panel = new JPanel(new GridLayout(1, 3, 12, 0));
+        JPanel panel = new JPanel(new GridLayout(1, 2, 12, 0));
         panel.setOpaque(false);
 
         lblTotal = new JLabel("0");
         lblUrgent = new JLabel("0");
-        lblCompletion = new JLabel("0%");
 
         panel.add(createStatCard(
                 "Lịch hẹn tìm thấy",
@@ -307,14 +298,6 @@ public class ManHinhTraCuuLichHen extends JPanel {
                 "ca-cancel.png",
                 new Color(255, 246, 229),
                 ORANGE));
-
-        panel.add(createStatCard(
-                "Tỷ lệ hoàn thành",
-                lblCompletion,
-                "Trên danh sách đang hiển thị",
-                "yes.png",
-                new Color(230, 248, 238),
-                GREEN));
 
         return panel;
     }
@@ -363,6 +346,81 @@ public class ManHinhTraCuuLichHen extends JPanel {
         return card;
     }
 
+    // Tạo nút lọc trạng thái có đổi màu khi chọn / hover
+    private JToggleButton createStatusFilterButton(String status) {
+        final Color normalBg = Color.WHITE;
+        final Color hoverBg = new Color(235, 243, 255);
+        final Color selectedBg = BLUE_PRIMARY;
+        final Color normalBorder = BORDER_LIGHT;
+        final Color selectedBorder = BLUE_PRIMARY;
+        final Color normalFg = MUTED;
+        final Color selectedFg = Color.WHITE;
+
+        JToggleButton button = new JToggleButton(status) {
+            private boolean hovered = false;
+
+            {
+                addMouseListener(new MouseAdapter() {
+                    @Override
+                    public void mouseEntered(MouseEvent e) {
+                        hovered = true;
+                        repaint();
+                    }
+
+                    @Override
+                    public void mouseExited(MouseEvent e) {
+                        hovered = false;
+                        repaint();
+                    }
+                });
+            }
+
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(
+                        RenderingHints.KEY_ANTIALIASING,
+                        RenderingHints.VALUE_ANTIALIAS_ON);
+
+                Color fill = normalBg;
+                Color borderCol = normalBorder;
+                Color textCol = normalFg;
+
+                if (isSelected()) {
+                    fill = selectedBg;
+                    borderCol = selectedBorder;
+                    textCol = selectedFg;
+                } else if (hovered) {
+                    fill = hoverBg;
+                    borderCol = new Color(147, 197, 253);
+                    textCol = BLUE_PRIMARY;
+                }
+
+                g2.setColor(fill);
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 8, 8);
+
+                g2.setColor(borderCol);
+                g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 8, 8);
+
+                setForeground(textCol);
+                g2.dispose();
+                super.paintComponent(g);
+            }
+        };
+
+        button.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        button.setForeground(normalFg);
+        button.setFocusPainted(false);
+        button.setBorderPainted(false);
+        button.setContentAreaFilled(false);
+        button.setOpaque(false);
+        button.setBorder(new EmptyBorder(6, 11, 6, 11));
+        button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        button.setSelected(status.equals("Tất cả"));
+
+        return button;
+    }
+
     // Tạo hàng lọc trạng thái và thời gian
     private JPanel createFilterPanel() {
         JPanel outer = new JPanel(new BorderLayout(8, 7));
@@ -383,18 +441,7 @@ public class ManHinhTraCuuLichHen extends JPanel {
         ButtonGroup group = new ButtonGroup();
 
         for (String status : statuses) {
-            JToggleButton button = new JToggleButton(status);
-
-            button.setFont(new Font("Segoe UI", Font.BOLD, 13));
-            button.setFocusPainted(false);
-            button.setBorder(BorderFactory.createCompoundBorder(
-                    BorderFactory.createLineBorder(BORDER_LIGHT),
-                    new EmptyBorder(6, 11, 6, 11)));
-
-            button.setBackground(Color.WHITE);
-            button.setForeground(MUTED);
-            button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-            button.setSelected(status.equals("Tất cả"));
+            JToggleButton button = createStatusFilterButton(status);
 
             // Giữ lại nút "Tất cả" để dùng cho chức năng Tải lại
             if (status.equals("Tất cả")) {
@@ -707,21 +754,6 @@ public class ManHinhTraCuuLichHen extends JPanel {
 
         lblDetailId = detailLabel("Mã lịch hẹn: --");
 
-        JButton btnInstruction = createButton(
-                "Xem dặn dò trước khám",
-                new Color(255, 224, 236),
-                220);
-
-        btnInstruction.setForeground(new Color(190, 24, 93));
-        btnInstruction.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        btnInstruction.setBorder(BorderFactory.createLineBorder(
-                new Color(244, 160, 190), 1));
-        btnInstruction.setAlignmentX(Component.LEFT_ALIGNMENT);
-        btnInstruction.setMaximumSize(
-                new Dimension(Integer.MAX_VALUE, 36));
-
-        btnInstruction.addActionListener(e -> showInstructionPopup());
-
         detailContent.add(customerCard);
         detailContent.add(Box.createVerticalStrut(9));
         detailContent.add(dentalCard);
@@ -729,8 +761,6 @@ public class ManHinhTraCuuLichHen extends JPanel {
         detailContent.add(timelineCard);
         detailContent.add(Box.createVerticalStrut(9));
         detailContent.add(lblDetailId);
-        detailContent.add(Box.createVerticalStrut(10));
-        detailContent.add(btnInstruction);
 
         detailScroll = new JScrollPane(detailContent);
         detailScroll.setBorder(null);
@@ -940,7 +970,6 @@ public class ManHinhTraCuuLichHen extends JPanel {
     private void updateDashboard() {
         int total = table.getRowCount();
         int urgent = 0;
-        int completed = 0;
 
         LocalDate today = LocalDate.now();
 
@@ -959,19 +988,10 @@ public class ManHinhTraCuuLichHen extends JPanel {
 
                 urgent++;
             }
-
-            if ("Hoàn thành".equalsIgnoreCase(status)) {
-                completed++;
-            }
         }
-
-        int percent = total == 0
-                ? 0
-                : (int) Math.round(completed * 100.0 / total);
 
         lblTotal.setText(String.valueOf(total));
         lblUrgent.setText(String.valueOf(urgent));
-        lblCompletion.setText(percent + "%");
     }
 
     // Hiển thị hồ sơ khi chọn một lịch hẹn
@@ -1108,188 +1128,67 @@ public class ManHinhTraCuuLichHen extends JPanel {
         return html.toString();
     }
 
-    // Mở cửa sổ dặn dò trước khi khám
-    private void showInstructionPopup() {
-        if (selectedAppointmentId == null) {
-            JOptionPane.showMessageDialog(
-                    this,
-                    "Vui lòng chọn một lịch hẹn trước.",
-                    "Thông báo",
-                    JOptionPane.INFORMATION_MESSAGE);
-
-            return;
-        }
-
-        int selectedRow = table.getSelectedRow();
-
-        if (selectedRow < 0) {
-            return;
-        }
-
-        int modelRow = table.convertRowIndexToModel(selectedRow);
-
-        String service = String.valueOf(
-                tableModel.getValueAt(modelRow, 4));
-
-        String customer = String.valueOf(
-                tableModel.getValueAt(modelRow, 2));
-
-        JDialog dialog = new JDialog(
-                SwingUtilities.getWindowAncestor(this),
-                "Dặn dò & chuẩn bị trước khi khám",
-                Dialog.ModalityType.APPLICATION_MODAL);
-
-        dialog.setSize(520, 500);
-        dialog.setLocationRelativeTo(this);
-        dialog.setLayout(new BorderLayout(10, 10));
-
-        JPanel content = new JPanel();
-        content.setBackground(Color.WHITE);
-        content.setBorder(new EmptyBorder(18, 20, 15, 20));
-
-        content.setLayout(new BoxLayout(
-                content, BoxLayout.Y_AXIS));
-
-        JLabel title = new JLabel(
-                "PHIẾU THÔNG TIN TRƯỚC KHI KHÁM");
-
-        title.setFont(new Font("Segoe UI", Font.BOLD, 15));
-        title.setForeground(BLUE_PRIMARY);
-
-        JLabel customerLabel = new JLabel(
-                "Khách hàng: " + customer);
-        customerLabel.setFont(
-                new Font("Segoe UI", Font.BOLD, 12));
-        JLabel serviceLabel = new JLabel(
-                "Dịch vụ: " + service);
-        serviceLabel.setFont(
-                new Font("Segoe UI", Font.PLAIN, 12));
-
-        content.add(title);
-        content.add(Box.createVerticalStrut(10));
-        content.add(customerLabel);
-        content.add(Box.createVerticalStrut(5));
-        content.add(serviceLabel);
-        content.add(Box.createVerticalStrut(14));
-
-        content.add(createInstructionSection(
-                "LƯU Ý Y TẾ",
-                "Các yêu cầu ăn uống, thuốc đang sử dụng và chuẩn bị trước thủ thuật "
-                + "phải được nha sĩ xác nhận theo tình trạng riêng của khách hàng."));
-
-        content.add(Box.createVerticalStrut(9));
-
-        content.add(createInstructionSection(
-                "GIẤY TỜ NÊN MANG",
-                "• Hồ sơ khám hoặc phim X-quang gần nhất (nếu có).\n"
-                + "• Danh sách thuốc đang sử dụng và thông tin dị ứng đã biết."));
-
-        content.add(Box.createVerticalStrut(9));
-
-        content.add(createInstructionSection(
-                "THÔNG TIN SỨC KHỎE CẦN TRAO ĐỔI",
-                "• Tiền sử bệnh lý, dị ứng thuốc hoặc phản ứng với thuốc tê.\n"
-                + "• Tình trạng sức khỏe hiện tại và các thuốc đang sử dụng.\n"
-                + "• Nha sĩ sẽ đánh giá và hướng dẫn riêng trước khi thực hiện dịch vụ."));
-
-        content.add(Box.createVerticalStrut(12));
-
-        JLabel warning = new JLabel(
-                "<html><b>Lưu ý:</b> Đây là checklist nhắc việc chung, "
-                + "không thay thế chỉ định hoặc dặn dò trực tiếp của nha sĩ.</html>");
-
-        warning.setFont(
-                new Font("Segoe UI", Font.ITALIC, 13));
-
-        warning.setForeground(new Color(180, 83, 9));
-
-        content.add(warning);
-
-        JScrollPane scroll = new JScrollPane(content);
-        scroll.setBorder(null);
-
-        dialog.add(scroll, BorderLayout.CENTER);
-
-        JPanel buttons = new JPanel(
-                new FlowLayout(FlowLayout.RIGHT, 8, 10));
-
-        buttons.setBackground(Color.WHITE);
-        JButton btnReminded = createButton(
-                "Đánh dấu đã dặn dò", GREEN, 155);
-        JButton btnClose = createButton(
-                "Đóng", MUTED, 75);
-
-        btnReminded.addActionListener(e -> {
-            remindedAppointments.add(selectedAppointmentId);
-
-            JOptionPane.showMessageDialog(
-                    dialog,
-                    "Đã đánh dấu lịch hẹn "
-                    + selectedAppointmentId
-                    + " là đã dặn dò trong phiên làm việc này.",
-                    "Thông báo",
-                    JOptionPane.INFORMATION_MESSAGE);
-
-            dialog.dispose();
-        });
-
-        btnClose.addActionListener(e -> dialog.dispose());
-
-        buttons.add(btnReminded);
-        buttons.add(btnClose);
-
-        dialog.add(buttons, BorderLayout.SOUTH);
-
-        dialog.setVisible(true);
-    }
-
-    // Tạo từng mục nội dung trong phiếu dặn dò
-    private JPanel createInstructionSection(
-            String title,
-            String description) {
-
-        JPanel panel = new JPanel();
-
-        panel.setOpaque(true);
-        panel.setBackground(new Color(248, 250, 253));
-
-        panel.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(BORDER_LIGHT),
-                new EmptyBorder(9, 11, 9, 11)));
-
-        panel.setLayout(new BoxLayout(
-                panel, BoxLayout.Y_AXIS));
-
-        JLabel heading = new JLabel(title);
-        heading.setFont(new Font("Segoe UI", Font.BOLD, 13));
-        heading.setForeground(BLUE_PRIMARY);
-
-        JTextArea text = new JTextArea(description);
-
-        text.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-        text.setForeground(TEXT_DARK);
-        text.setLineWrap(true);
-        text.setWrapStyleWord(true);
-        text.setEditable(false);
-        text.setOpaque(false);
-        text.setFocusable(false);
-
-        panel.add(heading);
-        panel.add(Box.createVerticalStrut(5));
-        panel.add(text);
-
-        panel.setAlignmentX(Component.LEFT_ALIGNMENT);
-
-        return panel;
-    }
-
-    // Tạo nút bo góc dùng chung
+    // Tạo nút bo góc có đổi màu khi hover và bấm
     private JButton createButton(
             String text,
             Color background,
+            Color hoverBackground,
             int width) {
 
-        JButton button = new JButton(text);
+        JButton button = new JButton(text) {
+            private boolean hovered = false;
+            private boolean pressed = false;
+
+            {
+                addMouseListener(new MouseAdapter() {
+                    @Override
+                    public void mouseEntered(MouseEvent e) {
+                        hovered = true;
+                        repaint();
+                    }
+
+                    @Override
+                    public void mouseExited(MouseEvent e) {
+                        hovered = false;
+                        pressed = false;
+                        repaint();
+                    }
+
+                    @Override
+                    public void mousePressed(MouseEvent e) {
+                        pressed = true;
+                        repaint();
+                    }
+
+                    @Override
+                    public void mouseReleased(MouseEvent e) {
+                        pressed = false;
+                        repaint();
+                    }
+                });
+            }
+
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(
+                        RenderingHints.KEY_ANTIALIASING,
+                        RenderingHints.VALUE_ANTIALIAS_ON);
+
+                Color fill = background;
+                if (pressed) {
+                    fill = hoverBackground.darker();
+                } else if (hovered) {
+                    fill = hoverBackground;
+                }
+
+                g2.setColor(fill);
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 8, 8);
+                g2.dispose();
+
+                super.paintComponent(g);
+            }
+        };
 
         button.setFont(new Font("Segoe UI", Font.BOLD, 13));
         button.setForeground(Color.WHITE);
@@ -1298,6 +1197,8 @@ public class ManHinhTraCuuLichHen extends JPanel {
         button.setPreferredSize(new Dimension(width, 35));
         button.setFocusPainted(false);
         button.setBorderPainted(false);
+        button.setContentAreaFilled(false);
+        button.setOpaque(false);
 
         button.setCursor(
                 Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));

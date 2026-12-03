@@ -17,7 +17,7 @@ public class ManHinhTroGiup extends JPanel {
         setBackground(BG_CANVAS);
         setBorder(new EmptyBorder(20, 30, 20, 30));
 
-        JLabel title = new JLabel("📖 Trợ giúp phím tắt hệ thống");
+        JLabel title = new JLabel("Trợ giúp phím tắt hệ thống");
         title.setFont(new Font("Segoe UI", Font.BOLD, 26));
         title.setForeground(NAVY);
         add(title, BorderLayout.NORTH);

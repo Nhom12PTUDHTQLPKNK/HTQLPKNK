@@ -87,7 +87,7 @@ public class ManHinhXuLyKhamBenh extends JPanel {
 
     private JTable tblReception, tblIndication, tblExamined;
     private DefaultTableModel receptionModel, indicationModel, examinedModel;
-    
+
     private LichHenDAO lichHenDAO;
 
     private JLabel lblPatientCode, lblPatientName, lblAge, lblGender, lblPhone, lblDate, lblTime;
@@ -96,16 +96,16 @@ public class ManHinhXuLyKhamBenh extends JPanel {
     private JTextArea txtSymptom, txtDiagnosis, txtNote;
     private ManHinhSoDoRangChuan toothSource;
     private ManHinhSoDoRangChuan.DuLieuRang selectedTooth;
-    
+
     private JLabel lblToothHeaderCode;
     private JLabel lblToothHeaderName;
     private JLabel lblToothHeaderType;
-    
+
     private JComboBox<String> cboFormLoaiDieuTri;
     private JComboBox<ServiceComboItem> cboFormTenDichVu;
-    
+
     private JLabel lblTotalPatients;
-    
+
     private JPanel cardContainer;
     private JTextField txtSearchPhieuKham;
     private JLabel lblTotalPhieuKhamCards;
@@ -118,7 +118,7 @@ public class ManHinhXuLyKhamBenh extends JPanel {
     private JButton btnAddPlanService, btnAddPlanRouteStep, btnConfirmTreatmentPlan;
     private boolean treatmentPlanReadOnly;
     private JLabel lblPlanBottomCost;
-    
+
     private JPanel stepsContainer;
     private List<DuLieuBuocDieuTri> routeStepsList = new ArrayList<>();
     private String currentSelectedMaLichHen = "";
@@ -132,58 +132,39 @@ public class ManHinhXuLyKhamBenh extends JPanel {
         cardLayout = new CardLayout();
         cardPanel = new JPanel(cardLayout);
         cardPanel.setBackground(BG);
-        
+
         cardPanel.add(createReceptionPage(), "RECEPTION");
         cardPanel.add(createExaminationPage(), "EXAMINATION");
         cardPanel.add(createPhieuKhamCardPage(), "PHIEU_KHAM_CARD");
         cardPanel.add(createTreatmentPlanPage(), "TREATMENT_PLAN");
-        
+
         add(cardPanel, BorderLayout.CENTER);
         showReception();
         loadReceptionData();
     }
-    
+
     private ImageIcon loadMenuIcon(String path) {
         java.net.URL url = getClass().getResource(path);
-
         if (url == null) {
             System.err.println("Không tìm thấy icon: " + path);
             return null;
         }
-
         ImageIcon icon = new ImageIcon(url);
-
-        Image img = icon.getImage().getScaledInstance(
-            20, 20, Image.SCALE_SMOOTH
-        );
-
+        Image img = icon.getImage().getScaledInstance(16, 16, Image.SCALE_SMOOTH);
         return new ImageIcon(img);
     }
 
     private JPanel createMenu() {
-
-        // Vùng nền bên ngoài tạo khoảng cách với menu chính
         JPanel wrapper = new JPanel(new BorderLayout());
         wrapper.setBackground(BG);
-        wrapper.setBorder(new EmptyBorder(14, 20, 12, 20));
+        wrapper.setBorder(new EmptyBorder(10, 16, 6, 16));
 
-        // Thanh tab bên trong
-        JPanel menu = new JPanel(
-            new FlowLayout(FlowLayout.LEFT, 12, 10)
-        );
+        JPanel menu = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 6));
         menu.setBackground(Color.WHITE);
-        menu.setBorder(
-            BorderFactory.createCompoundBorder(
+        menu.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(BORDER),
-                new EmptyBorder(3, 8, 3, 8)
-            )
-        );
-
-        menu.setPreferredSize(new Dimension(0, 60));
-
-      
-
-     // ảnh icon smile
+                new EmptyBorder(2, 6, 2, 6)
+        ));
 
         btnReception = createButton("Danh sách tiếp nhận", PINK);
         btnReception.setIcon(loadMenuIcon("/img/smile.png"));
@@ -200,21 +181,15 @@ public class ManHinhXuLyKhamBenh extends JPanel {
         btnTreatmentPlan.setForeground(NAVY);
         btnTreatmentPlan.setIcon(loadMenuIcon("/img/smile.png"));
 
-        // Căn icon bên trái chữ
-        JButton[] buttons = {
-            btnReception, btnExamination,
-            btnPhieuKhamList, btnTreatmentPlan
-        };
-
+        JButton[] buttons = {btnReception, btnExamination, btnPhieuKhamList, btnTreatmentPlan};
         for (JButton btn : buttons) {
-            btn.setIconTextGap(8);
+            btn.setFont(new Font("Segoe UI", Font.BOLD, 12));
+            btn.setIconTextGap(6);
             btn.setHorizontalAlignment(SwingConstants.LEFT);
             btn.setHorizontalTextPosition(SwingConstants.RIGHT);
             btn.setVerticalAlignment(SwingConstants.CENTER);
+            btn.setPreferredSize(new Dimension(btn.getPreferredSize().width + 8, 34));
         }
-        
-        
-        btnTreatmentPlan.setForeground(NAVY);
 
         btnReception.addActionListener(e -> {
             if (isExaminingInProgress()) return;
@@ -239,28 +214,26 @@ public class ManHinhXuLyKhamBenh extends JPanel {
         menu.add(btnExamination);
         menu.add(btnPhieuKhamList);
         menu.add(btnTreatmentPlan);
-        return menu;
+        wrapper.add(menu, BorderLayout.CENTER);
+        return wrapper;
     }
-    
-    
-    
-    
+
     private boolean isExaminingInProgress() {
         String currentMaLH = lblPatientCode != null ? lblPatientCode.getText().trim() : "";
         String currentName = lblPatientName != null ? lblPatientName.getText().trim() : "";
-        
+
         if (!currentMaLH.equals("--") && !currentMaLH.isEmpty()) {
             JOptionPane.showMessageDialog(
-                this,
-                "Bạn đang khám dở cho bệnh nhân: " + currentName + " (Mã lịch hẹn: " + currentMaLH + ").\nVui lòng hoàn tất hoặc lưu phiếu khám trước khi rời đi!",
-                "Cảnh báo đang khám bệnh",
-                JOptionPane.WARNING_MESSAGE
+                    this,
+                    "Bạn đang khám dở cho bệnh nhân: " + currentName + " (Mã lịch hẹn: " + currentMaLH + ").\nVui lòng hoàn tất hoặc lưu phiếu khám trước khi rời đi!",
+                    "Cảnh báo đang khám bệnh",
+                    JOptionPane.WARNING_MESSAGE
             );
             return true;
         }
         return false;
     }
-    
+
     private void showTreatmentPlan() {
         if (btnAddPlanService != null) btnAddPlanService.setVisible(true);
         if (btnAddPlanRouteStep != null) btnAddPlanRouteStep.setVisible(true);
@@ -272,6 +245,7 @@ public class ManHinhXuLyKhamBenh extends JPanel {
 
     private void showTreatmentPlanForPatient(String maLichHen, boolean readOnly) {
         currentSelectedMaLichHen = maLichHen;
+        treatmentPlanReadOnly = readOnly;
         if (btnAddPlanService != null) btnAddPlanService.setVisible(!readOnly);
         if (btnAddPlanRouteStep != null) btnAddPlanRouteStep.setVisible(!readOnly);
         if (btnConfirmTreatmentPlan != null) btnConfirmTreatmentPlan.setVisible(!readOnly);
@@ -313,723 +287,470 @@ public class ManHinhXuLyKhamBenh extends JPanel {
         activeBtn.setBackground(activeBtn == btnExamination ? BLUE : PINK);
         activeBtn.setForeground(Color.WHITE);
     }
-    
-   
-    
+
     // TAG 1
     private JPanel createReceptionPage() {
-        JPanel main = new JPanel(new BorderLayout(10, 12));
+        JPanel main = new JPanel(new BorderLayout(8, 10));
         main.setBackground(BG);
-        main.setBorder(new EmptyBorder(18, 20, 18, 20));
-
-
-
-     // card ngang-- ds tiếp nhận 
-
-     JPanel headerCard = new JPanel(new BorderLayout(20, 0)) {
-         @Override
-         protected void paintComponent(Graphics g) {
-             super.paintComponent(g);
-
-             Graphics2D g2 = (Graphics2D) g.create();
-             g2.setRenderingHint(
-                 RenderingHints.KEY_ANTIALIASING,
-                 RenderingHints.VALUE_ANTIALIAS_ON
-             );
-
-             // Nền hồng pastel
-             GradientPaint gradient = new GradientPaint(
-                 0, 0, new Color(255, 248, 252),
-                 getWidth(), getHeight(), new Color(255, 228, 241)
-             );
-
-             g2.setPaint(gradient);
-             g2.fillRoundRect(
-                 0, 0, getWidth(), getHeight(), 22, 22
-             );
-
-             // Viền hồng nhạt
-             g2.setColor(new Color(247, 190, 218));
-             g2.setStroke(new BasicStroke(1.2f));
-             g2.drawRoundRect(
-                 0, 0, getWidth() - 1, getHeight() - 1, 22, 22
-             );
-
-             g2.dispose();
-         }
-     };
-
-     headerCard.setOpaque(false);
-     headerCard.setBorder(new EmptyBorder(15, 18, 15, 18));
-     headerCard.setPreferredSize(new Dimension(0, 125));
-
-     // ảnh list
-
-     JPanel leftPanel = new JPanel(new BorderLayout(15, 0));
-     leftPanel.setOpaque(false);
-
-     // Ảnh minh họa
-     JLabel lblIllustration = new JLabel();
-     lblIllustration.setHorizontalAlignment(SwingConstants.CENTER);
-
-     java.net.URL imageURL =
-         getClass().getResource("/img/list.png");
-
-     if (imageURL != null) {
-         ImageIcon original = new ImageIcon(imageURL);
-
-         Image scaled = original.getImage().getScaledInstance(
-             115, 95, Image.SCALE_SMOOTH
-         );
-
-         lblIllustration.setIcon(new ImageIcon(scaled));
-     } else {
-         System.out.println("Không tìm thấy ảnh /img/list.png");
-     }
-
-     lblIllustration.setPreferredSize(new Dimension(125, 95));
-
-     // Đường phân cách
-     JPanel separator = new JPanel();
-     separator.setBackground(new Color(235, 135, 184));
-     separator.setPreferredSize(new Dimension(2, 90));
-
-     // Tiêu đề
-     JPanel titlePanel = new JPanel();
-     titlePanel.setOpaque(false);
-     titlePanel.setLayout(
-         new BoxLayout(titlePanel, BoxLayout.Y_AXIS)
-     );
-
-     JLabel title = createTitle("Danh sách bệnh nhân chờ khám");
-     title.setFont(new Font("Segoe UI", Font.BOLD, 27));
-     title.setForeground(NAVY);
-
-     JLabel subtitle = new JLabel(
-         "Quản lý tiếp nhận bệnh nhân đã xác nhận lịch hẹn và chuyển sang khám bệnh"
-     );
-     subtitle.setFont(new Font("Segoe UI", Font.PLAIN, 16));
-     subtitle.setForeground(new Color(74, 88, 105));
-
-     titlePanel.add(Box.createVerticalGlue());
-     titlePanel.add(title);
-     titlePanel.add(Box.createVerticalStrut(8));
-     titlePanel.add(subtitle);
-     titlePanel.add(Box.createVerticalGlue());
-
-     leftPanel.add(lblIllustration, BorderLayout.WEST);
-     leftPanel.add(separator, BorderLayout.CENTER);
-     leftPanel.add(titlePanel, BorderLayout.EAST);
-
-     headerCard.add(leftPanel, BorderLayout.WEST);
-
-     //bên phải 
-
-     JPanel filter = new JPanel(
-         new FlowLayout(FlowLayout.RIGHT, 10, 0)
-     );
-     filter.setOpaque(false);
-
-     JLabel lblDate = new JLabel("Ngày khám:");
-     JLabel lblKeyword = new JLabel("Từ khóa:");
-
-     Font filterFont = new Font("Segoe UI", Font.BOLD, 16);
-
-     lblDate.setFont(filterFont);
-     lblKeyword.setFont(filterFont);
-     lblDate.setForeground(NAVY);
-     lblKeyword.setForeground(NAVY);
-
-     JTextField txtDate = new JTextField(10);
-     JTextField txtSearch = new JTextField(18);
-
-     styleTextField(txtDate);
-     styleTextField(txtSearch);
-
-     txtDate.setPreferredSize(new Dimension(145, 42));
-     txtSearch.setPreferredSize(new Dimension(230, 42));
-
-     txtSearch.setToolTipText("Tìm mã BN, tên hoặc SĐT");
-
-     // Nút tìm kiếm
-     JButton btnSearch = createButton("Tìm kiếm", BLUE);
-     btnSearch.setFont(new Font("Segoe UI", Font.BOLD, 14));
-     btnSearch.setPreferredSize(new Dimension(110, 42));
-
-     // Nút tải lại
-     JButton btnReload = createButton("Tải lại", MUTED);
-     btnReload.setFont(new Font("Segoe UI", Font.BOLD, 14));
-     btnReload.setPreferredSize(new Dimension(95, 42));
-
-     // Sự kiện tìm kiếm
-     btnSearch.addActionListener(e -> {
-         performReceptionSearch(
-             txtSearch.getText().trim(),
-             txtDate.getText().trim()
-         );
-     });
-
-     // Sự kiện tải lại
-     btnReload.addActionListener(e -> {
-         txtSearch.setText("");
-         txtDate.setText("");
-         loadReceptionData();
-     });
-
-     filter.add(lblDate);
-     filter.add(txtDate);
-     filter.add(lblKeyword);
-     filter.add(txtSearch);
-     filter.add(btnSearch);
-     filter.add(btnReload);
-
-     headerCard.add(filter, BorderLayout.EAST);
-
-     main.add(headerCard, BorderLayout.NORTH);
-
-     
-// bảng ds tiếp nhận của tag1 
-
-
-  JPanel tableCard = createCard();
-  tableCard.setLayout(new BorderLayout(0, 15));
-  tableCard.setBorder(BorderFactory.createCompoundBorder(
-      BorderFactory.createLineBorder(new Color(230, 237, 247)),
-      new EmptyBorder(18, 18, 15, 18)
-  ));
-
-  // header card
-
-  JPanel cardHeader = new JPanel(new BorderLayout());
-  cardHeader.setOpaque(false);
-
-  // Tiêu đề bên trái
-  JPanel headingPanel = new JPanel(
-      new FlowLayout(FlowLayout.LEFT, 10, 0)
-  );
-  headingPanel.setOpaque(false);
-
-  JLabel iconPatient = new JLabel("♧");
-  iconPatient.setFont(new Font("Segoe UI", Font.BOLD, 25));
-  iconPatient.setForeground(PINK);
-  iconPatient.setPreferredSize(new Dimension(40, 38));
-  iconPatient.setHorizontalAlignment(SwingConstants.CENTER);
-  iconPatient.setOpaque(true);
-  iconPatient.setBackground(new Color(255, 237, 245));
-
-  JLabel lblHeading = new JLabel("Danh sách bệnh nhân");
-  lblHeading.setFont(new Font("Segoe UI", Font.BOLD, 21));
-  lblHeading.setForeground(NAVY);
-
-  headingPanel.add(iconPatient);
-  headingPanel.add(lblHeading);
-
-  // Bộ lọc trạng thái bên phải
-  JPanel status = new JPanel(
-      new FlowLayout(FlowLayout.RIGHT, 8, 0)
-  );
-  status.setOpaque(false);
-
-  JButton btnChoKham = createButton("Chờ khám", PINK);
-  JButton btnDangKham = createButton("Đang khám", BLUE);
-  JButton btnDaKham = createButton("Đã khám", MUTED);
-
-  btnChoKham.setFont(new Font("Segoe UI", Font.BOLD, 12));
-  btnDangKham.setFont(new Font("Segoe UI", Font.BOLD, 12));
-  btnDaKham.setFont(new Font("Segoe UI", Font.BOLD, 12));
-
-  status.add(btnChoKham);
-  status.add(btnDangKham);
-  status.add(btnDaKham);
-
-  btnChoKham.addActionListener(e ->
-      loadReceptionDataByStatus("Đã xác nhận")
-  );
-
-  btnDangKham.addActionListener(e ->
-      loadReceptionDataByStatus("Đang khám")
-  );
-
-  btnDaKham.addActionListener(e ->
-      loadReceptionDataByStatus("Hoàn thành")
-  );
-
-  cardHeader.add(headingPanel, BorderLayout.WEST);
-  cardHeader.add(status, BorderLayout.EAST);
-
-  // Tổng số bệnh nhân
-  JPanel headingContainer = new JPanel(new BorderLayout(10, 0));
-  headingContainer.setOpaque(false);
-
-  headingContainer.add(cardHeader, BorderLayout.CENTER);
-
-  lblTotalPatients = new JLabel("Tổng: 0 bệnh nhân");
-  lblTotalPatients.setFont(new Font("Segoe UI", Font.BOLD, 13));
-  lblTotalPatients.setForeground(PINK);
-  lblTotalPatients.setOpaque(true);
-  lblTotalPatients.setBackground(new Color(255, 235, 244));
-  lblTotalPatients.setBorder(new EmptyBorder(8, 14, 8, 14));
-
-  JPanel totalPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 8));
-  totalPanel.setOpaque(false);
-  totalPanel.add(lblTotalPatients);
-
-  JPanel topPanel = new JPanel(new BorderLayout(0, 12));
-  topPanel.setOpaque(false);
-  topPanel.add(headingContainer, BorderLayout.NORTH);
-  topPanel.add(totalPanel, BorderLayout.CENTER);
-
-  tableCard.add(topPanel, BorderLayout.NORTH);
-
-  // ================= CẤU TRÚC BẢNG =================
-
-  String[] columns = {
-      "STT", "Mã LH", "Họ và tên", "Tuổi", "Giới tính",
-      "SĐT", "Ngày hẹn", "Giờ khám", "Dịch vụ dự kiến",
-      "Bác sĩ phụ trách", "Trạng thái", "Thao tác"
-  };
-
-  receptionModel = new DefaultTableModel(columns, 0) {
-      @Override
-      public boolean isCellEditable(int row, int column) {
-          return column == 11;
-      }
-  };
-
-  tblReception = new JTable(receptionModel);
-
-  styleTable(tblReception);
-
-  tblReception.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-  tblReception.setForeground(NAVY);
-  tblReception.setRowHeight(49);
-  tblReception.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-  tblReception.setSelectionBackground(new Color(255, 232, 243));
-  tblReception.setSelectionForeground(NAVY);
-  tblReception.setShowVerticalLines(false);
-  tblReception.setShowHorizontalLines(true);
-  tblReception.setGridColor(new Color(232, 237, 245));
-  tblReception.setIntercellSpacing(new Dimension(0, 1));
-  tblReception.setAutoResizeMode(JTable.AUTO_RESIZE_ALL_COLUMNS);
-
-  // ================= HEADER BẢNG =================
-
-  JTableHeader tableHeader = tblReception.getTableHeader();
-
-  tableHeader.setPreferredSize(new Dimension(0, 45));
-  tableHeader.setFont(new Font("Segoe UI", Font.BOLD, 13));
-  tableHeader.setBackground(new Color(35, 65, 115));
-  tableHeader.setForeground(Color.WHITE);
-  tableHeader.setReorderingAllowed(false);
-  tableHeader.setBorder(
-      BorderFactory.createMatteBorder(
-          0, 0, 1, 0, new Color(220, 230, 245)
-      )
-  );
-
-  // Renderer header
-  DefaultTableCellRenderer headerRenderer =
-      new DefaultTableCellRenderer() {
-
-      @Override
-      public Component getTableCellRendererComponent(
-          JTable table, Object value,
-          boolean isSelected, boolean hasFocus,
-          int row, int column
-      ) {
-          JLabel label = (JLabel) super.getTableCellRendererComponent(
-              table, value, isSelected, hasFocus, row, column
-          );
-
-          label.setBackground(new Color(35, 65, 115));
-          label.setForeground(Color.WHITE);
-          label.setFont(new Font("Segoe UI", Font.BOLD, 13));
-          label.setHorizontalAlignment(SwingConstants.LEFT);
-          label.setBorder(new EmptyBorder(0, 8, 0, 5));
-
-          return label;
-      }
-  };
-
-  for (int i = 0; i < tblReception.getColumnCount(); i++) {
-      tblReception.getColumnModel()
-          .getColumn(i).setHeaderRenderer(headerRenderer);
-  }
-
-  // ================= ĐỘ RỘNG CỘT =================
-
-  int[] widths = {
-      55, 90, 190, 65, 90, 120,
-      120, 95, 180, 180, 135, 145
-  };
-
-  for (int i = 0; i < widths.length; i++) {
-      tblReception.getColumnModel()
-          .getColumn(i).setPreferredWidth(widths[i]);
-  }
-
-  // ================= MÀU NỀN XEN KẼ =================
-
-  DefaultTableCellRenderer rowRenderer =
-      new DefaultTableCellRenderer() {
-
-      @Override
-      public Component getTableCellRendererComponent(
-          JTable table, Object value,
-          boolean isSelected, boolean hasFocus,
-          int row, int column
-      ) {
-          JLabel label = (JLabel) super.getTableCellRendererComponent(
-              table, value, isSelected, hasFocus, row, column
-          );
-
-          label.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-          label.setForeground(NAVY);
-          label.setBorder(new EmptyBorder(0, 8, 0, 5));
-
-          if (!isSelected) {
-              label.setBackground(
-                  row % 2 == 0
-                      ? Color.WHITE
-                      : new Color(242, 247, 255)
-              );
-          }
-
-          return label;
-      }
-  };
-
-  for (int i = 0; i < tblReception.getColumnCount(); i++) {
-      if (i != 10 && i != 11) {
-          tblReception.getColumnModel()
-              .getColumn(i).setCellRenderer(rowRenderer);
-      }
-  }
-
-  // ================= BADGE GIỚI TÍNH =================
-
-  DefaultTableCellRenderer genderRenderer =
-      new DefaultTableCellRenderer() {
-
-      @Override
-      public Component getTableCellRendererComponent(
-          JTable table, Object value,
-          boolean isSelected, boolean hasFocus,
-          int row, int column
-      ) {
-          JLabel label = (JLabel) super.getTableCellRendererComponent(
-              table, value, isSelected, hasFocus, row, column
-          );
-
-          label.setHorizontalAlignment(SwingConstants.CENTER);
-          label.setFont(new Font("Segoe UI", Font.BOLD, 12));
-          label.setOpaque(true);
-
-          String gender = value == null ? "" : value.toString();
-
-          if (!isSelected) {
-              if (gender.equalsIgnoreCase("Nữ")) {
-                  label.setBackground(new Color(255, 232, 243));
-                  label.setForeground(new Color(190, 40, 105));
-              } else {
-                  label.setBackground(new Color(229, 241, 255));
-                  label.setForeground(new Color(25, 105, 200));
-              }
-          }
-
-          label.setBorder(new EmptyBorder(5, 5, 5, 5));
-          return label;
-      }
-  };
-
-  tblReception.getColumnModel()
-      .getColumn(4).setCellRenderer(genderRenderer);
-
-  // ================= BADGE TRẠNG THÁI =================
-
-  DefaultTableCellRenderer statusRenderer =
-      new DefaultTableCellRenderer() {
-
-      @Override
-      public Component getTableCellRendererComponent(
-          JTable table, Object value,
-          boolean isSelected, boolean hasFocus,
-          int row, int column
-      ) {
-          JLabel label = (JLabel) super.getTableCellRendererComponent(
-              table, value, isSelected, hasFocus, row, column
-          );
-
-          label.setHorizontalAlignment(SwingConstants.CENTER);
-          label.setFont(new Font("Segoe UI", Font.BOLD, 12));
-          label.setOpaque(true);
-
-          String state = value == null ? "" : value.toString();
-
-          if (!isSelected) {
-              if (state.equalsIgnoreCase("Đã xác nhận")) {
-                  label.setBackground(new Color(224, 248, 232));
-                  label.setForeground(new Color(25, 145, 75));
-              } else if (state.equalsIgnoreCase("Đang khám")) {
-                  label.setBackground(new Color(225, 240, 255));
-                  label.setForeground(new Color(25, 105, 200));
-              } else if (state.equalsIgnoreCase("Hoàn thành")) {
-                  label.setBackground(new Color(235, 245, 230));
-                  label.setForeground(new Color(75, 135, 55));
-              } else {
-                  label.setBackground(new Color(245, 245, 245));
-                  label.setForeground(MUTED);
-              }
-          }
-
-          label.setBorder(new EmptyBorder(5, 4, 5, 4));
-          return label;
-      }
-  };
-
-  tblReception.getColumnModel()
-      .getColumn(10).setCellRenderer(statusRenderer);
-
-  // ================= NÚT KHÁM BỆNH =================
-
-  tblReception.getColumnModel()
-      .getColumn(11).setCellRenderer(
-          new BoVeThaoTac("Khám bệnh")
-      );
-
-  tblReception.getColumnModel()
-      .getColumn(11).setCellEditor(
-          new BoSuaThaoTac(tblReception, row -> {
-              processTransferToExamination(row);
-          }, "Khám bệnh")
-      );
-
-  // ================= SCROLL BẢNG =================
-
-  JScrollPane scroll = new JScrollPane(tblReception);
-  scroll.setBorder(BorderFactory.createLineBorder(
-      new Color(226, 234, 245)
-  ));
-  scroll.getViewport().setBackground(Color.WHITE);
-  scroll.getVerticalScrollBar().setUnitIncrement(16);
-
-  tableCard.add(scroll, BorderLayout.CENTER);
-
-  // ================= FOOTER =================
-
-  JPanel footer = new JPanel(new BorderLayout());
-  footer.setOpaque(false);
-  footer.setBorder(new EmptyBorder(5, 0, 0, 0));
-
-  // Tổng số bệnh nhân
-  lblTotalPatients.setText("Tổng: 0 bệnh nhân");
-
-  JButton btnStart = createButton(
-      "Chuyển sang Khám bệnh  →", PINK
-  );
-
-  btnStart.setFont(new Font("Segoe UI", Font.BOLD, 14));
-  btnStart.setPreferredSize(new Dimension(235, 45));
-
-  btnStart.addActionListener(e -> {
-      int row = tblReception.getSelectedRow();
-
-      if (row < 0) {
-          JOptionPane.showMessageDialog(
-              this,
-              "Vui lòng chọn bệnh nhân trong danh sách!",
-              "Thông báo",
-              JOptionPane.WARNING_MESSAGE
-          );
-          return;
-      }
-
-      int modelRow = tblReception.convertRowIndexToModel(row);
-      processTransferToExamination(modelRow);
-  });
-
-  footer.add(lblTotalPatients, BorderLayout.WEST);
-  footer.add(btnStart, BorderLayout.EAST);
-
-  tableCard.add(footer, BorderLayout.SOUTH);
-
-  main.add(tableCard, BorderLayout.CENTER);
-
+        main.setBorder(new EmptyBorder(10, 16, 14, 16));
+
+        JPanel headerCard = new JPanel(new BorderLayout(14, 0)) {
+            @Override
+            protected void paintComponent(Graphics g) {
+                super.paintComponent(g);
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                GradientPaint gradient = new GradientPaint(
+                        0, 0, new Color(255, 248, 252),
+                        getWidth(), getHeight(), new Color(255, 228, 241)
+                );
+                g2.setPaint(gradient);
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 16, 16);
+                g2.setColor(new Color(247, 190, 218));
+                g2.setStroke(new BasicStroke(1.1f));
+                g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 16, 16);
+                g2.dispose();
+            }
+        };
+
+        headerCard.setOpaque(false);
+        headerCard.setBorder(new EmptyBorder(10, 14, 10, 14));
+        headerCard.setPreferredSize(new Dimension(0, 86));
+
+        JPanel leftPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
+        leftPanel.setOpaque(false);
+
+        JLabel lblIllustration = new JLabel();
+        lblIllustration.setHorizontalAlignment(SwingConstants.CENTER);
+        java.net.URL imageURL = getClass().getResource("/img/list.png");
+        if (imageURL != null) {
+            ImageIcon original = new ImageIcon(imageURL);
+            Image scaled = original.getImage().getScaledInstance(56, 48, Image.SCALE_SMOOTH);
+            lblIllustration.setIcon(new ImageIcon(scaled));
+        }
+        lblIllustration.setPreferredSize(new Dimension(64, 56));
+
+        JPanel separator = new JPanel();
+        separator.setBackground(new Color(235, 135, 184));
+        separator.setPreferredSize(new Dimension(2, 52));
+
+        JPanel titlePanel = new JPanel();
+        titlePanel.setOpaque(false);
+        titlePanel.setLayout(new BoxLayout(titlePanel, BoxLayout.Y_AXIS));
+
+        JLabel title = createTitle("Danh sách bệnh nhân chờ khám");
+        title.setFont(new Font("Segoe UI", Font.BOLD, 19));
+        title.setForeground(NAVY);
+
+        JLabel subtitle = new JLabel("Quản lý tiếp nhận bệnh nhân đã xác nhận lịch hẹn và chuyển sang khám bệnh");
+        subtitle.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        subtitle.setForeground(MUTED);
+
+        titlePanel.add(Box.createVerticalGlue());
+        titlePanel.add(title);
+        titlePanel.add(Box.createVerticalStrut(3));
+        titlePanel.add(subtitle);
+        titlePanel.add(Box.createVerticalGlue());
+
+        leftPanel.add(lblIllustration);
+        leftPanel.add(separator);
+        leftPanel.add(titlePanel);
+        headerCard.add(leftPanel, BorderLayout.WEST);
+
+        JPanel filter = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 10));
+        filter.setOpaque(false);
+
+        JLabel lblDate = new JLabel("Ngày khám:");
+        JLabel lblKeyword = new JLabel("Từ khóa:");
+        Font filterFont = new Font("Segoe UI", Font.BOLD, 12);
+        lblDate.setFont(filterFont);
+        lblKeyword.setFont(filterFont);
+        lblDate.setForeground(NAVY);
+        lblKeyword.setForeground(NAVY);
+
+        JTextField txtDate = new JTextField(10);
+        JTextField txtSearch = new JTextField(16);
+        styleTextField(txtDate);
+        styleTextField(txtSearch);
+        txtDate.setPreferredSize(new Dimension(115, 32));
+        txtSearch.setPreferredSize(new Dimension(170, 32));
+        txtSearch.setToolTipText("Tìm mã BN, tên hoặc SĐT");
+
+        JButton btnSearch = createButton("Tìm kiếm", BLUE);
+        btnSearch.setPreferredSize(new Dimension(88, 32));
+
+        JButton btnReload = createButton("Tải lại", MUTED);
+        btnReload.setPreferredSize(new Dimension(80, 32));
+
+        btnSearch.addActionListener(e -> performReceptionSearch(txtSearch.getText().trim(), txtDate.getText().trim()));
+        btnReload.addActionListener(e -> {
+            txtSearch.setText("");
+            txtDate.setText("");
+            loadReceptionData();
+        });
+
+        filter.add(lblDate);
+        filter.add(txtDate);
+        filter.add(lblKeyword);
+        filter.add(txtSearch);
+        filter.add(btnSearch);
+        filter.add(btnReload);
+
+        headerCard.add(filter, BorderLayout.EAST);
+        main.add(headerCard, BorderLayout.NORTH);
+
+        JPanel tableCard = createCard();
+        tableCard.setLayout(new BorderLayout(0, 10));
+        tableCard.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(230, 237, 247)),
+                new EmptyBorder(12, 14, 10, 14)
+        ));
+
+        JPanel cardHeader = new JPanel(new BorderLayout());
+        cardHeader.setOpaque(false);
+
+        JPanel headingPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        headingPanel.setOpaque(false);
+
+        JLabel iconPatient = new JLabel("♧");
+        iconPatient.setFont(new Font("Segoe UI", Font.BOLD, 18));
+        iconPatient.setForeground(PINK);
+        iconPatient.setPreferredSize(new Dimension(30, 28));
+        iconPatient.setHorizontalAlignment(SwingConstants.CENTER);
+        iconPatient.setOpaque(true);
+        iconPatient.setBackground(new Color(255, 237, 245));
+
+        JLabel lblHeading = new JLabel("Danh sách bệnh nhân");
+        lblHeading.setFont(new Font("Segoe UI", Font.BOLD, 16));
+        lblHeading.setForeground(NAVY);
+
+        lblTotalPatients = new JLabel("Tổng: 0 bệnh nhân");
+        lblTotalPatients.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        lblTotalPatients.setForeground(PINK);
+        lblTotalPatients.setOpaque(true);
+        lblTotalPatients.setBackground(new Color(255, 235, 244));
+        lblTotalPatients.setBorder(new EmptyBorder(4, 10, 4, 10));
+
+        headingPanel.add(iconPatient);
+        headingPanel.add(lblHeading);
+        headingPanel.add(Box.createHorizontalStrut(6));
+        headingPanel.add(lblTotalPatients);
+
+        JPanel status = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
+        status.setOpaque(false);
+
+        JButton btnChoKham = createButton("Chờ khám", PINK);
+        JButton btnDangKham = createButton("Đang khám", BLUE);
+        JButton btnDaKham = createButton("Đã khám", MUTED);
+
+        status.add(btnChoKham);
+        status.add(btnDangKham);
+        status.add(btnDaKham);
+
+        btnChoKham.addActionListener(e -> loadReceptionDataByStatus("Đã xác nhận"));
+        btnDangKham.addActionListener(e -> loadReceptionDataByStatus("Đang khám"));
+        btnDaKham.addActionListener(e -> loadReceptionDataByStatus("Hoàn thành"));
+
+        cardHeader.add(headingPanel, BorderLayout.WEST);
+        cardHeader.add(status, BorderLayout.EAST);
+        tableCard.add(cardHeader, BorderLayout.NORTH);
+
+        String[] columns = {
+                "STT", "Mã LH", "Họ và tên", "Tuổi", "Giới tính",
+                "SĐT", "Ngày hẹn", "Giờ khám", "Dịch vụ dự kiến",
+                "Bác sĩ phụ trách", "Trạng thái", "Thao tác"
+        };
+
+        receptionModel = new DefaultTableModel(columns, 0) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return column == 11;
+            }
+        };
+
+        tblReception = new JTable(receptionModel);
+        styleTable(tblReception);
+        tblReception.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        tblReception.setForeground(NAVY);
+        tblReception.setRowHeight(36);
+        tblReception.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        tblReception.setSelectionBackground(new Color(255, 232, 243));
+        tblReception.setSelectionForeground(NAVY);
+        tblReception.setShowVerticalLines(false);
+        tblReception.setShowHorizontalLines(true);
+        tblReception.setGridColor(new Color(232, 237, 245));
+        tblReception.setIntercellSpacing(new Dimension(0, 1));
+        tblReception.setAutoResizeMode(JTable.AUTO_RESIZE_ALL_COLUMNS);
+
+        JTableHeader tableHeader = tblReception.getTableHeader();
+        tableHeader.setPreferredSize(new Dimension(0, 36));
+        tableHeader.setReorderingAllowed(false);
+
+        DefaultTableCellRenderer headerRenderer = new DefaultTableCellRenderer() {
+            @Override
+            public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
+                JLabel label = (JLabel) super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
+                label.setBackground(new Color(35, 65, 115));
+                label.setForeground(Color.WHITE);
+                label.setFont(new Font("Segoe UI", Font.BOLD, 12));
+                label.setHorizontalAlignment(SwingConstants.LEFT);
+                label.setBorder(new EmptyBorder(0, 8, 0, 5));
+                return label;
+            }
+        };
+
+        for (int i = 0; i < tblReception.getColumnCount(); i++) {
+            tblReception.getColumnModel().getColumn(i).setHeaderRenderer(headerRenderer);
+        }
+
+        int[] widths = {50, 82, 175, 58, 82, 112, 108, 84, 170, 165, 115, 120};
+        for (int i = 0; i < widths.length; i++) {
+            tblReception.getColumnModel().getColumn(i).setPreferredWidth(widths[i]);
+        }
+
+        DefaultTableCellRenderer rowRenderer = new DefaultTableCellRenderer() {
+            @Override
+            public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
+                JLabel label = (JLabel) super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
+                label.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+                label.setForeground(NAVY);
+                label.setBorder(new EmptyBorder(0, 8, 0, 5));
+                if (!isSelected) {
+                    label.setBackground(row % 2 == 0 ? Color.WHITE : new Color(242, 247, 255));
+                }
+                return label;
+            }
+        };
+
+        for (int i = 0; i < tblReception.getColumnCount(); i++) {
+            if (i != 10 && i != 11) {
+                tblReception.getColumnModel().getColumn(i).setCellRenderer(rowRenderer);
+            }
+        }
+
+        DefaultTableCellRenderer genderRenderer = new DefaultTableCellRenderer() {
+            @Override
+            public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
+                JLabel label = (JLabel) super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
+                label.setHorizontalAlignment(SwingConstants.CENTER);
+                label.setFont(new Font("Segoe UI", Font.BOLD, 11));
+                label.setOpaque(true);
+                String gender = value == null ? "" : value.toString();
+                if (!isSelected) {
+                    if (gender.equalsIgnoreCase("Nữ")) {
+                        label.setBackground(new Color(255, 232, 243));
+                        label.setForeground(new Color(190, 40, 105));
+                    } else {
+                        label.setBackground(new Color(229, 241, 255));
+                        label.setForeground(new Color(25, 105, 200));
+                    }
+                }
+                label.setBorder(new EmptyBorder(4, 5, 4, 5));
+                return label;
+            }
+        };
+        tblReception.getColumnModel().getColumn(4).setCellRenderer(genderRenderer);
+
+        DefaultTableCellRenderer statusRenderer = new DefaultTableCellRenderer() {
+            @Override
+            public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
+                JLabel label = (JLabel) super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
+                label.setHorizontalAlignment(SwingConstants.CENTER);
+                label.setFont(new Font("Segoe UI", Font.BOLD, 11));
+                label.setOpaque(true);
+                String state = value == null ? "" : value.toString();
+                if (!isSelected) {
+                    if (state.equalsIgnoreCase("Đã xác nhận")) {
+                        label.setBackground(new Color(224, 248, 232));
+                        label.setForeground(new Color(25, 145, 75));
+                    } else if (state.equalsIgnoreCase("Đang khám")) {
+                        label.setBackground(new Color(225, 240, 255));
+                        label.setForeground(new Color(25, 105, 200));
+                    } else if (state.equalsIgnoreCase("Hoàn thành")) {
+                        label.setBackground(new Color(235, 245, 230));
+                        label.setForeground(new Color(75, 135, 55));
+                    } else {
+                        label.setBackground(new Color(245, 245, 245));
+                        label.setForeground(MUTED);
+                    }
+                }
+                label.setBorder(new EmptyBorder(4, 4, 4, 4));
+                return label;
+            }
+        };
+        tblReception.getColumnModel().getColumn(10).setCellRenderer(statusRenderer);
+
+        tblReception.getColumnModel().getColumn(11).setCellRenderer(new BoVeThaoTac("Khám bệnh"));
+        tblReception.getColumnModel().getColumn(11).setCellEditor(new BoSuaThaoTac(tblReception, row -> {
+            processTransferToExamination(row);
+        }, "Khám bệnh"));
+
+        JScrollPane scroll = new JScrollPane(tblReception);
+        scroll.setBorder(BorderFactory.createLineBorder(new Color(226, 234, 245)));
+        scroll.getViewport().setBackground(Color.WHITE);
+        scroll.getVerticalScrollBar().setUnitIncrement(16);
+        tableCard.add(scroll, BorderLayout.CENTER);
+
+        JPanel footer = new JPanel(new BorderLayout());
+        footer.setOpaque(false);
+        footer.setBorder(new EmptyBorder(6, 0, 0, 0));
+
+        JButton btnStart = createButton("Chuyển sang Khám bệnh  →", PINK);
+        btnStart.setPreferredSize(new Dimension(185, 34));
+        btnStart.addActionListener(e -> {
+            int row = tblReception.getSelectedRow();
+            if (row < 0) {
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Vui lòng chọn bệnh nhân trong danh sách!",
+                        "Thông báo",
+                        JOptionPane.WARNING_MESSAGE
+                );
+                return;
+            }
+            int modelRow = tblReception.convertRowIndexToModel(row);
+            processTransferToExamination(modelRow);
+        });
+
+        footer.add(new JLabel("Chọn bệnh nhân rồi bấm \"Khám bệnh\" để bắt đầu."), BorderLayout.WEST);
+        footer.add(btnStart, BorderLayout.EAST);
+        tableCard.add(footer, BorderLayout.SOUTH);
+
+        main.add(tableCard, BorderLayout.CENTER);
+        return main;
+    }
+
+    // TAG 3 - DANH SÁCH PHIẾU KHÁM
+    private JPanel createPhieuKhamCardPage() {
+        JPanel main = new JPanel(new BorderLayout(8, 10));
+        main.setBackground(BG);
+        main.setBorder(new EmptyBorder(10, 16, 14, 16));
+
+        JPanel header = new JPanel(new BorderLayout(14, 0));
+        header.setBackground(new Color(255, 250, 225));
+        header.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(255, 210, 65), 1),
+                new EmptyBorder(10, 14, 10, 14)
+        ));
+        header.setPreferredSize(new Dimension(0, 84));
+
+        JLabel lblIcon = new JLabel();
+        lblIcon.setPreferredSize(new Dimension(64, 56));
+        lblIcon.setHorizontalAlignment(SwingConstants.CENTER);
+        try {
+            java.net.URL iconURL = getClass().getResource("/img/list1.png");
+            if (iconURL != null) {
+                ImageIcon icon = new ImageIcon(iconURL);
+                Image scaled = icon.getImage().getScaledInstance(48, 48, Image.SCALE_SMOOTH);
+                lblIcon.setIcon(new ImageIcon(scaled));
+            } else {
+                lblIcon.setText("🦷");
+                lblIcon.setFont(new Font("Segoe UI Emoji", Font.PLAIN, 28));
+            }
+        } catch (Exception ex) {
+            lblIcon.setText("🦷");
+            lblIcon.setFont(new Font("Segoe UI Emoji", Font.PLAIN, 28));
+        }
+
+        JPanel iconPanel = new JPanel(new BorderLayout());
+        iconPanel.setOpaque(false);
+        iconPanel.add(lblIcon, BorderLayout.CENTER);
+        iconPanel.setBorder(new MatteBorder(0, 0, 0, 2, new Color(255, 210, 65)));
+        header.add(iconPanel, BorderLayout.WEST);
+
+        JPanel titlePanel = new JPanel();
+        titlePanel.setOpaque(false);
+        titlePanel.setLayout(new BoxLayout(titlePanel, BoxLayout.Y_AXIS));
+
+        JLabel title = new JLabel("Quản lý danh sách phiếu khám");
+        title.setFont(new Font("Segoe UI", Font.BOLD, 19));
+        title.setForeground(new Color(15, 39, 85));
+        title.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        JLabel subtitle = new JLabel("Hiển thị thông tin phiếu khám, răng miệng và dịch vụ chỉ định");
+        subtitle.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        subtitle.setForeground(new Color(65, 78, 100));
+        subtitle.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        titlePanel.add(Box.createVerticalGlue());
+        titlePanel.add(title);
+        titlePanel.add(Box.createVerticalStrut(3));
+        titlePanel.add(subtitle);
+        titlePanel.add(Box.createVerticalGlue());
+        header.add(titlePanel, BorderLayout.CENTER);
+
+        JPanel filter = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 10));
+        filter.setOpaque(false);
+
+        JLabel lblKeyword = new JLabel("Từ khóa:");
+        lblKeyword.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        lblKeyword.setForeground(new Color(15, 39, 85));
+
+        txtSearchPhieuKham = new JTextField(16);
+        styleTextField(txtSearchPhieuKham);
+        txtSearchPhieuKham.setPreferredSize(new Dimension(180, 32));
+        txtSearchPhieuKham.setToolTipText("Tìm kiếm theo mã lịch hẹn, tên hoặc SĐT");
+
+        JButton btnSearch = createButton("Tìm kiếm", BLUE);
+        btnSearch.setPreferredSize(new Dimension(90, 32));
+
+        JButton btnReload = createButton("Tải lại", MUTED);
+        btnReload.setPreferredSize(new Dimension(80, 32));
+
+        btnReload.addActionListener(e -> {
+            txtSearchPhieuKham.setText("");
+            loadPhieuKhamCards("");
+        });
+        btnSearch.addActionListener(e -> loadPhieuKhamCards(txtSearchPhieuKham.getText().trim()));
+        txtSearchPhieuKham.addActionListener(e -> loadPhieuKhamCards(txtSearchPhieuKham.getText().trim()));
+
+        filter.add(lblKeyword);
+        filter.add(txtSearchPhieuKham);
+        filter.add(btnSearch);
+        filter.add(btnReload);
+        header.add(filter, BorderLayout.EAST);
+
+        main.add(header, BorderLayout.NORTH);
+
+        cardContainer = new JPanel();
+        cardContainer.setLayout(new BoxLayout(cardContainer, BoxLayout.Y_AXIS));
+        cardContainer.setBackground(BG);
+
+        JScrollPane scrollPane = new JScrollPane(cardContainer);
+        scrollPane.setBorder(null);
+        scrollPane.setOpaque(false);
+        scrollPane.getViewport().setBackground(BG);
+        scrollPane.getVerticalScrollBar().setUnitIncrement(16);
+        main.add(scrollPane, BorderLayout.CENTER);
+
+        JPanel footer = new JPanel(new BorderLayout());
+        footer.setOpaque(false);
+        footer.setBorder(new EmptyBorder(4, 0, 0, 0));
+
+        lblTotalPhieuKhamCards = new JLabel("Tổng số phiếu khám hiển thị: 0");
+        lblTotalPhieuKhamCards.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        lblTotalPhieuKhamCards.setForeground(MUTED);
+
+        footer.add(lblTotalPhieuKhamCards, BorderLayout.WEST);
+        main.add(footer, BorderLayout.SOUTH);
 
         return main;
     }
 
-    
-    
-    
-    
-    
-    
-    
-    
-    // TAG 3
-
-private JPanel createPhieuKhamCardPage() {
-
-    JPanel main = new JPanel(new BorderLayout(10, 12));
-    main.setBackground(BG);
-    main.setBorder(new EmptyBorder(18, 20, 18, 20));
-
-    // ================= HEADER BANNER =================
-    JPanel header = new JPanel(new BorderLayout(20, 0));
-    header.setBackground(new Color(255, 250, 225));
-    header.setBorder(BorderFactory.createCompoundBorder(
-        BorderFactory.createLineBorder(new Color(255, 210, 65), 2),
-        new EmptyBorder(15, 18, 15, 18)
-    ));
-    header.setPreferredSize(new Dimension(0, 112));
-
-    // ===== ICON BÊN TRÁI =====
-    JLabel lblIcon = new JLabel();
-    lblIcon.setPreferredSize(new Dimension(105, 75));
-    lblIcon.setHorizontalAlignment(SwingConstants.CENTER);
-
-    try {
-        java.net.URL iconURL = getClass().getResource("/img/list1.png");
-        if (iconURL != null) {
-            ImageIcon icon = new ImageIcon(iconURL);
-            Image scaled = icon.getImage().getScaledInstance(
-                82, 82, Image.SCALE_SMOOTH
-            );
-            lblIcon.setIcon(new ImageIcon(scaled));
-        } else {
-            lblIcon.setText("🦷");
-            lblIcon.setFont(new Font("Segoe UI Emoji", Font.PLAIN, 48));
-        }
-    } catch (Exception ex) {
-        lblIcon.setText("🦷");
-        lblIcon.setFont(new Font("Segoe UI Emoji", Font.PLAIN, 48));
-    }
-
-    JPanel iconPanel = new JPanel(new BorderLayout());
-    iconPanel.setOpaque(false);
-    iconPanel.add(lblIcon, BorderLayout.CENTER);
-    iconPanel.setBorder(new MatteBorder(
-        0, 0, 0, 3, new Color(255, 210, 65)
-    ));
-
-    header.add(iconPanel, BorderLayout.WEST);
-
-    // ===== TIÊU ĐỀ =====
-    JPanel titlePanel = new JPanel();
-    titlePanel.setOpaque(false);
-    titlePanel.setLayout(new BoxLayout(titlePanel, BoxLayout.Y_AXIS));
-
-    JLabel title = new JLabel("Quản lý danh sách phiếu khám");
-    title.setFont(new Font("Segoe UI", Font.BOLD, 25));
-    title.setForeground(new Color(15, 39, 85));
-    title.setAlignmentX(Component.LEFT_ALIGNMENT);
-
-    JLabel subtitle = new JLabel(
-        "Hiển thị trực quan thông tin phiếu khám, răng miệng và dịch vụ chỉ định"
-    );
-    subtitle.setFont(new Font("Segoe UI", Font.PLAIN, 14));
-    subtitle.setForeground(new Color(65, 78, 100));
-    subtitle.setAlignmentX(Component.LEFT_ALIGNMENT);
-
-    titlePanel.add(title);
-    titlePanel.add(Box.createVerticalStrut(9));
-    titlePanel.add(subtitle);
-
-    header.add(titlePanel, BorderLayout.CENTER);
-
-    // ===== KHU VỰC TÌM KIẾM =====
-    JPanel filter = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 8));
-    filter.setOpaque(false);
-
-    JLabel lblKeyword = new JLabel("Từ khóa:");
-    lblKeyword.setFont(new Font("Segoe UI", Font.BOLD, 14));
-    lblKeyword.setForeground(new Color(15, 39, 85));
-
-    txtSearchPhieuKham = new JTextField(17);
-    styleTextField(txtSearchPhieuKham);
-    txtSearchPhieuKham.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-    txtSearchPhieuKham.setPreferredSize(new Dimension(220, 38));
-    txtSearchPhieuKham.setToolTipText(
-        "Tìm kiếm theo mã lịch hẹn, tên hoặc SĐT"
-    );
-
-    JButton btnSearch = createButton("⌕  Tìm kiếm", BLUE);
-    btnSearch.setFont(new Font("Segoe UI", Font.BOLD, 13));
-    btnSearch.setPreferredSize(new Dimension(115, 38));
-
-    JButton btnReload = createButton("⟳  Tải lại", MUTED);
-    btnReload.setFont(new Font("Segoe UI", Font.BOLD, 13));
-    btnReload.setPreferredSize(new Dimension(100, 38));
-
-    btnReload.addActionListener(e -> {
-        txtSearchPhieuKham.setText("");
-        loadPhieuKhamCards("");
-    });
-
-    btnSearch.addActionListener(e -> {
-        loadPhieuKhamCards(txtSearchPhieuKham.getText().trim());
-    });
-
-    txtSearchPhieuKham.addActionListener(e -> {
-        loadPhieuKhamCards(txtSearchPhieuKham.getText().trim());
-    });
-
-    filter.add(lblKeyword);
-    filter.add(txtSearchPhieuKham);
-    filter.add(btnSearch);
-    filter.add(btnReload);
-
-    header.add(filter, BorderLayout.EAST);
-
-    main.add(header, BorderLayout.NORTH);
-
-    // ================= CARD CONTAINER =================
-    cardContainer = new JPanel();
-    cardContainer.setLayout(new BoxLayout(cardContainer, BoxLayout.Y_AXIS));
-    cardContainer.setBackground(BG);
-
-    JScrollPane scrollPane = new JScrollPane(cardContainer);
-    scrollPane.setBorder(null);
-    scrollPane.setOpaque(false);
-    scrollPane.getViewport().setBackground(BG);
-    scrollPane.getVerticalScrollBar().setUnitIncrement(16);
-
-    main.add(scrollPane, BorderLayout.CENTER);
-
-    // ================= FOOTER =================
-    JPanel footer = new JPanel(new BorderLayout());
-    footer.setOpaque(false);
-    footer.setBorder(new EmptyBorder(5, 0, 0, 0));
-
-    lblTotalPhieuKhamCards = new JLabel(
-        "Tổng số phiếu khám hiển thị: 0"
-    );
-    lblTotalPhieuKhamCards.setFont(
-        new Font("Segoe UI", Font.BOLD, 13)
-    );
-    lblTotalPhieuKhamCards.setForeground(MUTED);
-
-    footer.add(lblTotalPhieuKhamCards, BorderLayout.WEST);
-    main.add(footer, BorderLayout.SOUTH);
-
-    return main;
-}
-
     public void loadPhieuKhamCards(String keyword) {
         if (cardContainer == null) return;
         cardContainer.removeAll();
-        
-        String sql = 
-            "SELECT lh.maLichHen, kh.tenKH, kh.sdt, lh.ngayHen, lh.gioKham, " +
-            "       ba.maBenhAn, r.maRang, r.tinhTrang, r.mucDo, r.trieuChung, r.chanDoan, r.ghiChu AS ghiChuRang, " +
-            "       dv.tenDichVu, ctd.soLuong, ctd.donVi, ctd.ghiChu AS ghiChuDV, ba.trangThai AS trangThaiBA " +
-            "FROM LichHen lh " +
-            "JOIN KhachHang kh ON lh.maKhachHang = kh.maKhachHang " +
-            "JOIN HoSoBenhAn ba ON ba.maBenhAn = lh.maLichHen " +
-            "OUTER APPLY (SELECT TOP 1 r0.maRang, r0.tinhTrang, r0.mucDo, r0.trieuChung, r0.chanDoan, r0.ghiChu FROM ChiTietKhamRang r0 WHERE r0.maBenhAn = ba.maBenhAn ORDER BY r0.maChiTietKham DESC) r " +
-            "OUTER APPLY (SELECT TOP 1 c0.maDichVu, c0.soLuong, c0.donVi, c0.ghiChu FROM ChiTietChiDinh c0 WHERE c0.maBenhAn = ba.maBenhAn ORDER BY c0.maChiDinh DESC) ctd " +
-            "LEFT JOIN DichVu dv ON ctd.maDichVu = dv.maDichVu ";
+
+        String sql =
+                "SELECT lh.maLichHen, kh.tenKH, kh.sdt, lh.ngayHen, lh.gioKham, " +
+                "       ba.maBenhAn, r.maRang, r.tinhTrang, r.mucDo, r.trieuChung, r.chanDoan, r.ghiChu AS ghiChuRang, " +
+                "       dv.tenDichVu, ctd.soLuong, ctd.donVi, ctd.ghiChu AS ghiChuDV, ba.trangThai AS trangThaiBA " +
+                "FROM LichHen lh " +
+                "JOIN KhachHang kh ON lh.maKhachHang = kh.maKhachHang " +
+                "JOIN HoSoBenhAn ba ON ba.maBenhAn = lh.maLichHen " +
+                "OUTER APPLY (SELECT TOP 1 r0.maRang, r0.tinhTrang, r0.mucDo, r0.trieuChung, r0.chanDoan, r0.ghiChu FROM ChiTietKhamRang r0 WHERE r0.maBenhAn = ba.maBenhAn ORDER BY r0.maChiTietKham DESC) r " +
+                "OUTER APPLY (SELECT TOP 1 c0.maDichVu, c0.soLuong, c0.donVi, c0.ghiChu FROM ChiTietChiDinh c0 WHERE c0.maBenhAn = ba.maBenhAn ORDER BY c0.maChiDinh DESC) ctd " +
+                "LEFT JOIN DichVu dv ON ctd.maDichVu = dv.maDichVu ";
 
         if (keyword != null && !keyword.isEmpty()) {
             sql += " WHERE lh.maLichHen LIKE ? OR kh.tenKH LIKE ? OR kh.sdt LIKE ?";
@@ -1039,7 +760,7 @@ private JPanel createPhieuKhamCardPage() {
         int count = 0;
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
-            
+
             if (keyword != null && !keyword.isEmpty()) {
                 ps.setString(1, "%" + keyword + "%");
                 ps.setString(2, "%" + keyword + "%");
@@ -1049,33 +770,16 @@ private JPanel createPhieuKhamCardPage() {
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     count++;
-                    String maLichHen = rs.getString("maLichHen");
-                    String hoTen = rs.getString("tenKH"); 
-                    String sdt = rs.getString("sdt"); 
-                    String ngayKhám = rs.getString("ngayHen");
-                    String hKham = rs.getString("gioKham");
-                    
-                    String maRang = rs.getString("maRang");
-                    String tinhTrang = rs.getString("tinhTrang");
-                    String mucDo = rs.getString("mucDo");
-                    String trieuChung = rs.getString("trieuChung");
-                    String chuanDoan = rs.getString("chanDoan");
-                    String ghiChuRang = rs.getString("ghiChuRang");
-                    
-                    String tenDichVu = rs.getString("tenDichVu");
-                    String soLuong = rs.getString("soLuong");
-                    String donVi = rs.getString("donVi");
-                    String ghiChuDV = rs.getString("ghiChuDV");
-                    String trangThaiBA = rs.getString("trangThaiBA");
-
                     JPanel card = createPatientCard(
-                        maLichHen, hoTen, sdt, ngayKhám, hKham, 
-                        maRang, tinhTrang, mucDo, trieuChung, chuanDoan, ghiChuRang,
-                        tenDichVu, soLuong, donVi, ghiChuDV, trangThaiBA
+                            rs.getString("maLichHen"), rs.getString("tenKH"), rs.getString("sdt"),
+                            rs.getString("ngayHen"), rs.getString("gioKham"),
+                            rs.getString("maRang"), rs.getString("tinhTrang"), rs.getString("mucDo"),
+                            rs.getString("trieuChung"), rs.getString("chanDoan"), rs.getString("ghiChuRang"),
+                            rs.getString("tenDichVu"), rs.getString("soLuong"), rs.getString("donVi"),
+                            rs.getString("ghiChuDV"), rs.getString("trangThaiBA")
                     );
-                    
                     cardContainer.add(card);
-                    cardContainer.add(Box.createVerticalStrut(12));
+                    cardContainer.add(Box.createVerticalStrut(8));
                 }
             }
             if (lblTotalPhieuKhamCards != null) {
@@ -1088,33 +792,31 @@ private JPanel createPhieuKhamCardPage() {
         cardContainer.revalidate();
         cardContainer.repaint();
     }
-    
-    
 
     private JPanel createPatientCard(
             String maLichHen, String hoTen, String sdt, String ngayKhám, String hKham,
             String maRang, String tinhTrang, String mucDo, String trieuChung, String chuanDoan, String ghiChuRang,
             String tenDichVu, String soLuong, String donVi, String ghiChuDV, String trangThaiBA) {
-        
-        JPanel card = new JPanel(new BorderLayout(10, 10));
+
+        JPanel card = new JPanel(new BorderLayout(8, 8));
         card.setBackground(Color.WHITE);
         card.setBorder(BorderFactory.createCompoundBorder(
-            BorderFactory.createLineBorder(BORDER, 1),
-            new EmptyBorder(15, 20, 15, 20)
+                BorderFactory.createLineBorder(BORDER, 1),
+                new EmptyBorder(10, 14, 10, 14)
         ));
-        card.setMaximumSize(new Dimension(Integer.MAX_VALUE, 180));
+        card.setMaximumSize(new Dimension(Integer.MAX_VALUE, 155));
 
         JPanel cardHeader = new JPanel(new BorderLayout());
         cardHeader.setOpaque(false);
-        
+
         boolean isPlanned = trangThaiBA != null && (trangThaiBA.contains("Đã lập kế hoạch") || trangThaiBA.contains("Đã xác nhận kế hoạch"));
         String statusText = isPlanned ? "  [Đã lập kế hoạch]" : "";
 
         JLabel lblNameCode = new JLabel("<html><b>[" + (maLichHen != null ? maLichHen : "--") + "]</b> " + (hoTen != null ? hoTen : "Chưa cập nhật") + " (SĐT: " + (sdt != null ? sdt : "--") + ") <font color='" + (isPlanned ? "green" : "gray") + "'><b>" + statusText + "</b></font></html>");
-        lblNameCode.setFont(new Font("Segoe UI", Font.BOLD, 15));
+        lblNameCode.setFont(new Font("Segoe UI", Font.BOLD, 14));
         lblNameCode.setForeground(NAVY);
-        
-        JPanel rightHeaderPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
+
+        JPanel rightHeaderPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         rightHeaderPanel.setOpaque(false);
 
         JLabel lblTimeInfo = new JLabel("📅 " + (ngayKhám != null ? ngayKhám : "--") + "   ⏰ " + (hKham != null ? hKham : "--"));
@@ -1122,13 +824,13 @@ private JPanel createPhieuKhamCardPage() {
         lblTimeInfo.setForeground(MUTED);
 
         if (isPlanned) {
-            JButton btnViewPlan = createButton("👁 Xem kế hoạch", new Color(0, 120, 215));
-            btnViewPlan.setPreferredSize(new Dimension(130, 28));
+            JButton btnViewPlan = createButton("Xem kế hoạch", new Color(0, 120, 215));
+            btnViewPlan.setPreferredSize(new Dimension(118, 28));
             btnViewPlan.addActionListener(e -> showTreatmentPlanForPatient(maLichHen, true));
             rightHeaderPanel.add(btnViewPlan);
         } else {
-            JButton btnPlanFromCard = createButton("▣ Lập kế hoạch", BLUE);
-            btnPlanFromCard.setPreferredSize(new Dimension(125, 28));
+            JButton btnPlanFromCard = createButton("Lập kế hoạch", BLUE);
+            btnPlanFromCard.setPreferredSize(new Dimension(115, 28));
             btnPlanFromCard.addActionListener(e -> {
                 if (maLichHen != null && !maLichHen.isEmpty()) {
                     showTreatmentPlanForPatient(maLichHen, false);
@@ -1138,42 +840,51 @@ private JPanel createPhieuKhamCardPage() {
         }
 
         rightHeaderPanel.add(lblTimeInfo);
-
         cardHeader.add(lblNameCode, BorderLayout.WEST);
         cardHeader.add(rightHeaderPanel, BorderLayout.EAST);
         card.add(cardHeader, BorderLayout.NORTH);
 
-        JPanel cardBody = new JPanel(new GridLayout(1, 2, 15, 0));
+        JPanel cardBody = new JPanel(new GridLayout(1, 2, 12, 0));
         cardBody.setOpaque(false);
+        Font detailFont = new Font("Segoe UI", Font.PLAIN, 12);
 
         JPanel toothInfoPanel = new JPanel();
         toothInfoPanel.setLayout(new BoxLayout(toothInfoPanel, BoxLayout.Y_AXIS));
         toothInfoPanel.setOpaque(false);
         toothInfoPanel.setBorder(BorderFactory.createTitledBorder(
-            BorderFactory.createLineBorder(new Color(210, 225, 245)), "🦷 Khám Răng Miệng", 
-            TitledBorder.LEFT, TitledBorder.TOP, new Font("Segoe UI", Font.BOLD, 12), BLUE
+                BorderFactory.createLineBorder(new Color(210, 225, 245)), "Khám răng miệng",
+                TitledBorder.LEFT, TitledBorder.TOP, new Font("Segoe UI", Font.BOLD, 12), BLUE
         ));
 
-        toothInfoPanel.add(new JLabel("• Mã răng: " + (maRang != null ? maRang : "Chưa chọn")));
-        toothInfoPanel.add(new JLabel("• Tình trạng: " + (tinhTrang != null ? tinhTrang : "--") + " (" + (mucDo != null ? mucDo : "--") + ")"));
-        toothInfoPanel.add(new JLabel("• Triệu chứng: " + (trieuChung != null && !trieuChung.isEmpty() ? trieuChung : "Không có")));
-        toothInfoPanel.add(new JLabel("• Chẩn đoán: " + (chuanDoan != null && !chuanDoan.isEmpty() ? chuanDoan : "--")));
+        JLabel l1 = new JLabel("• Mã răng: " + (maRang != null ? maRang : "Chưa chọn"));
+        JLabel l2 = new JLabel("• Tình trạng: " + (tinhTrang != null ? tinhTrang : "--") + " (" + (mucDo != null ? mucDo : "--") + ")");
+        JLabel l3 = new JLabel("• Triệu chứng: " + (trieuChung != null && !trieuChung.isEmpty() ? trieuChung : "Không có"));
+        JLabel l4 = new JLabel("• Chẩn đoán: " + (chuanDoan != null && !chuanDoan.isEmpty() ? chuanDoan : "--"));
+        for (JLabel lbl : new JLabel[]{l1, l2, l3, l4}) {
+            lbl.setFont(detailFont);
+            lbl.setForeground(NAVY);
+            toothInfoPanel.add(lbl);
+        }
 
         JPanel serviceInfoPanel = new JPanel();
         serviceInfoPanel.setLayout(new BoxLayout(serviceInfoPanel, BoxLayout.Y_AXIS));
         serviceInfoPanel.setOpaque(false);
         serviceInfoPanel.setBorder(BorderFactory.createTitledBorder(
-            BorderFactory.createLineBorder(new Color(245, 210, 225)), "💊 Chỉ Định Điều Trị", 
-            TitledBorder.LEFT, TitledBorder.TOP, new Font("Segoe UI", Font.BOLD, 12), PINK
+                BorderFactory.createLineBorder(new Color(245, 210, 225)), "Chỉ định điều trị",
+                TitledBorder.LEFT, TitledBorder.TOP, new Font("Segoe UI", Font.BOLD, 12), PINK
         ));
 
-        serviceInfoPanel.add(new JLabel("• Dịch vụ: " + (tenDichVu != null ? tenDichVu : "Chưa có chỉ định")));
-        serviceInfoPanel.add(new JLabel("• Số lượng: " + (soLuong != null ? soLuong : "0") + " " + (donVi != null ? donVi : "")));
-        serviceInfoPanel.add(new JLabel("• Ghi chú: " + (ghiChuRang != null ? ghiChuRang : "") + " | " + (ghiChuDV != null ? ghiChuDV : "")));
+        JLabel s1 = new JLabel("• Dịch vụ: " + (tenDichVu != null ? tenDichVu : "Chưa có chỉ định"));
+        JLabel s2 = new JLabel("• Số lượng: " + (soLuong != null ? soLuong : "0") + " " + (donVi != null ? donVi : ""));
+        JLabel s3 = new JLabel("• Ghi chú: " + (ghiChuRang != null ? ghiChuRang : "") + " | " + (ghiChuDV != null ? ghiChuDV : ""));
+        for (JLabel lbl : new JLabel[]{s1, s2, s3}) {
+            lbl.setFont(detailFont);
+            lbl.setForeground(NAVY);
+            serviceInfoPanel.add(lbl);
+        }
 
         cardBody.add(toothInfoPanel);
         cardBody.add(serviceInfoPanel);
-
         card.add(cardBody, BorderLayout.CENTER);
 
         return card;
@@ -1181,15 +892,15 @@ private JPanel createPhieuKhamCardPage() {
 
     private void processTransferToExamination(int modelRow) {
         if (receptionModel == null || modelRow < 0 || modelRow >= receptionModel.getRowCount()) return;
-        
+
         String currentMaLH = lblPatientCode != null ? lblPatientCode.getText().trim() : "";
         String currentName = lblPatientName != null ? lblPatientName.getText().trim() : "";
         if (!currentMaLH.equals("--") && !currentMaLH.isEmpty()) {
             JOptionPane.showMessageDialog(
-                this,
-                "Bạn đang khám dở cho bệnh nhân: " + currentName + " (Mã lịch hẹn: " + currentMaLH + ").\nVui lòng hoàn tất hoặc lưu phiếu khám hiện tại trước khi chuyển sang bệnh nhân mới!",
-                "Đang có bệnh nhân khám dở",
-                JOptionPane.WARNING_MESSAGE
+                    this,
+                    "Bạn đang khám dở cho bệnh nhân: " + currentName + " (Mã lịch hẹn: " + currentMaLH + ").\nVui lòng hoàn tất hoặc lưu phiếu khám hiện tại trước khi chuyển sang bệnh nhân mới!",
+                    "Đang có bệnh nhân khám dở",
+                    JOptionPane.WARNING_MESSAGE
             );
             return;
         }
@@ -1217,25 +928,18 @@ private JPanel createPhieuKhamCardPage() {
         try {
             List<Object[]> allAppointments = lichHenDAO.getAllAppointmentsWithPatientInfo();
             if (allAppointments == null) return;
-            
+
             int stt = 1;
             for (Object[] row : allAppointments) {
                 if (row == null || row.length <= 9) continue;
                 String status = String.valueOf(row[9]);
                 if (status.equalsIgnoreCase(statusFilter)) {
-                    String maLichHen = String.valueOf(row[0]);
-                    String tenKH     = String.valueOf(row[1]);
-                    String sdt       = String.valueOf(row[2]);
-                    String tuoi      = String.valueOf(row[3]);
-                    String gioiTinh  = String.valueOf(row[4]);
-                    String dichVu    = String.valueOf(row[5]);
-                    String bacSi     = String.valueOf(row[6]);
-                    String ngayHen   = String.valueOf(row[7]);
-                    String gioKham   = String.valueOf(row[8]);
-
                     receptionModel.addRow(new Object[]{
-                        stt++, maLichHen, tenKH, tuoi, gioiTinh, sdt, ngayHen, gioKham, dichVu,
-                        bacSi == null || bacSi.isEmpty() ? "Chưa phân công" : bacSi, status, "Khám bệnh"
+                            stt++, String.valueOf(row[0]), String.valueOf(row[1]), String.valueOf(row[3]),
+                            String.valueOf(row[4]), String.valueOf(row[2]), String.valueOf(row[7]),
+                            String.valueOf(row[8]), String.valueOf(row[5]),
+                            (row[6] == null || String.valueOf(row[6]).isEmpty()) ? "Chưa phân công" : String.valueOf(row[6]),
+                            status, "Khám bệnh"
                     });
                 }
             }
@@ -1264,16 +968,16 @@ private JPanel createPhieuKhamCardPage() {
                 String ngayHen = String.valueOf(row[7]);
                 String status = String.valueOf(row[9]);
 
-                boolean matchKeyword = query.isEmpty() || 
-                        maLichHen.toLowerCase().contains(query) || 
-                        tenKH.toLowerCase().contains(query) || 
+                boolean matchKeyword = query.isEmpty() ||
+                        maLichHen.toLowerCase().contains(query) ||
+                        tenKH.toLowerCase().contains(query) ||
                         sdt.contains(query);
-                
+
                 boolean matchDate = dateQ.isEmpty() || ngayHen.contains(dateQ);
                 if (matchKeyword && matchDate && (status.equalsIgnoreCase("Đã xác nhận") || status.equalsIgnoreCase("Đang khám"))) {
                     receptionModel.addRow(new Object[]{
-                        stt++, maLichHen, tenKH, String.valueOf(row[3]), String.valueOf(row[4]), sdt,
-                        ngayHen, String.valueOf(row[8]), String.valueOf(row[5]), String.valueOf(row[6]), status, "Khám bệnh"
+                            stt++, maLichHen, tenKH, String.valueOf(row[3]), String.valueOf(row[4]), sdt,
+                            ngayHen, String.valueOf(row[8]), String.valueOf(row[5]), String.valueOf(row[6]), status, "Khám bệnh"
                     });
                 }
             }
@@ -1285,20 +989,15 @@ private JPanel createPhieuKhamCardPage() {
 
     private void updateReceptionTotalCount() {
         if (lblTotalPatients != null && receptionModel != null) {
-            lblTotalPatients.setText("Tổng số bệnh nhân: " + receptionModel.getRowCount());
+            lblTotalPatients.setText("Tổng: " + receptionModel.getRowCount() + " bệnh nhân");
         }
     }
-    
-    
-    
-    
-    // TAG2 
-    
-    //SƠ ĐỒ RĂNG
+
+    // TAG 2 - SƠ ĐỒ RĂNG
     private JPanel createExaminationPage() {
-        JPanel main = new JPanel(new BorderLayout(10, 12));
+        JPanel main = new JPanel(new BorderLayout(8, 10));
         main.setBackground(BG);
-        main.setBorder(new EmptyBorder(12, 15, 15, 15));
+        main.setBorder(new EmptyBorder(10, 14, 12, 14));
 
         main.add(createPatientHeader(), BorderLayout.NORTH);
 
@@ -1328,206 +1027,101 @@ private JPanel createPhieuKhamCardPage() {
         return main;
     }
 
-   
-    
+    private JPanel createPatientHeader() {
+        JPanel panel = new JPanel(new BorderLayout(12, 0)) {
+            @Override
+            protected void paintComponent(Graphics g) {
+                super.paintComponent(g);
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setColor(new Color(232, 243, 255));
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 16, 16);
+                g2.setColor(new Color(125, 190, 255));
+                g2.setStroke(new BasicStroke(1.2f));
+                g2.drawRoundRect(1, 1, getWidth() - 3, getHeight() - 3, 16, 16);
+                g2.dispose();
+            }
+        };
 
-private JPanel createPatientHeader() {
+        panel.setOpaque(false);
+        panel.setBorder(new EmptyBorder(8, 14, 8, 14));
+        panel.setPreferredSize(new Dimension(0, 74));
 
-    // ================= CARD THÔNG TIN BỆNH NHÂN =================
+        lblPatientCode = createValue("--");
+        lblPatientName = createValue("--");
+        lblAge = createValue("--");
+        lblGender = createValue("--");
+        lblPhone = createValue("--");
+        lblDate = createValue("--");
+        lblTime = createValue("--");
 
-    JPanel panel = new JPanel(new BorderLayout(20, 0)) {
+        JPanel iconPanel = new JPanel(new GridBagLayout());
+        iconPanel.setOpaque(false);
+        iconPanel.setPreferredSize(new Dimension(64, 52));
 
-        @Override
-        protected void paintComponent(Graphics g) {
-            super.paintComponent(g);
-
-            Graphics2D g2 = (Graphics2D) g.create();
-            g2.setRenderingHint(
-                RenderingHints.KEY_ANTIALIASING,
-                RenderingHints.VALUE_ANTIALIAS_ON
-            );
-
-            // Nền xanh dương pastel trơn
-            g2.setColor(new Color(232, 243, 255));
-            g2.fillRoundRect(
-                0, 0, getWidth(), getHeight(), 22, 22
-            );
-
-            // Viền xanh dương
-            g2.setColor(new Color(125, 190, 255));
-            g2.setStroke(new BasicStroke(1.5f));
-            g2.drawRoundRect(
-                1, 1, getWidth() - 3, getHeight() - 3, 22, 22
-            );
-
-            g2.dispose();
-        }
-    };
-
-    panel.setOpaque(false);
-    panel.setBorder(new EmptyBorder(8, 20, 8, 20));
-    panel.setPreferredSize(new Dimension(0, 110));
-    panel.setMinimumSize(new Dimension(500, 100));
-    panel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 110));
-
-    // ================= KHỞI TẠO DỮ LIỆU =================
-
-    lblPatientCode = createValue("--");
-    lblPatientName = createValue("--");
-    lblAge = createValue("--");
-    lblGender = createValue("--");
-    lblPhone = createValue("--");
-    lblDate = createValue("--");
-    lblTime = createValue("--");
-
- // ================= ICON BÊN TRÁI =================
-
-    JPanel iconPanel = new JPanel(new GridBagLayout());
-    iconPanel.setOpaque(false);
-    iconPanel.setPreferredSize(new Dimension(130, 85));
-    
-
-    try {
-        java.net.URL imageURL = getClass().getResource("/img/kham.png");
-
-        if (imageURL != null) {
-
-            ImageIcon originalIcon = new ImageIcon(imageURL);
-
-            Image scaledImage = originalIcon.getImage().getScaledInstance(
-                85,
-                85,
-                Image.SCALE_SMOOTH
-            );
-
-            JLabel lblIcon = new JLabel(new ImageIcon(scaledImage));
-
-            iconPanel.add(lblIcon);
-
-        } else {
-            System.out.println(
-                "Không tìm thấy ảnh: /img/kham.png"
-            );
+        try {
+            java.net.URL imageURL = getClass().getResource("/img/kham.png");
+            if (imageURL != null) {
+                ImageIcon originalIcon = new ImageIcon(imageURL);
+                Image scaledImage = originalIcon.getImage().getScaledInstance(46, 46, Image.SCALE_SMOOTH);
+                iconPanel.add(new JLabel(new ImageIcon(scaledImage)));
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
         }
 
-    } catch (Exception e) {
-        e.printStackTrace();
+        JPanel separator = new JPanel();
+        separator.setBackground(new Color(115, 185, 245));
+        separator.setPreferredSize(new Dimension(2, 50));
+
+        JPanel leftPanel = new JPanel(new BorderLayout(8, 0));
+        leftPanel.setOpaque(false);
+        leftPanel.add(iconPanel, BorderLayout.CENTER);
+        leftPanel.add(separator, BorderLayout.EAST);
+        panel.add(leftPanel, BorderLayout.WEST);
+
+        JPanel infoPanel = new JPanel(new GridLayout(1, 7, 12, 0));
+        infoPanel.setOpaque(false);
+        infoPanel.add(infoItem("Mã lịch hẹn", lblPatientCode));
+        infoPanel.add(infoItem("Họ tên", lblPatientName));
+        infoPanel.add(infoItem("Tuổi", lblAge));
+        infoPanel.add(infoItem("Giới tính", lblGender));
+        infoPanel.add(infoItem("Số điện thoại", lblPhone));
+        infoPanel.add(infoItem("Ngày khám", lblDate));
+        infoPanel.add(infoItem("Giờ khám", lblTime));
+        panel.add(infoPanel, BorderLayout.CENTER);
+
+        JPanel rightPanel = new JPanel(new GridBagLayout());
+        rightPanel.setOpaque(false);
+
+        JButton btnReloadExam = createButton("Tải lại", new Color(75, 98, 125));
+        btnReloadExam.setPreferredSize(new Dimension(92, 32));
+        btnReloadExam.addActionListener(e -> {
+            String maLichHen = lblPatientCode.getText().trim();
+            if (!maLichHen.equals("--") && !maLichHen.isEmpty()) {
+                loadExistingExaminationData(maLichHen);
+                JOptionPane.showMessageDialog(this, "Đã làm mới dữ liệu khám của bệnh nhân!");
+            } else {
+                JOptionPane.showMessageDialog(this, "Chưa chọn bệnh nhân nào để tải lại!", "Thông báo", JOptionPane.WARNING_MESSAGE);
+            }
+        });
+
+        rightPanel.add(btnReloadExam);
+        panel.add(rightPanel, BorderLayout.EAST);
+
+        return panel;
     }
 
-    // Đường phân cách icon
-    JPanel separator = new JPanel();
-    separator.setBackground(new Color(115, 185, 245));
-    separator.setPreferredSize(new Dimension(2, 85));
-
-    JPanel leftPanel = new JPanel(new BorderLayout(18, 0));
-    leftPanel.setOpaque(false);
-    leftPanel.add(iconPanel, BorderLayout.CENTER);
-    leftPanel.add(separator, BorderLayout.EAST);
-    leftPanel.setPreferredSize(new Dimension(150, 85));
-
-    panel.add(leftPanel, BorderLayout.WEST);
-
-    // ================= 7 THÔNG TIN NẰM NGANG =================
-
-    JPanel infoPanel = new JPanel(
-        new GridLayout(1, 7, 22, 0)
-    );
-    infoPanel.setOpaque(false);
-
-    infoPanel.add(infoItem("Mã lịch hẹn", lblPatientCode));
-    infoPanel.add(infoItem("Họ tên", lblPatientName));
-    infoPanel.add(infoItem("Tuổi", lblAge));
-    infoPanel.add(infoItem("Giới tính", lblGender));
-    infoPanel.add(infoItem("Số điện thoại", lblPhone));
-    infoPanel.add(infoItem("Ngày khám", lblDate));
-    infoPanel.add(infoItem("Giờ khám", lblTime));
-
-    panel.add(infoPanel, BorderLayout.CENTER);
-
-    // ================= NÚT TẢI LẠI BÊN PHẢI =================
-
-    JPanel rightPanel = new JPanel(new GridBagLayout());
-    rightPanel.setOpaque(false);
-    rightPanel.setPreferredSize(new Dimension(130, 85));
-
-    JButton btnReloadExam = new JButton("Tải lại");
-
-    btnReloadExam.setFont(
-        new Font("Segoe UI", Font.BOLD, 17)
-    );
-
-    btnReloadExam.setForeground(Color.WHITE);
-    btnReloadExam.setBackground(new Color(75, 98, 125));
-    btnReloadExam.setPreferredSize(new Dimension(140, 40));
-    btnReloadExam.setFocusPainted(false);
-    btnReloadExam.setBorderPainted(false);
-    btnReloadExam.setOpaque(true);
-    btnReloadExam.setCursor(
-        new Cursor(Cursor.HAND_CURSOR)
-    );
-
-    // Hiệu ứng hover, tự trở về màu ban đầu
-    btnReloadExam.addMouseListener(
-        new java.awt.event.MouseAdapter() {
-
-            @Override
-            public void mouseEntered(java.awt.event.MouseEvent e) {
-                btnReloadExam.setBackground(
-                    new Color(45, 65, 90)
-                );
-            }
-
-            @Override
-            public void mouseExited(java.awt.event.MouseEvent e) {
-                btnReloadExam.setBackground(
-                    new Color(75, 98, 125)
-                );
-            }
-        }
-    );
-
-    btnReloadExam.addActionListener(e -> {
-
-        String maLichHen = lblPatientCode.getText().trim();
-
-        if (!maLichHen.equals("--") && !maLichHen.isEmpty()) {
-
-            loadExistingExaminationData(maLichHen);
-
-            JOptionPane.showMessageDialog(
-                this,
-                "Đã làm mới dữ liệu khám của bệnh nhân!"
-            );
-
-        } else {
-
-            JOptionPane.showMessageDialog(
-                this,
-                "Chưa chọn bệnh nhân nào để tải lại!",
-                "Thông báo",
-                JOptionPane.WARNING_MESSAGE
-            );
-        }
-    });
-
-    rightPanel.add(btnReloadExam);
-    panel.add(rightPanel, BorderLayout.EAST);
-
-    return panel;
-}
-
-
-
     private JPanel infoItem(String title, JLabel value) {
-        JPanel item = new JPanel(new GridLayout(2, 1, 0, 5));
+        JPanel item = new JPanel(new GridLayout(2, 1, 0, 2));
         item.setOpaque(false);
 
         JLabel lblTitle = new JLabel(title);
-        lblTitle.setFont(new Font("Arial", Font.BOLD, 13));
-        lblTitle.setForeground(new Color(15, 29, 69));
+        lblTitle.setFont(new Font("Segoe UI", Font.BOLD, 11));
+        lblTitle.setForeground(NAVY);
 
-        value.setFont(new Font("Arial", Font.PLAIN, 14));
-        value.setForeground(new Color(15, 29, 69));
+        value.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        value.setForeground(NAVY);
 
         item.add(lblTitle);
         item.add(value);
@@ -1541,42 +1135,37 @@ private JPanel createPatientHeader() {
         return label;
     }
 
-    
-    //TAG 2
     private JPanel createToothForm() {
         JPanel panel = createCard();
-        panel.setLayout(new BorderLayout(8, 10));
-        panel.setBorder(new EmptyBorder(12, 12, 12, 12));
+        panel.setLayout(new BorderLayout(6, 8));
+        panel.setBorder(new EmptyBorder(10, 10, 10, 10));
 
         JLabel title = createTitle("Thông tin răng");
-        title.setFont(new Font("Segoe UI", Font.BOLD, 25));
+        title.setFont(new Font("Segoe UI", Font.BOLD, 16));
         panel.add(title, BorderLayout.NORTH);
 
         JPanel body = new JPanel();
         body.setOpaque(false);
         body.setLayout(new BoxLayout(body, BoxLayout.Y_AXIS));
 
-        JPanel topInfoPanel = new JPanel(new BorderLayout(12, 0));
+        JPanel topInfoPanel = new JPanel(new BorderLayout(10, 0));
         topInfoPanel.setOpaque(false);
         topInfoPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
-        topInfoPanel.setPreferredSize(new Dimension(400, 85));
-        topInfoPanel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 85));
+        topInfoPanel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 64));
 
         JLabel lblToothImage;
         java.net.URL toothUrl = getClass().getResource("/img/iconrang.png");
-
         if (toothUrl != null) {
             ImageIcon icon = new ImageIcon(toothUrl);
-            Image scaled = icon.getImage().getScaledInstance(90, 90, Image.SCALE_SMOOTH);
+            Image scaled = icon.getImage().getScaledInstance(54, 54, Image.SCALE_SMOOTH);
             lblToothImage = new JLabel(new ImageIcon(scaled));
         } else {
             lblToothImage = new JLabel("🦷");
-            lblToothImage.setFont(new Font("Segoe UI Emoji", Font.PLAIN, 48));
+            lblToothImage.setFont(new Font("Segoe UI Emoji", Font.PLAIN, 28));
         }
-
         lblToothImage.setOpaque(true);
         lblToothImage.setBackground(new Color(232, 242, 255));
-        lblToothImage.setPreferredSize(new Dimension(80, 80));
+        lblToothImage.setPreferredSize(new Dimension(58, 58));
         lblToothImage.setHorizontalAlignment(SwingConstants.CENTER);
 
         JPanel namePanel = new JPanel();
@@ -1588,47 +1177,48 @@ private JPanel createPatientHeader() {
         codeRow.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         JLabel lblCodeTitle = new JLabel("Mã răng:");
-        lblCodeTitle.setFont(new Font("Segoe UI", Font.PLAIN, 17));
+        lblCodeTitle.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         lblCodeTitle.setForeground(MUTED);
 
         lblToothHeaderCode = new JLabel("--");
-        lblToothHeaderCode.setFont(new Font("Segoe UI", Font.BOLD, 16));
+        lblToothHeaderCode.setFont(new Font("Segoe UI", Font.BOLD, 13));
         lblToothHeaderCode.setForeground(BLUE);
 
         codeRow.add(lblCodeTitle);
         codeRow.add(lblToothHeaderCode);
 
         lblToothHeaderName = new JLabel("Chưa chọn răng");
-        lblToothHeaderName.setFont(new Font("Segoe UI", Font.PLAIN, 18));
+        lblToothHeaderName.setFont(new Font("Segoe UI", Font.BOLD, 13));
         lblToothHeaderName.setForeground(NAVY);
         lblToothHeaderName.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         JPanel badgePanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
         badgePanel.setBackground(new Color(228, 241, 255));
-        badgePanel.setBorder(new EmptyBorder(5, 10, 5, 10));
+        badgePanel.setBorder(new EmptyBorder(2, 8, 2, 8));
         badgePanel.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         lblToothHeaderType = new JLabel("--");
-        lblToothHeaderType.setFont(new Font("Segoe UI", Font.BOLD, 16));
+        lblToothHeaderType.setFont(new Font("Segoe UI", Font.BOLD, 11));
         lblToothHeaderType.setForeground(BLUE);
         badgePanel.add(lblToothHeaderType);
 
         namePanel.add(codeRow);
-        namePanel.add(Box.createVerticalStrut(5));
+        namePanel.add(Box.createVerticalStrut(2));
         namePanel.add(lblToothHeaderName);
-        namePanel.add(Box.createVerticalStrut(6));
+        namePanel.add(Box.createVerticalStrut(3));
         namePanel.add(badgePanel);
 
         topInfoPanel.add(lblToothImage, BorderLayout.WEST);
         topInfoPanel.add(namePanel, BorderLayout.CENTER);
 
         body.add(topInfoPanel);
-        body.add(Box.createVerticalStrut(12));
+        body.add(Box.createVerticalStrut(8));
 
         JPanel attrGrid = new JPanel(new GridLayout(5, 2, 0, 0));
         attrGrid.setBackground(Color.WHITE);
         attrGrid.setBorder(BorderFactory.createLineBorder(BORDER));
         attrGrid.setAlignmentX(Component.LEFT_ALIGNMENT);
+        attrGrid.setMaximumSize(new Dimension(Integer.MAX_VALUE, 145));
 
         lblToothCode = createValue("--");
         lblToothName = createValue("--");
@@ -1642,16 +1232,16 @@ private JPanel createPatientHeader() {
         for (int i = 0; i < attrNames.length; i++) {
             JPanel leftCell = new JPanel(new BorderLayout());
             leftCell.setBackground(Color.WHITE);
-            leftCell.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(BORDER), new EmptyBorder(7, 10, 7, 10)));
+            leftCell.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(BORDER), new EmptyBorder(3, 8, 3, 8)));
             JLabel lblName = new JLabel(attrNames[i]);
-            lblName.setFont(new Font("Segoe UI", Font.PLAIN, 15));
+            lblName.setFont(new Font("Segoe UI", Font.PLAIN, 12));
             lblName.setForeground(MUTED);
             leftCell.add(lblName, BorderLayout.CENTER);
 
             JPanel rightCell = new JPanel(new BorderLayout());
             rightCell.setBackground(Color.WHITE);
-            rightCell.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(BORDER), new EmptyBorder(7, 10, 7, 10)));
-            attrValues[i].setFont(new Font("Segoe UI", Font.BOLD, 16));
+            rightCell.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(BORDER), new EmptyBorder(3, 8, 3, 8)));
+            attrValues[i].setFont(new Font("Segoe UI", Font.BOLD, 12));
             attrValues[i].setForeground(NAVY);
             rightCell.add(attrValues[i], BorderLayout.CENTER);
 
@@ -1659,155 +1249,69 @@ private JPanel createPatientHeader() {
             attrGrid.add(rightCell);
         }
 
-        attrGrid.setPreferredSize(new Dimension(450, 200));
-        attrGrid.setMaximumSize(new Dimension(Integer.MAX_VALUE, 200));
-
         body.add(attrGrid);
-        body.add(Box.createVerticalStrut(12));
+        body.add(Box.createVerticalStrut(8));
 
         JSeparator separator = new JSeparator();
         separator.setForeground(BORDER);
         separator.setAlignmentX(Component.LEFT_ALIGNMENT);
-
         body.add(separator);
-        body.add(Box.createVerticalStrut(15));
+        body.add(Box.createVerticalStrut(8));
 
-       
         body.add(createFieldLabel("Tình trạng răng"));
-        body.add(Box.createVerticalStrut(6));
-
+        body.add(Box.createVerticalStrut(4));
         cboCondition = new JComboBox<>();
         loadToothConditionCatalog(cboCondition);
-
         styleCombo(cboCondition);
-        cboCondition.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-        cboCondition.setPreferredSize(new Dimension(300, 34));
-        cboCondition.setMaximumSize(new Dimension(Integer.MAX_VALUE, 34));
-        cboCondition.setAlignmentX(Component.LEFT_ALIGNMENT);
-
-        JPanel conditionBox = new JPanel(new BorderLayout());
-        conditionBox.setOpaque(false);
-        conditionBox.setBorder(new EmptyBorder(0, 12, 0, 0));
-
-        conditionBox.add(cboCondition, BorderLayout.CENTER);
-        conditionBox.setMaximumSize(new Dimension(Integer.MAX_VALUE, 34));
-        conditionBox.setAlignmentX(Component.LEFT_ALIGNMENT);
-
-        body.add(conditionBox);
-        body.add(Box.createVerticalStrut(12));
+        body.add(cboCondition);
+        body.add(Box.createVerticalStrut(8));
 
         body.add(createFieldLabel("Mức độ"));
-        body.add(Box.createVerticalStrut(6));
-
+        body.add(Box.createVerticalStrut(4));
         cboSeverity = new JComboBox<>(new String[]{"Nhẹ", "Trung bình", "Nặng"});
         styleCombo(cboSeverity);
-        cboSeverity.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-        cboSeverity.setPreferredSize(new Dimension(300, 34));
-        cboSeverity.setMaximumSize(new Dimension(Integer.MAX_VALUE, 34));
-
-        JPanel severityBox = new JPanel(new BorderLayout());
-        severityBox.setOpaque(false);
-        severityBox.setBorder(new EmptyBorder(0, 12, 0, 0));
-        severityBox.add(cboSeverity, BorderLayout.CENTER);
-        severityBox.setMaximumSize(new Dimension(Integer.MAX_VALUE, 34));
-        severityBox.setAlignmentX(Component.LEFT_ALIGNMENT);
-
-        body.add(severityBox);
-        body.add(Box.createVerticalStrut(12));
+        body.add(cboSeverity);
+        body.add(Box.createVerticalStrut(8));
 
         body.add(createFieldLabel("Triệu chứng"));
-        body.add(Box.createVerticalStrut(6));
-
-        txtSymptom = createTextArea(3);
-        txtSymptom.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-        txtSymptom.setMargin(new Insets(7, 9, 7, 9));
-
-        JScrollPane symptomScroll = createScroll(txtSymptom);
-        symptomScroll.setPreferredSize(new Dimension(300, 65));
-        symptomScroll.setMaximumSize(new Dimension(Integer.MAX_VALUE, 65));
-
-        JPanel symptomBox = new JPanel(new BorderLayout());
-        symptomBox.setOpaque(false);
-        symptomBox.setBorder(new EmptyBorder(0, 12, 0, 0));
-        symptomBox.add(symptomScroll, BorderLayout.CENTER);
-        symptomBox.setMaximumSize(new Dimension(Integer.MAX_VALUE, 65));
-        symptomBox.setAlignmentX(Component.LEFT_ALIGNMENT);
-
-        body.add(symptomBox);
-        body.add(Box.createVerticalStrut(12));
+        body.add(Box.createVerticalStrut(4));
+        txtSymptom = createTextArea(2);
+        body.add(createScroll(txtSymptom));
+        body.add(Box.createVerticalStrut(8));
 
         body.add(createFieldLabel("Chẩn đoán"));
-        body.add(Box.createVerticalStrut(6));
-
-        txtDiagnosis = createTextArea(3);
-        txtDiagnosis.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-        txtDiagnosis.setMargin(new Insets(7, 9, 7, 9));
-
-        JScrollPane diagnosisScroll = createScroll(txtDiagnosis);
-        diagnosisScroll.setPreferredSize(new Dimension(300, 65));
-        diagnosisScroll.setMaximumSize(new Dimension(Integer.MAX_VALUE, 65));
-
-        JPanel diagnosisBox = new JPanel(new BorderLayout());
-        diagnosisBox.setOpaque(false);
-        diagnosisBox.setBorder(new EmptyBorder(0, 12, 0, 0));
-        diagnosisBox.add(diagnosisScroll, BorderLayout.CENTER);
-        diagnosisBox.setMaximumSize(new Dimension(Integer.MAX_VALUE, 65));
-        diagnosisBox.setAlignmentX(Component.LEFT_ALIGNMENT);
-
-        body.add(diagnosisBox);
-        body.add(Box.createVerticalStrut(12));
+        body.add(Box.createVerticalStrut(4));
+        txtDiagnosis = createTextArea(2);
+        body.add(createScroll(txtDiagnosis));
+        body.add(Box.createVerticalStrut(8));
 
         body.add(createFieldLabel("Ghi chú"));
-        body.add(Box.createVerticalStrut(6));
-
-        txtNote = createTextArea(3);
-        txtNote.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-        txtNote.setMargin(new Insets(7, 9, 7, 9));
-
-        JScrollPane noteScroll = createScroll(txtNote);
-        noteScroll.setPreferredSize(new Dimension(300, 65));
-        noteScroll.setMaximumSize(new Dimension(Integer.MAX_VALUE, 65));
-
-        JPanel noteBox = new JPanel(new BorderLayout());
-        noteBox.setOpaque(false);
-        noteBox.setBorder(new EmptyBorder(0, 12, 0, 0));
-        noteBox.add(noteScroll, BorderLayout.CENTER);
-        noteBox.setMaximumSize(new Dimension(Integer.MAX_VALUE, 65));
-        noteBox.setAlignmentX(Component.LEFT_ALIGNMENT);
-
-        body.add(noteBox);
-        body.add(Box.createVerticalStrut(15));
+        body.add(Box.createVerticalStrut(4));
+        txtNote = createTextArea(2);
+        body.add(createScroll(txtNote));
 
         JScrollPane bodyScroll = new JScrollPane(body);
         bodyScroll.setBorder(null);
         bodyScroll.setOpaque(false);
         bodyScroll.getViewport().setOpaque(false);
-        bodyScroll.getVerticalScrollBar().setUnitIncrement(15);
+        bodyScroll.getVerticalScrollBar().setUnitIncrement(16);
         bodyScroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
 
-        JPanel actionButtonPanel = new JPanel(new GridLayout(1, 1, 0, 8));
-        actionButtonPanel.setOpaque(false);
-        actionButtonPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
-        actionButtonPanel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 45));
-
-        JButton btnSaveTooth = createButton("▣  Lưu thông tin răng", BLUE);
+        JButton btnSaveTooth = createButton("Lưu thông tin răng", BLUE);
+        btnSaveTooth.setPreferredSize(new Dimension(0, 34));
         btnSaveTooth.addActionListener(e -> saveExaminedTooth());
 
-        actionButtonPanel.add(btnSaveTooth);
-
         panel.add(bodyScroll, BorderLayout.CENTER);
-        panel.add(actionButtonPanel, BorderLayout.SOUTH);
+        panel.add(btnSaveTooth, BorderLayout.SOUTH);
 
         return panel;
     }
-    
-    
 
     private JPanel createRightPanel() {
         JPanel panel = createCard();
         panel.setLayout(new BorderLayout(8, 10));
 
-        JPanel indicationPanel = new JPanel(new BorderLayout(0, 8));
+        JPanel indicationPanel = new JPanel(new BorderLayout(0, 6));
         indicationPanel.setOpaque(false);
 
         JPanel header = new JPanel(new BorderLayout());
@@ -1822,18 +1326,22 @@ private JPanel createPatientHeader() {
         indicationModel = new DefaultTableModel(indicationColumns, 0) {
             @Override public boolean isCellEditable(int row, int column) { return column == 5; }
         };
-        
+
         tblIndication = new JTable(indicationModel);
         styleTable(tblIndication);
         tblIndication.removeColumn(tblIndication.getColumnModel().getColumn(6));
-        
+
         tblIndication.getColumnModel().getColumn(5).setCellRenderer(new BoVeThaoTac("Xóa"));
         tblIndication.getColumnModel().getColumn(5).setCellEditor(new BoSuaThaoTac(tblIndication, row -> {
             if (row >= 0 && row < indicationModel.getRowCount()) {
-                int maChiDinh = ((Number)indicationModel.getValueAt(row,6)).intValue();
-                if(maChiDinh>0) {
-                    try { new ChiTietChiDinhDAO().delete(maChiDinh); }
-                    catch(SQLException ex) { JOptionPane.showMessageDialog(this,"Không xóa được chỉ định và vật tư liên quan: "+ex.getMessage(),"Lỗi",JOptionPane.ERROR_MESSAGE); return; }
+                int maChiDinh = ((Number) indicationModel.getValueAt(row, 6)).intValue();
+                if (maChiDinh > 0) {
+                    try {
+                        new ChiTietChiDinhDAO().delete(maChiDinh);
+                    } catch (SQLException ex) {
+                        JOptionPane.showMessageDialog(this, "Không xóa được chỉ định và vật tư liên quan: " + ex.getMessage(), "Lỗi", JOptionPane.ERROR_MESSAGE);
+                        return;
+                    }
                 }
                 indicationModel.removeRow(row);
                 updateSTT(indicationModel);
@@ -1841,7 +1349,7 @@ private JPanel createPatientHeader() {
         }, "Xóa"));
         indicationPanel.add(new JScrollPane(tblIndication), BorderLayout.CENTER);
 
-        JPanel examinedPanel = new JPanel(new BorderLayout(0, 8));
+        JPanel examinedPanel = new JPanel(new BorderLayout(0, 6));
         examinedPanel.setOpaque(false);
         examinedPanel.add(createTitle("Danh sách răng đã khám"), BorderLayout.NORTH);
 
@@ -1849,7 +1357,7 @@ private JPanel createPatientHeader() {
         examinedModel = new DefaultTableModel(examinedColumns, 0) {
             @Override public boolean isCellEditable(int row, int column) { return column == 7; }
         };
-        
+
         tblExamined = new JTable(examinedModel);
         styleTable(tblExamined);
 
@@ -1878,7 +1386,7 @@ private JPanel createPatientHeader() {
                 }
             }
         });
-        
+
         tblExamined.getColumnModel().getColumn(7).setCellRenderer(new BoVeThaoTac("Xóa"));
         tblExamined.getColumnModel().getColumn(7).setCellEditor(new BoSuaThaoTac(tblExamined, row -> {
             if (row >= 0 && row < examinedModel.getRowCount()) {
@@ -1887,7 +1395,7 @@ private JPanel createPatientHeader() {
         }, "Xóa"));
         examinedPanel.add(new JScrollPane(tblExamined), BorderLayout.CENTER);
 
-        JPanel tables = new JPanel(new GridLayout(2, 1, 0, 12));
+        JPanel tables = new JPanel(new GridLayout(2, 1, 0, 10));
         tables.setOpaque(false);
         tables.add(indicationPanel);
         tables.add(examinedPanel);
@@ -1895,22 +1403,21 @@ private JPanel createPatientHeader() {
 
         JPanel footer = new JPanel(new GridLayout(1, 2, 8, 0));
         footer.setOpaque(false);
-        JButton btnPrint = createButton("▣ In phiếu khám", Color.WHITE);
+        JButton btnPrint = createButton("In phiếu khám", Color.WHITE);
         btnPrint.setForeground(BLUE);
         btnPrint.setBorder(BorderFactory.createLineBorder(BLUE));
         btnPrint.addActionListener(e -> {
-            try { 
-                tblExamined.print(); 
+            try {
+                tblExamined.print();
                 saveMedicalSessionToDatabaseWithoutConfirm();
-            } 
-            catch (Exception ex) { 
-                JOptionPane.showMessageDialog(this, "Không thể in phiếu khám!"); 
+            } catch (Exception ex) {
+                JOptionPane.showMessageDialog(this, "Không thể in phiếu khám!");
             }
         });
 
-        JButton btnSaveSession = createButton("✓ Lưu phiếu khám", BLUE);
+        JButton btnSaveSession = createButton("Lưu phiếu khám", BLUE);
         btnSaveSession.addActionListener(e -> saveMedicalSessionToDatabase());
-        
+
         footer.add(btnPrint);
         footer.add(btnSaveSession);
         panel.add(footer, BorderLayout.SOUTH);
@@ -1930,8 +1437,8 @@ private JPanel createPatientHeader() {
             }
 
             String sql = "SELECT dv.loaiDieuTri, dv.tenDichVu FROM ChiTietChiDinh ctd " +
-                         "JOIN DichVu dv ON ctd.maDichVu = dv.maDichVu " +
-                         "WHERE ctd.maBenhAn = ? AND (ctd.maRang = ? OR ctd.maRang IS NULL)";
+                    "JOIN DichVu dv ON ctd.maDichVu = dv.maDichVu " +
+                    "WHERE ctd.maBenhAn = ? AND (ctd.maRang = ? OR ctd.maRang IS NULL)";
             try (PreparedStatement ps = conn.prepareStatement(sql)) {
                 ps.setString(1, maLichHen);
                 ps.setInt(2, Integer.parseInt(maRangStr));
@@ -2008,25 +1515,25 @@ private JPanel createPatientHeader() {
                         Object rawCode = rs.getObject("maRang");
                         Integer code = rawCode == null ? null : ((Number) rawCode).intValue();
                         String tenRang = code == null ? "Khám tổng quát" : ChiTietKhamRangDAO.loadTeethFromDatabase(code);
-                        
+
                         examinedModel.addRow(new Object[]{
-                            code,
-                            tenRang != null ? tenRang : "Răng số " + code,
-                            rs.getString("tinhTrang"),
-                            rs.getString("mucDo"),
-                            rs.getString("trieuChung"),
-                            rs.getString("chanDoan"),
-                            rs.getString("ghiChu"),
-                            "Xóa"
+                                code,
+                                tenRang != null ? tenRang : "Răng số " + code,
+                                rs.getString("tinhTrang"),
+                                rs.getString("mucDo"),
+                                rs.getString("trieuChung"),
+                                rs.getString("chanDoan"),
+                                rs.getString("ghiChu"),
+                                "Xóa"
                         });
                     }
                 }
             }
 
-            String sqlCD = "SELECT ctd.maChiDinh,ctd.maDichVu, dv.tenDichVu, ctd.soLuong, ctd.donVi, ctd.ghiChu " +
-                           "FROM ChiTietChiDinh ctd " +
-                           "LEFT JOIN DichVu dv ON ctd.maDichVu = dv.maDichVu " +
-                           "WHERE ctd.maBenhAn = ?";
+            String sqlCD = "SELECT ctd.maChiDinh, ctd.maDichVu, dv.tenDichVu, ctd.soLuong, ctd.donVi, ctd.ghiChu " +
+                    "FROM ChiTietChiDinh ctd " +
+                    "LEFT JOIN DichVu dv ON ctd.maDichVu = dv.maDichVu " +
+                    "WHERE ctd.maBenhAn = ?";
             try (PreparedStatement ps = conn.prepareStatement(sqlCD)) {
                 ps.setString(1, maLichHen);
                 try (ResultSet rs = ps.executeQuery()) {
@@ -2034,13 +1541,13 @@ private JPanel createPatientHeader() {
                     while (rs.next()) {
                         String tenDV = rs.getString("tenDichVu");
                         indicationModel.addRow(new Object[]{
-                            stt++,
-                            tenDV != null ? tenDV : rs.getString("maDichVu"),
-                            rs.getInt("soLuong"),
-                            rs.getString("donVi"),
-                            rs.getString("ghiChu"),
-                            "Xóa",
-                            rs.getInt("maChiDinh")
+                                stt++,
+                                tenDV != null ? tenDV : rs.getString("maDichVu"),
+                                rs.getInt("soLuong"),
+                                rs.getString("donVi"),
+                                rs.getString("ghiChu"),
+                                "Xóa",
+                                rs.getInt("maChiDinh")
                         });
                     }
                 }
@@ -2066,12 +1573,17 @@ private JPanel createPatientHeader() {
 
         try (Connection conn = DBConnection.getConnection()) {
             ensureHoSoBenhAnExists(maLichHen, maLichHen);
-            
+
             String checkSql = "SELECT COUNT(*) FROM ChiTietKhamRang WHERE maBenhAn = ? AND (maRang = ? OR (maRang IS NULL AND ? IS NULL))";
             try (PreparedStatement psCheck = conn.prepareStatement(checkSql)) {
                 psCheck.setString(1, maLichHen);
-                if (code == null) { psCheck.setNull(2, java.sql.Types.INTEGER); psCheck.setNull(3, java.sql.Types.INTEGER); }
-                else { psCheck.setInt(2, code); psCheck.setInt(3, code); }
+                if (code == null) {
+                    psCheck.setNull(2, java.sql.Types.INTEGER);
+                    psCheck.setNull(3, java.sql.Types.INTEGER);
+                } else {
+                    psCheck.setInt(2, code);
+                    psCheck.setInt(3, code);
+                }
                 try (ResultSet rs = psCheck.executeQuery()) {
                     if (rs.next() && rs.getInt(1) > 0) {
                         String updateSql = "UPDATE ChiTietKhamRang SET tinhTrang = ?, mucDo = ?, trieuChung = ?, chanDoan = ?, ghiChu = ? WHERE maBenhAn = ? AND (maRang = ? OR (maRang IS NULL AND ? IS NULL))";
@@ -2082,15 +1594,21 @@ private JPanel createPatientHeader() {
                             psUp.setString(4, chanDoan);
                             psUp.setString(5, ghiChu);
                             psUp.setString(6, maLichHen);
-                            if (code == null) { psUp.setNull(7, java.sql.Types.INTEGER); psUp.setNull(8, java.sql.Types.INTEGER); }
-                            else { psUp.setInt(7, code); psUp.setInt(8, code); }
+                            if (code == null) {
+                                psUp.setNull(7, java.sql.Types.INTEGER);
+                                psUp.setNull(8, java.sql.Types.INTEGER);
+                            } else {
+                                psUp.setInt(7, code);
+                                psUp.setInt(8, code);
+                            }
                             psUp.executeUpdate();
                         }
                     } else {
                         String insertSql = "INSERT INTO ChiTietKhamRang (maBenhAn, maRang, tinhTrang, mucDo, trieuChung, chanDoan, ghiChu) VALUES (?, ?, ?, ?, ?, ?, ?)";
                         try (PreparedStatement psIns = conn.prepareStatement(insertSql)) {
                             psIns.setString(1, maLichHen);
-                            if (code == null) psIns.setNull(2, java.sql.Types.INTEGER); else psIns.setInt(2, code);
+                            if (code == null) psIns.setNull(2, java.sql.Types.INTEGER);
+                            else psIns.setInt(2, code);
                             psIns.setString(3, tinhTrang);
                             psIns.setString(4, mucDo);
                             psIns.setString(5, trieuChung);
@@ -2116,26 +1634,28 @@ private JPanel createPatientHeader() {
              ResultSet rs = ps.executeQuery()) {
             while (rs.next()) combo.addItem(rs.getString(1));
         } catch (SQLException ex) {
-            for (String value : new String[]{"Bình thường", "Sâu răng", "Viêm nướu", "Mẻ răng", "Mất răng", "Đã điều trị", "Viêm tủy", "Mòn cổ răng", "Răng khôn mọc lệch"}) combo.addItem(value);
+            for (String value : new String[]{"Bình thường", "Sâu răng", "Viêm nướu", "Mẻ răng", "Mất răng", "Đã điều trị", "Viêm tủy", "Mòn cổ răng", "Răng khôn mọc lệch"}) {
+                combo.addItem(value);
+            }
         }
     }
 
     private void saveMedicalSessionToDatabase() {
         if (lblPatientCode == null) return;
-        String maLichHen = lblPatientCode.getText().trim(); 
-        
+        String maLichHen = lblPatientCode.getText().trim();
+
         if (maLichHen.equals("--") || maLichHen.isEmpty()) {
             JOptionPane.showMessageDialog(this, "Chưa chọn thông tin bệnh nhân!", "Lỗi", JOptionPane.ERROR_MESSAGE);
             return;
         }
 
         int confirm = JOptionPane.showConfirmDialog(
-            this, 
-            "Bạn có chắc chắn muốn hoàn tất và lưu phiếu khám này?", 
-            "Xác nhận lưu phiếu khám", 
-            JOptionPane.YES_NO_OPTION
+                this,
+                "Bạn có chắc chắn muốn hoàn tất và lưu phiếu khám này?",
+                "Xác nhận lưu phiếu khám",
+                JOptionPane.YES_NO_OPTION
         );
-            
+
         if (confirm != JOptionPane.YES_OPTION) {
             return;
         }
@@ -2145,13 +1665,13 @@ private JPanel createPatientHeader() {
 
     private void saveMedicalSessionToDatabaseWithoutConfirm() {
         if (lblPatientCode == null) return;
-        String maLichHen = lblPatientCode.getText().trim(); 
+        String maLichHen = lblPatientCode.getText().trim();
         if (maLichHen.equals("--") || maLichHen.isEmpty()) return;
 
         try {
             HoSoBenhAnDAO hoSoDAO = new HoSoBenhAnDAO();
             String maBenhAn = maLichHen;
-            
+
             for (HoSoBenhAn hs : hoSoDAO.getAll()) {
                 if (hs.getMaBenhAn().equalsIgnoreCase(maBenhAn)) {
                     hs.setTrangThai("Hoàn thành");
@@ -2197,10 +1717,6 @@ private JPanel createPatientHeader() {
         if (txtNote != null) txtNote.setText("");
     }
 
-    
-    
-    
-    
     private void addIndication() {
         Color PINK_BG = new Color(255, 240, 245);
         Color LIGHT_BLUE = new Color(231, 241, 255);
@@ -2213,7 +1729,7 @@ private JPanel createPatientHeader() {
         );
 
         dialog.setUndecorated(true);
-        dialog.setSize(680, 560);
+        dialog.setSize(620, 480);
         dialog.setLocationRelativeTo(this);
         dialog.setLayout(new BorderLayout());
 
@@ -2221,32 +1737,28 @@ private JPanel createPatientHeader() {
         root.setBackground(PINK_BG);
         root.setBorder(BorderFactory.createLineBorder(NAVY, 1));
 
-        JPanel header = new JPanel(new BorderLayout(15, 0));
+        JPanel header = new JPanel(new BorderLayout(12, 0));
         header.setBackground(NAVY);
-        header.setBorder(new EmptyBorder(12, 20, 12, 12));
-        header.setPreferredSize(new Dimension(680, 75));
+        header.setBorder(new EmptyBorder(10, 16, 10, 10));
+        header.setPreferredSize(new Dimension(620, 56));
 
         JLabel lblTitle = new JLabel("Thêm chỉ định điều trị");
-        lblTitle.setFont(new Font("Segoe UI", Font.BOLD, 25));
+        lblTitle.setFont(new Font("Segoe UI", Font.BOLD, 18));
         lblTitle.setForeground(Color.WHITE);
-
-        JPanel titleArea = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 0));
-        titleArea.setOpaque(false);
-        titleArea.add(lblTitle);
 
         JButton btnClose = new JButton("×");
         styleIndicationButton(btnClose, NAVY, Color.WHITE);
-        btnClose.setFont(new Font("Segoe UI", Font.BOLD, 28));
-        btnClose.setPreferredSize(new Dimension(42, 42));
+        btnClose.setFont(new Font("Segoe UI", Font.BOLD, 20));
+        btnClose.setPreferredSize(new Dimension(36, 36));
         btnClose.setBorderPainted(false);
         btnClose.addActionListener(e -> dialog.dispose());
 
-        header.add(titleArea, BorderLayout.WEST);
+        header.add(lblTitle, BorderLayout.WEST);
         header.add(btnClose, BorderLayout.EAST);
 
         JPanel form = new JPanel(new GridBagLayout());
         form.setBackground(PINK_BG);
-        form.setBorder(new EmptyBorder(20, 25, 20, 25));
+        form.setBorder(new EmptyBorder(14, 18, 14, 18));
 
         JTextField txtMaDV = createIndicationField();
         txtMaDV.setEditable(false);
@@ -2269,11 +1781,11 @@ private JPanel createPatientHeader() {
              ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 allServices.add(new ServiceComboItem(
-                    rs.getString("maDichVu"), 
-                    rs.getString("tenDichVu"), 
-                    rs.getString("loaiDieuTri"),
-                    rs.getDouble("donGia"),
-                    rs.getString("donViTinh")
+                        rs.getString("maDichVu"),
+                        rs.getString("tenDichVu"),
+                        rs.getString("loaiDieuTri"),
+                        rs.getDouble("donGia"),
+                        rs.getString("donViTinh")
                 ));
             }
         } catch (Exception e) {
@@ -2317,16 +1829,16 @@ private JPanel createPatientHeader() {
         txtQuantity.setText("1");
 
         JTextArea txtDescription = new JTextArea(3, 20);
-        txtDescription.setFont(new Font("Segoe UI", Font.PLAIN, 16));
+        txtDescription.setFont(new Font("Segoe UI", Font.PLAIN, 13));
         txtDescription.setForeground(NAVY);
         txtDescription.setBackground(Color.WHITE);
         txtDescription.setLineWrap(true);
         txtDescription.setWrapStyleWord(true);
-        txtDescription.setBorder(new EmptyBorder(9, 12, 9, 12));
+        txtDescription.setBorder(new EmptyBorder(6, 10, 6, 10));
 
         JScrollPane noteScroll = new JScrollPane(txtDescription);
         noteScroll.setBorder(BorderFactory.createLineBorder(BORDER_COLOR));
-        noteScroll.setPreferredSize(new Dimension(390, 65));
+        noteScroll.setPreferredSize(new Dimension(340, 56));
 
         addIndicationRow(form, 0, "▥", "Mã chỉ định :", txtMaDV);
         addIndicationRow(form, 1, "♧", "Loại điều trị :", cboLoaiDieuTri);
@@ -2335,16 +1847,16 @@ private JPanel createPatientHeader() {
         addIndicationRow(form, 4, "≡", "Đơn vị :", txtUnit);
         addIndicationRow(form, 5, "✎", "Ghi chú :", noteScroll);
 
-        JPanel footer = new JPanel(new FlowLayout(FlowLayout.CENTER, 22, 15));
+        JPanel footer = new JPanel(new FlowLayout(FlowLayout.CENTER, 16, 10));
         footer.setBackground(PINK_BG);
         footer.setBorder(new MatteBorder(1, 0, 0, 0, new Color(230, 205, 218)));
 
-        JButton btnOK = new JButton("✓   OK");
-        btnOK.setPreferredSize(new Dimension(160, 45));
+        JButton btnOK = new JButton("✓ OK");
+        btnOK.setPreferredSize(new Dimension(130, 36));
         styleIndicationButton(btnOK, NAVY, Color.WHITE);
 
-        JButton btnCancel = new JButton("×   Cancel");
-        btnCancel.setPreferredSize(new Dimension(160, 45));
+        JButton btnCancel = new JButton("× Cancel");
+        btnCancel.setPreferredSize(new Dimension(130, 36));
         styleIndicationButton(btnCancel, Color.WHITE, NAVY);
         btnCancel.setBorder(BorderFactory.createLineBorder(NAVY, 1));
 
@@ -2371,7 +1883,7 @@ private JPanel createPatientHeader() {
                 String maLichHen = lblPatientCode != null ? lblPatientCode.getText().trim() : "";
                 if (!maLichHen.equals("--") && !maLichHen.isEmpty()) {
                     ensureHoSoBenhAnExists(maLichHen, maLichHen);
-                    
+
                     ChiTietChiDinhDAO chiDinhDAO = new ChiTietChiDinhDAO();
                     ChiTietChiDinh ctd = new ChiTietChiDinh();
                     ctd.setMaBenhAn(maLichHen);
@@ -2388,13 +1900,13 @@ private JPanel createPatientHeader() {
 
                 if (indicationModel != null) {
                     indicationModel.addRow(new Object[]{
-                        indicationModel.getRowCount() + 1,
-                        selected.tenDV,
-                        quantity,
-                        selected.donVi,
-                        ghiChu,
-                        "Xóa",
-                        indicationId
+                            indicationModel.getRowCount() + 1,
+                            selected.tenDV,
+                            quantity,
+                            selected.donVi,
+                            ghiChu,
+                            "Xóa",
+                            indicationId
                     });
                 }
                 final int savedIndicationId = indicationId;
@@ -2420,29 +1932,36 @@ private JPanel createPatientHeader() {
     private void showMaterialUsageDialog(int maChiDinh) {
         ChiTietChiDinhVatTuDAO dao = new ChiTietChiDinhVatTuDAO();
         List<VatTuLuaChon> available;
-        try { available = dao.getVatTuCoTheSuDung(); }
-        catch (SQLException ex) {
+        try {
+            available = dao.getVatTuCoTheSuDung();
+        } catch (SQLException ex) {
             JOptionPane.showMessageDialog(this, "Không tải được danh sách vật tư: " + ex.getMessage(), "Lỗi", JOptionPane.ERROR_MESSAGE);
             return;
         }
         if (available.isEmpty()) return;
 
         JDialog dialog = new JDialog(SwingUtilities.getWindowAncestor(this), "Vật tư dùng cho chỉ định", Dialog.ModalityType.APPLICATION_MODAL);
-        dialog.setSize(680, 420);
+        dialog.setSize(640, 390);
         dialog.setLocationRelativeTo(this);
-        dialog.setLayout(new BorderLayout(10, 10));
-        JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 10));
+        dialog.setLayout(new BorderLayout(8, 8));
+        JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 8));
         JComboBox<VatTuLuaChon> cbMaterial = new JComboBox<>();
         for (VatTuLuaChon item : available) cbMaterial.addItem(item);
         JTextField txtQty = createIndicationField();
-        txtQty.setText("1"); txtQty.setPreferredSize(new Dimension(75, 38));
+        txtQty.setText("1");
+        txtQty.setPreferredSize(new Dimension(70, 34));
         JButton add = createButton("Thêm vật tư", BLUE);
-        top.add(new JLabel("Vật tư:")); top.add(cbMaterial); top.add(new JLabel("Số lượng:")); top.add(txtQty); top.add(add);
+        top.add(new JLabel("Vật tư:"));
+        top.add(cbMaterial);
+        top.add(new JLabel("Số lượng:"));
+        top.add(txtQty);
+        top.add(add);
 
         DefaultTableModel model = new DefaultTableModel(new Object[]{"Mã", "Tên vật tư", "Số lượng", "ĐVT", "Đơn giá", "Thành tiền"}, 0) {
             @Override public boolean isCellEditable(int row, int column) { return false; }
         };
-        JTable table = new JTable(model); styleTable(table);
+        JTable table = new JTable(model);
+        styleTable(table);
         List<VatTuSuDung> usages = new ArrayList<>();
         add.addActionListener(e -> {
             VatTuLuaChon item = (VatTuLuaChon) cbMaterial.getSelectedItem();
@@ -2450,46 +1969,70 @@ private JPanel createPatientHeader() {
                 int qty = Integer.parseInt(txtQty.getText().trim());
                 if (item == null || qty < 1) throw new NumberFormatException();
                 int oldQty = 0, found = -1;
-                for (int i=0;i<usages.size();i++) if (usages.get(i).vatTu.maVatTu.equals(item.maVatTu)) { oldQty=usages.get(i).soLuong; found=i; break; }
-                if (oldQty + qty > item.tonKho) throw new IllegalArgumentException("Số lượng vượt tồn vật tư hiện tại ("+item.tonKho+").");
-                if(found>=0) usages.set(found,new VatTuSuDung(item,oldQty+qty)); else usages.add(new VatTuSuDung(item,qty));
+                for (int i = 0; i < usages.size(); i++) {
+                    if (usages.get(i).vatTu.maVatTu.equals(item.maVatTu)) {
+                        oldQty = usages.get(i).soLuong;
+                        found = i;
+                        break;
+                    }
+                }
+                if (oldQty + qty > item.tonKho) throw new IllegalArgumentException("Số lượng vượt tồn vật tư hiện tại (" + item.tonKho + ").");
+                if (found >= 0) usages.set(found, new VatTuSuDung(item, oldQty + qty));
+                else usages.add(new VatTuSuDung(item, qty));
                 reloadMaterialUsageRows(model, usages);
-            } catch(NumberFormatException ex) { JOptionPane.showMessageDialog(dialog,"Số lượng phải là số nguyên từ 1 trở lên."); }
-            catch(IllegalArgumentException ex) { JOptionPane.showMessageDialog(dialog,ex.getMessage()); }
+            } catch (NumberFormatException ex) {
+                JOptionPane.showMessageDialog(dialog, "Số lượng phải là số nguyên từ 1 trở lên.");
+            } catch (IllegalArgumentException ex) {
+                JOptionPane.showMessageDialog(dialog, ex.getMessage());
+            }
         });
         JButton remove = createButton("Xóa dòng", PINK);
         remove.addActionListener(e -> {
-            int row=table.getSelectedRow(); if(row<0)return;
-            usages.remove(table.convertRowIndexToModel(row)); reloadMaterialUsageRows(model,usages);
+            int row = table.getSelectedRow();
+            if (row < 0) return;
+            usages.remove(table.convertRowIndexToModel(row));
+            reloadMaterialUsageRows(model, usages);
         });
-        JPanel center = new JPanel(new BorderLayout(0,8));
-        center.setBorder(new EmptyBorder(0,10,0,10));
-        center.add(new JScrollPane(table),BorderLayout.CENTER); center.add(remove,BorderLayout.SOUTH);
-        JButton save = createButton("Lưu vật tư", BLUE); JButton skip = createButton("Không dùng thêm", PINK);
-        JPanel footer = new JPanel(new FlowLayout(FlowLayout.RIGHT)); footer.add(skip); footer.add(save);
-        skip.addActionListener(e->dialog.dispose());
-        save.addActionListener(e->{
-            try { dao.replaceUsage(maChiDinh,usages); dialog.dispose(); }
-            catch(SQLException ex) { JOptionPane.showMessageDialog(dialog,"Không lưu được vật tư sử dụng: "+ex.getMessage(),"Lỗi",JOptionPane.ERROR_MESSAGE); }
+        JPanel center = new JPanel(new BorderLayout(0, 6));
+        center.setBorder(new EmptyBorder(0, 8, 0, 8));
+        center.add(new JScrollPane(table), BorderLayout.CENTER);
+        center.add(remove, BorderLayout.SOUTH);
+        JButton save = createButton("Lưu vật tư", BLUE);
+        JButton skip = createButton("Không dùng thêm", PINK);
+        JPanel footer = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        footer.add(skip);
+        footer.add(save);
+        skip.addActionListener(e -> dialog.dispose());
+        save.addActionListener(e -> {
+            try {
+                dao.replaceUsage(maChiDinh, usages);
+                dialog.dispose();
+            } catch (SQLException ex) {
+                JOptionPane.showMessageDialog(dialog, "Không lưu được vật tư sử dụng: " + ex.getMessage(), "Lỗi", JOptionPane.ERROR_MESSAGE);
+            }
         });
-        dialog.add(top,BorderLayout.NORTH); dialog.add(center,BorderLayout.CENTER); dialog.add(footer,BorderLayout.SOUTH);
+        dialog.add(top, BorderLayout.NORTH);
+        dialog.add(center, BorderLayout.CENTER);
+        dialog.add(footer, BorderLayout.SOUTH);
         dialog.setVisible(true);
     }
 
     private static void reloadMaterialUsageRows(DefaultTableModel model, List<VatTuSuDung> usages) {
         model.setRowCount(0);
-        for(VatTuSuDung usage:usages) {
-            java.math.BigDecimal total=usage.vatTu.donGia.multiply(java.math.BigDecimal.valueOf(usage.soLuong));
-            model.addRow(new Object[]{usage.vatTu.maVatTu,usage.vatTu.tenVatTu,usage.soLuong,usage.vatTu.donViTinh,
-                    usage.vatTu.donGia,total});
+        for (VatTuSuDung usage : usages) {
+            java.math.BigDecimal total = usage.vatTu.donGia.multiply(java.math.BigDecimal.valueOf(usage.soLuong));
+            model.addRow(new Object[]{
+                    usage.vatTu.maVatTu, usage.vatTu.tenVatTu, usage.soLuong, usage.vatTu.donViTinh,
+                    usage.vatTu.donGia, total
+            });
         }
     }
 
     private void styleComboDialog(JComboBox<?> combo) {
-        combo.setFont(new Font("Segoe UI", Font.PLAIN, 16));
+        combo.setFont(new Font("Segoe UI", Font.PLAIN, 13));
         combo.setBackground(Color.WHITE);
         combo.setForeground(NAVY);
-        combo.setPreferredSize(new Dimension(390, 40));
+        combo.setPreferredSize(new Dimension(340, 34));
     }
 
     private static class ServiceComboItem {
@@ -2518,27 +2061,27 @@ private JPanel createPatientHeader() {
 
     private JTextField createIndicationField() {
         JTextField field = new JTextField(18);
-        field.setFont(new Font("Segoe UI", Font.PLAIN, 16));
+        field.setFont(new Font("Segoe UI", Font.PLAIN, 13));
         field.setForeground(new Color(15, 29, 69));
         field.setBackground(Color.WHITE);
         field.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(new Color(190, 205, 230), 1),
-                new EmptyBorder(9, 12, 9, 12)
+                new EmptyBorder(6, 10, 6, 10)
         ));
-        field.setPreferredSize(new Dimension(390, 40));
+        field.setPreferredSize(new Dimension(340, 34));
         return field;
     }
 
     private void addIndicationRow(JPanel form, int row, String icon, String title, JComponent component) {
         GridBagConstraints gbc = new GridBagConstraints();
         gbc.gridy = row;
-        gbc.insets = new Insets(6, 5, 6, 12);
+        gbc.insets = new Insets(5, 4, 5, 10);
         gbc.anchor = GridBagConstraints.CENTER;
 
         JLabel lblIcon = new JLabel(icon);
-        lblIcon.setFont(new Font("Segoe UI Symbol", Font.PLAIN, 26));
+        lblIcon.setFont(new Font("Segoe UI Symbol", Font.PLAIN, 18));
         lblIcon.setForeground(new Color(15, 29, 69));
-        lblIcon.setPreferredSize(new Dimension(42, 38));
+        lblIcon.setPreferredSize(new Dimension(32, 32));
         lblIcon.setHorizontalAlignment(SwingConstants.CENTER);
 
         gbc.gridx = 0;
@@ -2547,9 +2090,9 @@ private JPanel createPatientHeader() {
         form.add(lblIcon, gbc);
 
         JLabel lblTitle = new JLabel(title);
-        lblTitle.setFont(new Font("Segoe UI", Font.BOLD, 15));
+        lblTitle.setFont(new Font("Segoe UI", Font.BOLD, 13));
         lblTitle.setForeground(new Color(15, 29, 69));
-        lblTitle.setPreferredSize(new Dimension(145, 35));
+        lblTitle.setPreferredSize(new Dimension(130, 30));
 
         gbc.gridx = 1;
         form.add(lblTitle, gbc);
@@ -2557,13 +2100,13 @@ private JPanel createPatientHeader() {
         gbc.gridx = 2;
         gbc.weightx = 1;
         gbc.fill = GridBagConstraints.HORIZONTAL;
-        gbc.insets = new Insets(6, 5, 6, 5);
+        gbc.insets = new Insets(5, 4, 5, 4);
         form.add(component, gbc);
     }
 
     private void styleIndicationButton(JButton button, Color background, Color foreground) {
         button.setUI(new BasicButtonUI());
-        button.setFont(new Font("Segoe UI", Font.BOLD, 16));
+        button.setFont(new Font("Segoe UI", Font.BOLD, 13));
         button.setBackground(background);
         button.setForeground(foreground);
         button.setOpaque(true);
@@ -2572,7 +2115,7 @@ private JPanel createPatientHeader() {
         button.setFocusPainted(false);
         button.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(background.equals(Color.WHITE) ? new Color(15, 29, 69) : background, 1),
-                new EmptyBorder(8, 15, 8, 15)
+                new EmptyBorder(6, 12, 6, 12)
         ));
         button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
     }
@@ -2580,18 +2123,18 @@ private JPanel createPatientHeader() {
     private void loadPatient(int modelRow) {
         if (receptionModel == null || modelRow < 0 || modelRow >= receptionModel.getRowCount()) return;
 
-        if (lblPatientCode != null) lblPatientCode.setText(String.valueOf(receptionModel.getValueAt(modelRow, 1))); 
-        if (lblPatientName != null) lblPatientName.setText(String.valueOf(receptionModel.getValueAt(modelRow, 2))); 
-        if (lblAge != null) lblAge.setText(String.valueOf(receptionModel.getValueAt(modelRow, 3)));         
-        if (lblGender != null) lblGender.setText(String.valueOf(receptionModel.getValueAt(modelRow, 4)));      
-        if (lblPhone != null) lblPhone.setText(String.valueOf(receptionModel.getValueAt(modelRow, 5)));       
-        if (lblDate != null) lblDate.setText(String.valueOf(receptionModel.getValueAt(modelRow, 6)));        
-        if (lblTime != null) lblTime.setText(String.valueOf(receptionModel.getValueAt(modelRow, 7)));   
+        if (lblPatientCode != null) lblPatientCode.setText(String.valueOf(receptionModel.getValueAt(modelRow, 1)));
+        if (lblPatientName != null) lblPatientName.setText(String.valueOf(receptionModel.getValueAt(modelRow, 2)));
+        if (lblAge != null) lblAge.setText(String.valueOf(receptionModel.getValueAt(modelRow, 3)));
+        if (lblGender != null) lblGender.setText(String.valueOf(receptionModel.getValueAt(modelRow, 4)));
+        if (lblPhone != null) lblPhone.setText(String.valueOf(receptionModel.getValueAt(modelRow, 5)));
+        if (lblDate != null) lblDate.setText(String.valueOf(receptionModel.getValueAt(modelRow, 6)));
+        if (lblTime != null) lblTime.setText(String.valueOf(receptionModel.getValueAt(modelRow, 7)));
 
         if (examinedModel != null) examinedModel.setRowCount(0);
         if (indicationModel != null) indicationModel.setRowCount(0);
         selectedTooth = null;
-        
+
         String maLichHen = lblPatientCode.getText().trim();
         if (!maLichHen.equals("--") && !maLichHen.isEmpty()) {
             loadExistingExaminationData(maLichHen);
@@ -2610,22 +2153,22 @@ private JPanel createPatientHeader() {
     }
 
     private JPanel createCard() {
-        JPanel panel = new JPanel(new BorderLayout(0, 10));
+        JPanel panel = new JPanel(new BorderLayout(0, 8));
         panel.setBackground(Color.WHITE);
-        panel.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(BORDER), new EmptyBorder(12, 12, 12, 12)));
+        panel.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(BORDER), new EmptyBorder(10, 10, 10, 10)));
         return panel;
     }
 
     private JLabel createTitle(String text) {
         JLabel label = new JLabel(text);
-        label.setFont(new Font("Segoe UI", Font.BOLD, 15));
+        label.setFont(new Font("Segoe UI", Font.BOLD, 14));
         label.setForeground(NAVY);
         return label;
     }
 
     private JLabel createFieldLabel(String text) {
         JLabel label = new JLabel(text);
-        label.setFont(new Font("Segoe UI", Font.BOLD, 16));
+        label.setFont(new Font("Segoe UI", Font.BOLD, 12));
         label.setForeground(NAVY);
         label.setAlignmentX(Component.LEFT_ALIGNMENT);
         return label;
@@ -2636,13 +2179,14 @@ private JPanel createPatientHeader() {
         area.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         area.setLineWrap(true);
         area.setWrapStyleWord(true);
-        area.setBorder(new EmptyBorder(5, 6, 5, 6));
+        area.setBorder(new EmptyBorder(4, 6, 4, 6));
         return area;
     }
 
     private JScrollPane createScroll(JTextArea area) {
         JScrollPane scroll = new JScrollPane(area);
-        scroll.setPreferredSize(new Dimension(100, 55));
+        scroll.setPreferredSize(new Dimension(100, 48));
+        scroll.setMaximumSize(new Dimension(Integer.MAX_VALUE, 52));
         scroll.setAlignmentX(Component.LEFT_ALIGNMENT);
         scroll.setBorder(BorderFactory.createLineBorder(BORDER));
         return scroll;
@@ -2650,14 +2194,15 @@ private JPanel createPatientHeader() {
 
     private void styleTextField(JTextField field) {
         field.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-        field.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(BORDER), new EmptyBorder(7, 8, 7, 8)));
+        field.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(BORDER), new EmptyBorder(5, 8, 5, 8)));
     }
 
     private void styleCombo(JComboBox<?> combo) {
         combo.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         combo.setBackground(Color.WHITE);
         combo.setForeground(TEXT);
-        combo.setMaximumSize(new Dimension(Integer.MAX_VALUE, 32));
+        combo.setPreferredSize(new Dimension(0, 30));
+        combo.setMaximumSize(new Dimension(Integer.MAX_VALUE, 30));
         combo.setAlignmentX(Component.LEFT_ALIGNMENT);
     }
 
@@ -2677,25 +2222,25 @@ private JPanel createPatientHeader() {
         button.setEnabled(true);
         button.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(isLight ? BORDER : color),
-                new EmptyBorder(8, 12, 8, 12)
+                new EmptyBorder(6, 11, 6, 11)
         ));
         button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         return button;
     }
 
     private void styleTable(JTable table) {
-        table.setFont(new Font("Segoe UI", Font.PLAIN, 11));
+        table.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         table.setForeground(TEXT);
-        table.setRowHeight(34);
+        table.setRowHeight(32);
         table.setGridColor(BORDER);
         table.setSelectionBackground(new Color(225, 239, 255));
         table.setSelectionForeground(NAVY);
         table.setFillsViewportHeight(true);
         JTableHeader header = table.getTableHeader();
-        header.setFont(new Font("Segoe UI", Font.BOLD, 11));
+        header.setFont(new Font("Segoe UI", Font.BOLD, 12));
         header.setBackground(new Color(238, 245, 253));
         header.setForeground(NAVY);
-        header.setPreferredSize(new Dimension(0, 36));
+        header.setPreferredSize(new Dimension(0, 34));
     }
 
     private class BoVeThaoTac extends JButton implements javax.swing.table.TableCellRenderer {
@@ -2761,10 +2306,11 @@ private JPanel createPatientHeader() {
         }
     }
 
+    // LẬP KẾ HOẠCH ĐIỀU TRỊ
     private JPanel createTreatmentPlanPage() {
-        JPanel main = new JPanel(new BorderLayout(0, 12));
+        JPanel main = new JPanel(new BorderLayout(0, 10));
         main.setBackground(BG);
-        main.setBorder(new EmptyBorder(15, 18, 15, 18));
+        main.setBorder(new EmptyBorder(10, 16, 12, 16));
 
         JPanel header = new JPanel(new BorderLayout());
         header.setOpaque(false);
@@ -2774,20 +2320,21 @@ private JPanel createPatientHeader() {
         titlePanel.setLayout(new BoxLayout(titlePanel, BoxLayout.Y_AXIS));
 
         JLabel title = createTitle("Lập kế hoạch điều trị");
-        title.setFont(new Font("Segoe UI", Font.BOLD, 22));
+        title.setFont(new Font("Segoe UI", Font.BOLD, 19));
 
         JLabel subtitle = new JLabel("Xây dựng lộ trình, dịch vụ, chi phí và lịch điều trị cho bệnh nhân");
         subtitle.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         subtitle.setForeground(MUTED);
 
         titlePanel.add(title);
-        titlePanel.add(Box.createVerticalStrut(5));
+        titlePanel.add(Box.createVerticalStrut(3));
         titlePanel.add(subtitle);
 
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         actions.setOpaque(false);
 
-        JButton btnBack = createButton("↶ Quay lại", Color.WHITE);
+        JButton btnBack = createButton("Quay lại", Color.WHITE);
+        btnBack.setPreferredSize(new Dimension(105, 34));
         btnBack.addActionListener(e -> showPhieuKhamList());
         actions.add(btnBack);
 
@@ -2799,13 +2346,13 @@ private JPanel createPatientHeader() {
         body.setBackground(BG);
         body.setLayout(new BoxLayout(body, BoxLayout.Y_AXIS));
 
-        body.add(createPlanRow(createPatientPlanCardPlan(), createPlanSummaryCardPlan(), 0.64, 0.36, 150));
-        body.add(Box.createVerticalStrut(12));
-        body.add(createPlanRow(createPlanToothCardPlan(), createPlanServiceCardPlan(), 0.37, 0.63, 220));
-        body.add(Box.createVerticalStrut(12));
+        body.add(createPlanRow(createPatientPlanCardPlan(), createPlanSummaryCardPlan(), 0.64, 0.36, 125));
+        body.add(Box.createVerticalStrut(10));
+        body.add(createPlanRow(createPlanToothCardPlan(), createPlanServiceCardPlan(), 0.38, 0.62, 220));
+        body.add(Box.createVerticalStrut(10));
         JPanel treatmentRoute = createTreatmentRouteCardPlan();
-        treatmentRoute.setPreferredSize(new Dimension(1400, 220));
-        treatmentRoute.setMaximumSize(new Dimension(Integer.MAX_VALUE, 220));
+        treatmentRoute.setPreferredSize(new Dimension(1000, 210));
+        treatmentRoute.setMaximumSize(new Dimension(Integer.MAX_VALUE, 210));
         treatmentRoute.setAlignmentX(Component.LEFT_ALIGNMENT);
         body.add(treatmentRoute);
 
@@ -2822,7 +2369,7 @@ private JPanel createPatientHeader() {
 
     private JPanel createPatientPlanCardPlan() {
         JPanel card = createCard();
-        card.setLayout(new BorderLayout(15, 0));
+        card.setLayout(new BorderLayout(12, 0));
 
         JPanel info = new JPanel();
         info.setOpaque(false);
@@ -2836,7 +2383,7 @@ private JPanel createPatientHeader() {
         lblPlanSdt = planText("Số điện thoại: --");
 
         info.add(heading);
-        info.add(Box.createVerticalStrut(7));
+        info.add(Box.createVerticalStrut(5));
         info.add(lblPlanMaBN);
         info.add(lblPlanTenBN);
         info.add(lblPlanSdt);
@@ -2870,13 +2417,13 @@ private JPanel createPatientHeader() {
         lblTitle.setForeground(NAVY);
         lblTitle.setAlignmentX(Component.CENTER_ALIGNMENT);
 
-        lblValue.setFont(new Font("Segoe UI", Font.BOLD, 21));
+        lblValue.setFont(new Font("Segoe UI", Font.BOLD, 18));
         lblValue.setForeground(PINK);
         lblValue.setAlignmentX(Component.CENTER_ALIGNMENT);
 
         panel.add(Box.createVerticalGlue());
         panel.add(lblTitle);
-        panel.add(Box.createVerticalStrut(10));
+        panel.add(Box.createVerticalStrut(6));
         panel.add(lblValue);
         panel.add(Box.createVerticalGlue());
         return panel;
@@ -2884,10 +2431,9 @@ private JPanel createPatientHeader() {
 
     private JPanel createPlanToothCardPlan() {
         JPanel card = createCard();
-        card.setLayout(new BorderLayout(8, 12));
-        card.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(BORDER), new EmptyBorder(12, 12, 12, 12)));
+        card.setLayout(new BorderLayout(6, 8));
 
-        JLabel lblTitle = createTitle("🦷  Tình trạng răng & chỉ định (Tích chọn để hiện sang kế hoạch)");
+        JLabel lblTitle = createTitle("Tình trạng răng & chỉ định");
         card.add(lblTitle, BorderLayout.NORTH);
 
         String[] columns = {"Chọn", "Răng", "Tình trạng", "Chẩn đoán", "Dịch vụ chỉ định"};
@@ -2898,7 +2444,6 @@ private JPanel createPatientHeader() {
 
         JTable table = new JTable(planToothModel);
         styleTable(table);
-
         planToothModel.addTableModelListener(e -> {
             if (e.getColumn() == 0) {
                 syncToothToPlanServiceTable();
@@ -2911,14 +2456,12 @@ private JPanel createPatientHeader() {
 
     private JPanel createPlanServiceCardPlan() {
         JPanel card = createCard();
-        card.setLayout(new BorderLayout(0, 10));
-        card.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(BORDER), new EmptyBorder(12, 12, 12, 12)));
+        card.setLayout(new BorderLayout(0, 8));
 
         JPanel header = new JPanel(new BorderLayout());
         header.setOpaque(false);
 
-        JLabel title = createTitle("▤  Kế hoạch điều trị");
-        title.setFont(new Font("Segoe UI", Font.BOLD, 15));
+        JLabel title = createTitle("Kế hoạch điều trị");
 
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 5, 0));
         buttons.setOpaque(false);
@@ -2944,48 +2487,24 @@ private JPanel createPatientHeader() {
         return card;
     }
 
-    private JPanel createPlanInformationCardPlan() {
-        JPanel card = createCard();
-        card.setLayout(new BorderLayout(8, 12));
-        card.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(BORDER), new EmptyBorder(12, 12, 12, 12)));
-        card.add(createTitle("▤  Thông tin kế hoạch"), BorderLayout.NORTH);
-
-        JPanel form = new JPanel(new GridBagLayout());
-        form.setOpaque(false);
-        GridBagConstraints g = new GridBagConstraints();
-        g.insets = new Insets(7, 5, 7, 5);
-        g.fill = GridBagConstraints.HORIZONTAL;
-
-        txtPlanName = new JTextField();
-        styleTextField(txtPlanName);
-
-        g.gridx = 0; g.gridy = 0; form.add(planText("Tên kế hoạch:"), g);
-        g.gridx = 1; g.weightx = 1; form.add(txtPlanName, g);
-
-        card.add(form, BorderLayout.CENTER);
-        return card;
-    }
-
     private JPanel createTreatmentRouteCardPlan() {
         JPanel card = createCard();
-        card.setLayout(new BorderLayout(8, 12));
-        card.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(BORDER), new EmptyBorder(12, 12, 12, 12)));
-        
+        card.setLayout(new BorderLayout(6, 8));
+
         JPanel routeHeader = new JPanel(new BorderLayout());
         routeHeader.setOpaque(false);
-        routeHeader.add(createTitle("♧  Lộ trình điều trị"), BorderLayout.WEST);
-        
+        routeHeader.add(createTitle("Lộ trình điều trị"), BorderLayout.WEST);
+
         JButton btnAddRouteStep = createButton("+ Thêm đợt", PINK);
         btnAddPlanRouteStep = btnAddRouteStep;
         btnAddRouteStep.addActionListener(e -> addNewRouteStep());
         routeHeader.add(btnAddRouteStep, BorderLayout.EAST);
-        
         card.add(routeHeader, BorderLayout.NORTH);
 
         JPanel content = new JPanel(new BorderLayout(10, 0));
         content.setOpaque(false);
 
-        stepsContainer = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 5));
+        stepsContainer = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
         stepsContainer.setOpaque(false);
 
         routeStepsList.clear();
@@ -2996,15 +2515,15 @@ private JPanel createPatientHeader() {
         statusPanel.setLayout(new BoxLayout(statusPanel, BoxLayout.Y_AXIS));
         statusPanel.setBackground(new Color(250, 252, 255));
         statusPanel.setBorder(BorderFactory.createCompoundBorder(
-            BorderFactory.createLineBorder(BORDER),
-            new EmptyBorder(12, 12, 12, 12)
+                BorderFactory.createLineBorder(BORDER),
+                new EmptyBorder(10, 12, 10, 12)
         ));
 
         lblPlanBottomCost = new JLabel("Tổng chi phí: --");
-        lblPlanBottomCost.setFont(new Font("Segoe UI", Font.BOLD, 14));
+        lblPlanBottomCost.setFont(new Font("Segoe UI", Font.BOLD, 13));
         lblPlanBottomCost.setForeground(PINK);
 
-        JButton btnConfirmRoute = createButton("✓ Xác nhận", BLUE);
+        JButton btnConfirmRoute = createButton("Xác nhận", BLUE);
         btnConfirmTreatmentPlan = btnConfirmRoute;
         btnConfirmRoute.setAlignmentX(Component.CENTER_ALIGNMENT);
         btnConfirmRoute.addActionListener(e -> {
@@ -3030,7 +2549,7 @@ private JPanel createPatientHeader() {
         });
 
         statusPanel.add(lblPlanBottomCost);
-        statusPanel.add(Box.createVerticalStrut(15));
+        statusPanel.add(Box.createVerticalStrut(10));
         statusPanel.add(btnConfirmRoute);
 
         content.add(new JScrollPane(stepsContainer, JScrollPane.VERTICAL_SCROLLBAR_NEVER, JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED), BorderLayout.CENTER);
@@ -3053,7 +2572,7 @@ private JPanel createPatientHeader() {
 
     private void addNewRouteStep() {
         int nextIndex = routeStepsList.size() + 1;
-        String defaultService = (planServiceModel != null && planServiceModel.getRowCount() > 0) ? 
+        String defaultService = (planServiceModel != null && planServiceModel.getRowCount() > 0) ?
                 String.valueOf(planServiceModel.getValueAt(0, 0)) : "Dịch vụ đợt " + nextIndex;
         routeStepsList.add(new DuLieuBuocDieuTri("Đợt " + nextIndex, LocalDate.now().plusDays(nextIndex * 7 - 7).toString(), defaultService));
         rebuildRouteStepsUI();
@@ -3081,16 +2600,15 @@ private JPanel createPatientHeader() {
         panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
         panel.setBackground(new Color(235, 244, 255));
         panel.setBorder(BorderFactory.createCompoundBorder(
-            BorderFactory.createLineBorder(new Color(205, 225, 250)),
-            new EmptyBorder(10, 10, 10, 10)
+                BorderFactory.createLineBorder(new Color(205, 225, 250)),
+                new EmptyBorder(8, 8, 8, 8)
         ));
-        panel.setPreferredSize(new Dimension(170, 170));
-        panel.setMinimumSize(new Dimension(170, 170));
-        panel.setMaximumSize(new Dimension(170, 170));
+        panel.setPreferredSize(new Dimension(160, 145));
+        panel.setMaximumSize(new Dimension(160, 145));
         panel.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 
         JLabel lblNumber = new JLabel(data.title);
-        lblNumber.setFont(new Font("Segoe UI", Font.BOLD, 14));
+        lblNumber.setFont(new Font("Segoe UI", Font.BOLD, 13));
         lblNumber.setForeground(BLUE);
         lblNumber.setAlignmentX(Component.CENTER_ALIGNMENT);
 
@@ -3098,11 +2616,8 @@ private JPanel createPatientHeader() {
         datePickerRoute.setText(data.date);
         datePickerRoute.setEditable(!treatmentPlanReadOnly);
         styleTextField(datePickerRoute);
-        datePickerRoute.setMaximumSize(new Dimension(150, 30));
-
-        datePickerRoute.addActionListener(e -> {
-            data.date = datePickerRoute.getText().trim();
-        });
+        datePickerRoute.setMaximumSize(new Dimension(140, 28));
+        datePickerRoute.addActionListener(e -> data.date = datePickerRoute.getText().trim());
 
         String patientNameText = lblPlanTenBN != null ? lblPlanTenBN.getText().replace("Họ và tên: ", "") : "--";
         JLabel lblPatient = new JLabel("BN: " + patientNameText);
@@ -3117,11 +2632,11 @@ private JPanel createPatientHeader() {
 
         panel.add(Box.createVerticalGlue());
         panel.add(lblNumber);
-        panel.add(Box.createVerticalStrut(6));
-        panel.add(datePickerRoute);
-        panel.add(Box.createVerticalStrut(6));
-        panel.add(lblPatient);
         panel.add(Box.createVerticalStrut(4));
+        panel.add(datePickerRoute);
+        panel.add(Box.createVerticalStrut(4));
+        panel.add(lblPatient);
+        panel.add(Box.createVerticalStrut(2));
         panel.add(lblService);
         panel.add(Box.createVerticalGlue());
 
@@ -3137,12 +2652,12 @@ private JPanel createPatientHeader() {
 
     private void openEditRouteStepDialog(DuLieuBuocDieuTri data, int index) {
         JDialog dialog = new JDialog(SwingUtilities.getWindowAncestor(this), "Chỉnh sửa thông tin " + data.title, Dialog.ModalityType.APPLICATION_MODAL);
-        dialog.setSize(440, 310);
+        dialog.setSize(420, 280);
         dialog.setLocationRelativeTo(this);
-        dialog.setLayout(new BorderLayout(10, 10));
+        dialog.setLayout(new BorderLayout(8, 8));
 
-        JPanel form = new JPanel(new GridLayout(3, 2, 10, 10));
-        form.setBorder(new EmptyBorder(15, 15, 15, 15));
+        JPanel form = new JPanel(new GridLayout(3, 2, 8, 8));
+        form.setBorder(new EmptyBorder(12, 12, 12, 12));
         form.setBackground(Color.WHITE);
 
         JTextField txtTitle = new JTextField(data.title);
@@ -3163,11 +2678,11 @@ private JPanel createPatientHeader() {
              ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 allServices.add(new ServiceComboItem(
-                    rs.getString("maDichVu"),
-                    rs.getString("tenDichVu"),
-                    rs.getString("loaiDieuTri"),
-                    rs.getDouble("donGia"),
-                    rs.getString("donViTinh")
+                        rs.getString("maDichVu"),
+                        rs.getString("tenDichVu"),
+                        rs.getString("loaiDieuTri"),
+                        rs.getDouble("donGia"),
+                        rs.getString("donViTinh")
                 ));
             }
         } catch (Exception ex) {
@@ -3206,21 +2721,21 @@ private JPanel createPatientHeader() {
         form.add(txtTitle);
         form.add(new JLabel("Ngày dự kiến:"));
         form.add(txtDate);
-        
-        JPanel panelServiceWrapper = new JPanel(new BorderLayout(5, 5));
+
+        JPanel panelServiceWrapper = new JPanel(new BorderLayout(4, 4));
         panelServiceWrapper.setOpaque(false);
         panelServiceWrapper.add(cboLoaiDieuTri, BorderLayout.NORTH);
         panelServiceWrapper.add(cboServices, BorderLayout.SOUTH);
 
-        form.add(new JLabel("<html>Loại điều trị &<br>Dịch vụ:</html>"));
+        form.add(new JLabel("Loại điều trị & dịch vụ:"));
         form.add(panelServiceWrapper);
 
         JButton btnSave = createButton("Lưu thay đổi", BLUE);
-        btnSave.setPreferredSize(new Dimension(120, 38));
         btnSave.addActionListener(e -> {
             LocalDate proposedDate;
-            try { proposedDate = LocalDate.parse(txtDate.getText().trim()); }
-            catch (Exception ex) {
+            try {
+                proposedDate = LocalDate.parse(txtDate.getText().trim());
+            } catch (Exception ex) {
                 JOptionPane.showMessageDialog(dialog, "Ngày dự kiến phải theo định dạng yyyy-MM-dd.");
                 return;
             }
@@ -3253,7 +2768,6 @@ private JPanel createPatientHeader() {
 
     private void openAddServiceDialog() {
         Color PINK_BG = new Color(255, 240, 245);
-        Color LIGHT_BLUE = new Color(231, 241, 255);
         Color BORDER_COLOR = new Color(190, 205, 230);
 
         JDialog dialog = new JDialog(
@@ -3263,7 +2777,7 @@ private JPanel createPatientHeader() {
         );
 
         dialog.setUndecorated(true);
-        dialog.setSize(680, 520);
+        dialog.setSize(600, 440);
         dialog.setLocationRelativeTo(this);
         dialog.setLayout(new BorderLayout());
 
@@ -3271,32 +2785,28 @@ private JPanel createPatientHeader() {
         root.setBackground(PINK_BG);
         root.setBorder(BorderFactory.createLineBorder(NAVY, 1));
 
-        JPanel header = new JPanel(new BorderLayout(15, 0));
+        JPanel header = new JPanel(new BorderLayout(10, 0));
         header.setBackground(NAVY);
-        header.setBorder(new EmptyBorder(12, 20, 12, 12));
-        header.setPreferredSize(new Dimension(680, 65));
+        header.setBorder(new EmptyBorder(10, 14, 10, 10));
+        header.setPreferredSize(new Dimension(600, 52));
 
         JLabel lblTitle = new JLabel("Thêm dịch vụ điều trị");
-        lblTitle.setFont(new Font("Segoe UI", Font.BOLD, 22));
+        lblTitle.setFont(new Font("Segoe UI", Font.BOLD, 17));
         lblTitle.setForeground(Color.WHITE);
-
-        JPanel titleArea = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 0));
-        titleArea.setOpaque(false);
-        titleArea.add(lblTitle);
 
         JButton btnClose = new JButton("×");
         styleIndicationButton(btnClose, NAVY, Color.WHITE);
-        btnClose.setFont(new Font("Segoe UI", Font.BOLD, 24));
-        btnClose.setPreferredSize(new Dimension(38, 38));
+        btnClose.setFont(new Font("Segoe UI", Font.BOLD, 20));
+        btnClose.setPreferredSize(new Dimension(34, 34));
         btnClose.setBorderPainted(false);
         btnClose.addActionListener(e -> dialog.dispose());
 
-        header.add(titleArea, BorderLayout.WEST);
+        header.add(lblTitle, BorderLayout.WEST);
         header.add(btnClose, BorderLayout.EAST);
 
         JPanel form = new JPanel(new GridBagLayout());
         form.setBackground(PINK_BG);
-        form.setBorder(new EmptyBorder(15, 25, 15, 25));
+        form.setBorder(new EmptyBorder(12, 16, 12, 16));
 
         JComboBox<String> cboLoaiDieuTri = new JComboBox<>();
         styleComboDialog(cboLoaiDieuTri);
@@ -3309,15 +2819,15 @@ private JPanel createPatientHeader() {
         txtQuantity.setText("1");
 
         JTextArea txtDescription = new JTextArea(2, 20);
-        txtDescription.setFont(new Font("Segoe UI", Font.PLAIN, 15));
+        txtDescription.setFont(new Font("Segoe UI", Font.PLAIN, 13));
         txtDescription.setForeground(NAVY);
         txtDescription.setBackground(Color.WHITE);
         txtDescription.setLineWrap(true);
         txtDescription.setWrapStyleWord(true);
-        txtDescription.setBorder(new EmptyBorder(7, 10, 7, 10));
+        txtDescription.setBorder(new EmptyBorder(6, 10, 6, 10));
         JScrollPane noteScroll = new JScrollPane(txtDescription);
         noteScroll.setBorder(BorderFactory.createLineBorder(BORDER_COLOR));
-        noteScroll.setPreferredSize(new Dimension(390, 55));
+        noteScroll.setPreferredSize(new Dimension(340, 48));
 
         List<ServiceComboItem> allServices = new ArrayList<>();
         try (Connection conn = DBConnection.getConnection();
@@ -3325,11 +2835,11 @@ private JPanel createPatientHeader() {
              ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 allServices.add(new ServiceComboItem(
-                    rs.getString("maDichVu"), 
-                    rs.getString("tenDichVu"), 
-                    rs.getString("loaiDieuTri"),
-                    rs.getDouble("donGia"),
-                    rs.getString("donViTinh")
+                        rs.getString("maDichVu"),
+                        rs.getString("tenDichVu"),
+                        rs.getString("loaiDieuTri"),
+                        rs.getDouble("donGia"),
+                        rs.getString("donViTinh")
                 ));
             }
         } catch (Exception ex) {
@@ -3369,20 +2879,20 @@ private JPanel createPatientHeader() {
 
         addIndicationRow(form, 0, "♧", "Loại điều trị :", cboLoaiDieuTri);
         addIndicationRow(form, 1, "🦷", "Tên dịch vụ :", cboServices);
-        addIndicationRow(form, 2, "🦷", "Răng / vị trí (lấy cao răng không cần) :", txtTooth);
+        addIndicationRow(form, 2, "🦷", "Răng / vị trí :", txtTooth);
         addIndicationRow(form, 3, "▱", "Số lượng :", txtQuantity);
         addIndicationRow(form, 4, "✎", "Ghi chú :", noteScroll);
 
-        JPanel footer = new JPanel(new FlowLayout(FlowLayout.CENTER, 20, 12));
+        JPanel footer = new JPanel(new FlowLayout(FlowLayout.CENTER, 16, 10));
         footer.setBackground(PINK_BG);
         footer.setBorder(new MatteBorder(1, 0, 0, 0, new Color(230, 205, 218)));
 
-        JButton btnOK = new JButton("✓   Xác nhận thêm");
-        btnOK.setPreferredSize(new Dimension(170, 42));
+        JButton btnOK = new JButton("✓ Xác nhận thêm");
+        btnOK.setPreferredSize(new Dimension(150, 36));
         styleIndicationButton(btnOK, NAVY, Color.WHITE);
 
-        JButton btnCancel = new JButton("×   Hủy");
-        btnCancel.setPreferredSize(new Dimension(120, 42));
+        JButton btnCancel = new JButton("× Hủy");
+        btnCancel.setPreferredSize(new Dimension(105, 36));
         styleIndicationButton(btnCancel, Color.WHITE, NAVY);
         btnCancel.setBorder(BorderFactory.createLineBorder(NAVY, 1));
 
@@ -3434,12 +2944,12 @@ private JPanel createPatientHeader() {
 
             if (planServiceModel != null) {
                 planServiceModel.addRow(new Object[]{
-                    selected.tenDV,
-                    rangStr.isEmpty() ? "--" : "Răng " + rangStr,
-                    qty,
-                    selected.donGia,
-                    subTotal,
-                    LocalDate.now().toString()
+                        selected.tenDV,
+                        rangStr.isEmpty() ? "--" : "Răng " + rangStr,
+                        qty,
+                        selected.donGia,
+                        subTotal,
+                        LocalDate.now().toString()
                 });
                 updatePlanTotalsFromServiceTable();
             }
@@ -3465,11 +2975,11 @@ private JPanel createPatientHeader() {
         if (maBenhAn == null || maBenhAn.equals("--") || maBenhAn.isEmpty()) return;
 
         try (Connection conn = DBConnection.getConnection()) {
-            String sqlInfo = 
-                "SELECT kh.tenKH, kh.sdt FROM HoSoBenhAn hs " +
-                "JOIN KhachHang kh ON hs.maKhachHang = kh.maKhachHang " +
-                "WHERE hs.maBenhAn = ?";
-            
+            String sqlInfo =
+                    "SELECT kh.tenKH, kh.sdt FROM HoSoBenhAn hs " +
+                    "JOIN KhachHang kh ON hs.maKhachHang = kh.maKhachHang " +
+                    "WHERE hs.maBenhAn = ?";
+
             try (PreparedStatement ps = conn.prepareStatement(sqlInfo)) {
                 ps.setString(1, maBenhAn);
                 try (ResultSet rs = ps.executeQuery()) {
@@ -3485,12 +2995,12 @@ private JPanel createPatientHeader() {
             if (planServiceModel != null) planServiceModel.setRowCount(0);
             double totalPlanCost = 0;
 
-            String sqlDetails = 
-                "SELECT ctd.maRang, r.tinhTrang, r.chanDoan, dv.tenDichVu, ctd.soLuong, dv.donGia " +
-                "FROM ChiTietChiDinh ctd " +
-                "LEFT JOIN ChiTietKhamRang r ON ctd.maBenhAn = r.maBenhAn AND ctd.maRang = r.maRang " +
-                "LEFT JOIN DichVu dv ON ctd.maDichVu = dv.maDichVu " +
-                "WHERE ctd.maBenhAn = ?";
+            String sqlDetails =
+                    "SELECT ctd.maRang, r.tinhTrang, r.chanDoan, dv.tenDichVu, ctd.soLuong, dv.donGia " +
+                    "FROM ChiTietChiDinh ctd " +
+                    "LEFT JOIN ChiTietKhamRang r ON ctd.maBenhAn = r.maBenhAn AND ctd.maRang = r.maRang " +
+                    "LEFT JOIN DichVu dv ON ctd.maDichVu = dv.maDichVu " +
+                    "WHERE ctd.maBenhAn = ?";
 
             try (PreparedStatement ps = conn.prepareStatement(sqlDetails)) {
                 ps.setString(1, maBenhAn);
@@ -3507,16 +3017,16 @@ private JPanel createPatientHeader() {
                         double lineTotal = unitPrice * quantity;
 
                         planToothModel.addRow(new Object[]{
-                            false,
-                            maRang > 0 ? "Răng " + maRang : "Chung / Không gắn răng",
-                            tinhTrang != null && !tinhTrang.isEmpty() ? tinhTrang : "Chưa cập nhật tình trạng",
-                            chanDoan != null && !chanDoan.isEmpty() ? chanDoan : "Chưa có chẩn đoán",
-                            tenDichVu != null ? tenDichVu : "--"
+                                false,
+                                maRang > 0 ? "Răng " + maRang : "Chung / Không gắn răng",
+                                tinhTrang != null && !tinhTrang.isEmpty() ? tinhTrang : "Chưa cập nhật tình trạng",
+                                chanDoan != null && !chanDoan.isEmpty() ? chanDoan : "Chưa có chẩn đoán",
+                                tenDichVu != null ? tenDichVu : "--"
                         });
                         if (planServiceModel != null) planServiceModel.addRow(new Object[]{
-                            tenDichVu != null ? tenDichVu : "--",
-                            maRang > 0 ? "Răng " + maRang : "Chung / Không gắn răng",
-                            quantity, unitPrice, lineTotal, LocalDate.now().toString()
+                                tenDichVu != null ? tenDichVu : "--",
+                                maRang > 0 ? "Răng " + maRang : "Chung / Không gắn răng",
+                                quantity, unitPrice, lineTotal, LocalDate.now().toString()
                         });
                         totalPlanCost += lineTotal;
                     }
@@ -3528,11 +3038,11 @@ private JPanel createPatientHeader() {
                             try (ResultSet rsFB = psFB.executeQuery()) {
                                 while (rsFB.next()) {
                                     planToothModel.addRow(new Object[]{
-                                        false,
-                                        "Răng " + rsFB.getInt("maRang"),
-                                        rsFB.getString("tinhTrang") != null ? rsFB.getString("tinhTrang") : "Chưa cập nhật",
-                                        rsFB.getString("chanDoan") != null ? rsFB.getString("chanDoan") : "Chưa có",
-                                        "Khám tổng quát"
+                                            false,
+                                            "Răng " + rsFB.getInt("maRang"),
+                                            rsFB.getString("tinhTrang") != null ? rsFB.getString("tinhTrang") : "Chưa cập nhật",
+                                            rsFB.getString("chanDoan") != null ? rsFB.getString("chanDoan") : "Chưa có",
+                                            "Khám tổng quát"
                                     });
                                 }
                             }
@@ -3559,18 +3069,18 @@ private JPanel createPatientHeader() {
                 serviceCount++;
                 String rang = (String) planToothModel.getValueAt(i, 1);
                 String serviceName = (String) planToothModel.getValueAt(i, 4);
-                
+
                 double donGia = getPriceByServiceName(serviceName);
                 double thanhTien = donGia * 1;
                 totalCost += thanhTien;
 
                 planServiceModel.addRow(new Object[]{
-                    serviceName,
-                    rang,
-                    1,
-                    donGia,
-                    thanhTien,
-                    LocalDate.now().toString()
+                        serviceName,
+                        rang,
+                        1,
+                        donGia,
+                        thanhTien,
+                        LocalDate.now().toString()
                 });
             }
         }
@@ -3590,7 +3100,8 @@ private JPanel createPatientHeader() {
         for (int i = 0; i < planServiceModel.getRowCount(); i++) {
             try {
                 totalCost += Double.parseDouble(planServiceModel.getValueAt(i, 4).toString());
-            } catch (Exception ignored) {}
+            } catch (Exception ignored) {
+            }
         }
         if (planServiceModel.getRowCount() > 0) {
             if (lblPlanTongChiPhi != null) lblPlanTongChiPhi.setText(String.format("%,.0f đ", totalCost));
@@ -3622,13 +3133,18 @@ private JPanel createPatientHeader() {
         row.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         GridBagConstraints gbc = new GridBagConstraints();
-        gbc.gridy = 0; gbc.fill = GridBagConstraints.BOTH; gbc.weighty = 1;
-        gbc.insets = new Insets(0, 0, 0, 12);
+        gbc.gridy = 0;
+        gbc.fill = GridBagConstraints.BOTH;
+        gbc.weighty = 1;
+        gbc.insets = new Insets(0, 0, 0, 10);
 
-        gbc.gridx = 0; gbc.weightx = leftRatio;
+        gbc.gridx = 0;
+        gbc.weightx = leftRatio;
         row.add(left, gbc);
 
-        gbc.gridx = 1; gbc.weightx = rightRatio; gbc.insets = new Insets(0, 0, 0, 0);
+        gbc.gridx = 1;
+        gbc.weightx = rightRatio;
+        gbc.insets = new Insets(0, 0, 0, 0);
         row.add(right, gbc);
 
         row.setPreferredSize(new Dimension(1000, height));
@@ -3639,7 +3155,7 @@ private JPanel createPatientHeader() {
 
     private JLabel planText(String text) {
         JLabel label = new JLabel(text);
-        label.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        label.setFont(new Font("Segoe UI", Font.PLAIN, 13));
         label.setForeground(NAVY);
         return label;
     }

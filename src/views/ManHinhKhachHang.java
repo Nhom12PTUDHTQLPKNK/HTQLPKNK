@@ -1,11 +1,9 @@
-
-
 package views;
 
 import controllers.DieuKhienBenhNhan;
-import models.entity.KhachHang;
 import controllers.XuatBangPDF;
 import models.dao.HoSoBenhAnDAO;
+import models.entity.KhachHang;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
@@ -20,7 +18,6 @@ import java.util.regex.Pattern;
 public class ManHinhKhachHang extends JPanel {
 
     private static final Color BLUE_PRIMARY = new Color(11, 95, 204);
-    private static final Color GREEN_ACCENT = new Color(24, 117, 58);
     private static final Color RED_ACCENT = new Color(180, 35, 45);
     private static final Color PINK_ACCENT = new Color(174, 35, 86);
     private static final Color BG_CANVAS = new Color(243, 248, 253);
@@ -36,7 +33,7 @@ public class ManHinhKhachHang extends JPanel {
 
     private JTextField txtCustId, txtCustName, txtPhone, txtAddress;
     private JComboBox<String> cbGender;
-    private JButton btnSave, btnClear;
+    private JButton btnSave, btnClear, btnDelete;
 
     private JPanel tableContainer;
     private CardLayout tableCardLayout;
@@ -58,144 +55,113 @@ public class ManHinhKhachHang extends JPanel {
 
         createCustomerTable();
 
+        JPanel formPanel = createInlineFormPanel();
+
         centerContainer.add(tableContainer, BorderLayout.CENTER);
-        centerContainer.add(createInlineFormPanel(), BorderLayout.EAST);
+        centerContainer.add(formPanel, BorderLayout.EAST);
 
         add(centerContainer, BorderLayout.CENTER);
 
         try {
             refreshPatients();
+            clearForm();
         } catch (SQLException e) {
             showDatabaseError("Không thể tải danh sách khách hàng", e);
         }
     }
 
-// TẠO HEADER nè nghen
+    private void createHeader() {
+        JPanel headerCard = new JPanel() {
+            @Override
+            protected void paintComponent(Graphics g) {
+                super.paintComponent(g);
 
-private void createHeader() {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(
+                        RenderingHints.KEY_ANTIALIASING,
+                        RenderingHints.VALUE_ANTIALIAS_ON);
 
-    // Tạo khung tiêu đề có màu chuyển sắc
-    JPanel headerCard = new JPanel() {
-        @Override
-        protected void paintComponent(Graphics g) {
-            super.paintComponent(g);
+                Color pinkPastel = new Color(255, 232, 243);
+                Color bluePastel = new Color(219, 234, 254);
 
-            Graphics2D g2 = (Graphics2D) g.create();
-            g2.setRenderingHint(
-                    RenderingHints.KEY_ANTIALIASING,
-                    RenderingHints.VALUE_ANTIALIAS_ON);
+                GradientPaint gradient = new GradientPaint(0, 0, pinkPastel, getWidth(), 0, bluePastel);
+                g2.setPaint(gradient);
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 18, 18);
+                g2.setColor(BORDER_LIGHT);
+                g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 18, 18);
+                g2.dispose();
+            }
+        };
 
-            Color pinkPastel = new Color(255, 232, 243);
-            Color bluePastel = new Color(219, 234, 254);
+        headerCard.setOpaque(false);
+        headerCard.setLayout(new BorderLayout(10, 0));
+        headerCard.setBorder(new EmptyBorder(12, 20, 12, 20));
+        headerCard.setPreferredSize(new Dimension(0, 115));
 
-            GradientPaint gradient = new GradientPaint( 0, 0, pinkPastel,getWidth(), 0, bluePastel );
-            g2.setPaint(gradient);
-            g2.fillRoundRect( 0, 0, getWidth(), getHeight(), 18, 18 );
-            g2.setColor(BORDER_LIGHT);
-            g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 18, 18 );
-            g2.dispose();
+        JPanel titleBox = new JPanel(new GridBagLayout());
+        titleBox.setOpaque(false);
+
+        GridBagConstraints titleGbc = new GridBagConstraints();
+        titleGbc.anchor = GridBagConstraints.WEST;
+        titleGbc.insets = new Insets(0, 0, 0, 0);
+
+        JLabel lblIcon = new JLabel();
+        ImageIcon titleIcon = loadImage("/img/rang-tiepnhan.png", 72, 72);
+        lblIcon.setPreferredSize(new Dimension(72, 72));
+
+        if (titleIcon != null) {
+            lblIcon.setIcon(titleIcon);
+        } else {
+            lblIcon.setFont(new Font("Segoe UI Emoji", Font.PLAIN, 35));
+            System.out.println("Không tìm thấy ảnh /img/rang-tiepnhan.png");
         }
-    };
 
-    headerCard.setOpaque(false);
-    headerCard.setLayout(new BorderLayout(10, 0));
-    headerCard.setBorder(new EmptyBorder(12, 20, 12, 20));
-    headerCard.setPreferredSize(new Dimension(0, 115));
+        titleGbc.gridx = 0;
+        titleGbc.gridy = 0;
+        titleGbc.gridheight = 2;
+        titleGbc.insets = new Insets(0, 0, 0, 10);
+        titleBox.add(lblIcon, titleGbc);
 
-    // TIÊU ĐỀ BÊN TRÁI
+        JLabel lblTitle = new JLabel("Quản Lý Danh Mục Khách Hàng");
+        lblTitle.setFont(new Font("Segoe UI", Font.BOLD, 22));
+        lblTitle.setForeground(TEXT_DARK);
 
-    JPanel titleBox = new JPanel(new GridBagLayout());
-    titleBox.setOpaque(false);
+        titleGbc.gridx = 1;
+        titleGbc.gridy = 0;
+        titleGbc.gridheight = 1;
+        titleGbc.insets = new Insets(0, 0, 0, 0);
 
-    GridBagConstraints titleGbc = new GridBagConstraints();
-    titleGbc.anchor = GridBagConstraints.WEST;
-    titleGbc.insets = new Insets(0, 0, 0, 0);
+        titleBox.add(lblTitle, titleGbc);
+        headerCard.add(titleBox, BorderLayout.WEST);
 
-    // Logo
-    JLabel lblIcon = new JLabel();
-    ImageIcon titleIcon = loadImage( "/img/rang-tiepnhan.png", 72, 72);
-    lblIcon.setPreferredSize(new Dimension(72, 72));
+        JPanel toolbarPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        toolbarPanel.setOpaque(false);
 
-    if (titleIcon != null) {
-        lblIcon.setIcon(titleIcon);
-    } else {
-        lblIcon.setFont( new Font("Segoe UI Emoji", Font.PLAIN, 35) );
-        System.out.println( "Không tìm thấy ảnh /img/rang-tiepnhan.png"  );
+        txtSearch = new JTextField(16);
+        txtSearch.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        txtSearch.setPreferredSize(new Dimension(210, 36));
+        txtSearch.setToolTipText("Tìm theo mã khách hàng, tên hoặc số điện thoại");
+        txtSearch.setBorder(
+                BorderFactory.createCompoundBorder(
+                        BorderFactory.createLineBorder(BORDER_LIGHT, 1),
+                        new EmptyBorder(4, 10, 4, 10)));
+
+        txtSearch.addKeyListener(new KeyAdapter() {
+            @Override
+            public void keyReleased(KeyEvent e) {
+                performSearch();
+            }
+        });
+
+        JButton btnSearch = createStaticButton("Tìm", BLUE_PRIMARY, 75);
+        btnSearch.addActionListener(e -> performSearch());
+
+        toolbarPanel.add(txtSearch);
+        toolbarPanel.add(btnSearch);
+
+        headerCard.add(toolbarPanel, BorderLayout.EAST);
+        add(headerCard, BorderLayout.NORTH);
     }
-
-    // Đặt logo ở cột đầu tiên, chiếm 2 hàng
-    titleGbc.gridx = 0;
-    titleGbc.gridy = 0;
-    titleGbc.gridheight = 2;
-    titleGbc.insets = new Insets(0, 0, 0, 10);
-    titleBox.add(lblIcon, titleGbc);
-
-    // Tiêu đề chính
-    JLabel lblTitle = new JLabel( "Quản Lý Danh Mục Khách Hàng");
-    lblTitle.setFont(new Font("Segoe UI", Font.BOLD, 22));
-    lblTitle.setForeground(TEXT_DARK);
-
-    titleGbc.gridx = 1;
-    titleGbc.gridy = 0;
-    titleGbc.gridheight = 1;
-    titleGbc.insets = new Insets(0, 0, 0, 0);
-
-    titleBox.add(lblTitle, titleGbc);
-
-    // Mô tả nằm ngay dưới tiêu đề
-    titleGbc.gridx = 1;
-    titleGbc.gridy = 1;
-    titleGbc.insets = new Insets(4, 0, 0, 0);
-    // Đưa logo và chữ về sát bên trái
-    headerCard.add(titleBox, BorderLayout.WEST);
-
-    // THANH TÌM KIẾM VÀ BTN 
-    JPanel toolbarPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
-
-    toolbarPanel.setOpaque(false);
-    // Ô tìm kiếm
-    txtSearch = new JTextField(14);
-    txtSearch.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-    txtSearch.setPreferredSize(new Dimension(190, 36));
-    txtSearch.setToolTipText( "Tìm theo mã khách hàng, tên hoặc số điện thoại");
-    txtSearch.setBorder(
-            BorderFactory.createCompoundBorder(
-                    BorderFactory.createLineBorder(BORDER_LIGHT, 1),
-                    new EmptyBorder(4, 10, 4, 10)) );
-
-    txtSearch.addKeyListener(new KeyAdapter() {
-        @Override
-        public void keyReleased(KeyEvent e) {
-            performSearch();
-        }
-    });
-
-    // btn Tìm
-    JButton btnSearch = createStaticButton("Tìm", BLUE_PRIMARY, 65);
-
-    btnSearch.addActionListener(e -> performSearch());
-
-    // btn Sửa
-    JButton btnEdit = createStaticButton("Sửa", GREEN_ACCENT, 65);
-
-    btnEdit.addActionListener( e -> loadDataToFormForEdit());
-
-    // btn Xóa
-    JButton btnDelete = createStaticButton(   "Xóa", RED_ACCENT, 65 );
-
-    btnDelete.addActionListener( e -> performDelete());
-
-    toolbarPanel.add(txtSearch);
-    toolbarPanel.add(btnSearch);
-    toolbarPanel.add(btnEdit);
-    toolbarPanel.add(btnDelete);
-
-    // Đưa thanh tìm kiếm và button về bên phải
-    headerCard.add(toolbarPanel, BorderLayout.EAST);
-
-    // Thêm header vào giao diện
-    add(headerCard, BorderLayout.NORTH);
-}
 
     private void createCustomerTable() {
         String[] columns = {
@@ -224,17 +190,9 @@ private void createHeader() {
 
         styleTable(table);
 
-        // giới tính
-        table.getColumnModel().getColumn(2)
-                .setCellRenderer(new BoVeGioiTinh());
-
-        //nút lịch sử khám
-        table.getColumnModel().getColumn(7)
-                .setCellRenderer(new BoVeNutLichSu());
-
-        // Editor nút lịch sử khám
-        table.getColumnModel().getColumn(7)
-                .setCellEditor(new BoSuaNutLichSu());
+        table.getColumnModel().getColumn(2).setCellRenderer(new BoVeGioiTinh());
+        table.getColumnModel().getColumn(7).setCellRenderer(new BoVeNutLichSu());
+        table.getColumnModel().getColumn(7).setCellEditor(new BoSuaNutLichSu());
 
         table.getColumnModel().getColumn(0).setPreferredWidth(85);
         table.getColumnModel().getColumn(1).setPreferredWidth(155);
@@ -255,7 +213,6 @@ private void createHeader() {
         scrollPane.setBorder(BorderFactory.createLineBorder(BORDER_LIGHT, 1));
         scrollPane.getViewport().setBackground(CARD_BG);
 
-        // Khu vực bảng và hình minh họa khi trống
         tableCardLayout = new CardLayout();
         tableContainer = new JPanel(tableCardLayout);
         tableContainer.setOpaque(false);
@@ -265,7 +222,6 @@ private void createHeader() {
 
         tableCardLayout.show(tableContainer, "EMPTY");
     }
-
 
     private JPanel createEmptyPanel() {
         JPanel panel = new JPanel(new GridBagLayout());
@@ -284,9 +240,7 @@ private void createHeader() {
         lblTitle.setForeground(TEXT_DARK);
         lblTitle.setAlignmentX(Component.CENTER_ALIGNMENT);
 
-        JLabel lblDescription = new JLabel(
-                "Danh sách khách hàng sẽ xuất hiện tại đây."
-        );
+        JLabel lblDescription = new JLabel("Danh sách khách hàng sẽ xuất hiện tại đây.");
         lblDescription.setFont(new Font("Segoe UI", Font.PLAIN, 13));
         lblDescription.setForeground(MUTED);
         lblDescription.setAlignmentX(Component.CENTER_ALIGNMENT);
@@ -298,7 +252,6 @@ private void createHeader() {
         content.add(lblDescription);
 
         panel.add(content);
-
         return panel;
     }
 
@@ -310,10 +263,7 @@ private void createHeader() {
         }
     }
 
-    // forrmr
-
     private JPanel createInlineFormPanel() {
-
         JPanel panel = new JPanel() {
             @Override
             protected void paintComponent(Graphics g) {
@@ -353,6 +303,9 @@ private void createHeader() {
         panel.add(Box.createVerticalStrut(14));
 
         txtCustId = addFieldToForm(panel, "Mã khách hàng:");
+        txtCustId.setEditable(false);
+        txtCustId.setBackground(new Color(243, 248, 253));
+
         txtCustName = addFieldToForm(panel, "Họ và tên:");
 
         JLabel lblGen = createFieldLabel("Giới tính:");
@@ -360,12 +313,10 @@ private void createHeader() {
         panel.add(Box.createVerticalStrut(4));
 
         cbGender = new JComboBox<>(new String[]{"Nam", "Nữ"});
-
         cbGender.setFont(new Font("Segoe UI", Font.PLAIN, 13));
         cbGender.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
         cbGender.setAlignmentX(Component.LEFT_ALIGNMENT);
         cbGender.setBackground(Color.WHITE);
-
         cbGender.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(BORDER_LIGHT, 1),
                 new EmptyBorder(3, 7, 3, 7)
@@ -377,24 +328,22 @@ private void createHeader() {
         txtPhone = addFieldToForm(panel, "Số điện thoại:");
         txtAddress = addFieldToForm(panel, "Địa chỉ:");
 
-        JPanel btnBox = new JPanel(new GridLayout(1, 2, 10, 0));
+        JPanel btnBox = new JPanel(new GridLayout(1, 3, 8, 0));
         btnBox.setOpaque(false);
         btnBox.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
         btnBox.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        btnSave = createStaticButton(
-                "Lưu", BLUE_PRIMARY, Integer.MAX_VALUE
-        );
-
-        btnClear = createStaticButton(
-                "Làm mới", PINK_ACCENT, Integer.MAX_VALUE
-        );
+        btnSave = createStaticButton("Lưu", BLUE_PRIMARY, Integer.MAX_VALUE);
+        btnClear = createStaticButton("Làm mới", PINK_ACCENT, Integer.MAX_VALUE);
+        btnDelete = createStaticButton("Xóa", RED_ACCENT, Integer.MAX_VALUE);
 
         btnSave.addActionListener(e -> performSave());
         btnClear.addActionListener(e -> clearForm());
+        btnDelete.addActionListener(e -> performDelete());
 
         btnBox.add(btnSave);
         btnBox.add(btnClear);
+        btnBox.add(btnDelete);
 
         panel.add(btnBox);
 
@@ -409,9 +358,7 @@ private void createHeader() {
         return lbl;
     }
 
-    private JTextField addFieldToForm(
-            JPanel form, String labelText
-    ) {
+    private JTextField addFieldToForm(JPanel form, String labelText) {
         form.add(createFieldLabel(labelText));
         form.add(Box.createVerticalStrut(4));
 
@@ -431,11 +378,7 @@ private void createHeader() {
         return txt;
     }
 
-    // BUTTON
-
-    private JButton createStaticButton(
-            String text, Color bg, int width
-    ) {
+    private JButton createStaticButton(String text, Color bg, int width) {
         JButton btn = new JButton(text) {
             @Override
             protected void paintComponent(Graphics g) {
@@ -472,18 +415,13 @@ private void createHeader() {
         return btn;
     }
 
-    // style bảng
-
     private void styleTable(JTable table) {
-
         table.setRowHeight(42);
         table.setFont(new Font("Segoe UI", Font.PLAIN, 13));
         table.setForeground(TEXT_DARK);
-
         table.setGridColor(new Color(240, 244, 248));
         table.setSelectionBackground(new Color(225, 240, 255));
         table.setSelectionForeground(TEXT_DARK);
-
         table.setFillsViewportHeight(true);
 
         JTableHeader header = table.getTableHeader();
@@ -494,10 +432,7 @@ private void createHeader() {
         header.setReorderingAllowed(false);
     }
 
-    // gioi tinh xanh hong
-
     private class BoVeGioiTinh extends DefaultTableCellRenderer {
-
         @Override
         public Component getTableCellRendererComponent(
                 JTable table,
@@ -519,8 +454,7 @@ private void createHeader() {
                 lbl.setBackground(table.getSelectionBackground());
                 lbl.setForeground(TEXT_DARK);
             } else {
-                String gender = value == null
-                        ? "" : value.toString();
+                String gender = value == null ? "" : value.toString();
 
                 if ("Nữ".equalsIgnoreCase(gender)) {
                     lbl.setBackground(new Color(255, 235, 244));
@@ -538,19 +472,14 @@ private void createHeader() {
         }
     }
 
-
-    private class BoVeNutLichSu extends JButton
-            implements TableCellRenderer {
-
+    private class BoVeNutLichSu extends JButton implements TableCellRenderer {
         public BoVeNutLichSu() {
             setText("Lịch sử");
             setFont(new Font("Segoe UI", Font.BOLD, 11));
             setForeground(BLUE_PRIMARY);
             setBackground(new Color(232, 243, 255));
             setFocusPainted(false);
-            setBorder(BorderFactory.createLineBorder(
-                    new Color(200, 225, 255)
-            ));
+            setBorder(BorderFactory.createLineBorder(new Color(200, 225, 255)));
         }
 
         @Override
@@ -576,11 +505,7 @@ private void createHeader() {
         }
     }
 
-    // nút lưu ls
-
-    private class BoSuaNutLichSu extends AbstractCellEditor
-            implements TableCellEditor {
-
+    private class BoSuaNutLichSu extends AbstractCellEditor implements TableCellEditor {
         private final JButton button = new JButton();
         private String customerId;
 
@@ -589,13 +514,10 @@ private void createHeader() {
             button.setForeground(BLUE_PRIMARY);
             button.setBackground(new Color(232, 243, 255));
             button.setFocusPainted(false);
-            button.setBorder(BorderFactory.createLineBorder(
-                    new Color(200, 225, 255)
-            ));
+            button.setBorder(BorderFactory.createLineBorder(new Color(200, 225, 255)));
 
             button.addActionListener(e -> {
                 fireEditingStopped();
-
                 if (customerId != null) {
                     showMedicalHistory(customerId);
                 }
@@ -611,13 +533,9 @@ private void createHeader() {
                 int column
         ) {
             int modelRow = table.convertRowIndexToModel(row);
-
-            customerId = tableModel.getValueAt(
-                    modelRow, 0
-            ).toString();
+            customerId = tableModel.getValueAt(modelRow, 0).toString();
 
             ImageIcon icon = loadImage("/img/TimKiem.png", 16, 16);
-
             if (icon != null) {
                 button.setIcon(icon);
                 button.setText("");
@@ -635,16 +553,11 @@ private void createHeader() {
         }
     }
 
-    // ls khám/ hs bệnh án
-
     private void showMedicalHistory(String customerId) {
-
         String customerName = "";
 
         for (int i = 0; i < tableModel.getRowCount(); i++) {
-            if (customerId.equals(
-                    tableModel.getValueAt(i, 0).toString()
-            )) {
+            if (customerId.equals(tableModel.getValueAt(i, 0).toString())) {
                 customerName = tableModel.getValueAt(i, 1).toString();
                 break;
             }
@@ -691,9 +604,7 @@ private void createHeader() {
                 "Trạng thái"
         };
 
-        DefaultTableModel historyModel = new DefaultTableModel(
-                columns, 0
-        ) {
+        DefaultTableModel historyModel = new DefaultTableModel(columns, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
                 return false;
@@ -702,7 +613,6 @@ private void createHeader() {
 
         JTable historyTable = new JTable(historyModel);
         styleTable(historyTable);
-
         historyTable.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
 
         historyTable.getColumnModel().getColumn(0).setPreferredWidth(90);
@@ -719,7 +629,6 @@ private void createHeader() {
         JPanel content = new JPanel(new BorderLayout(0, 10));
         content.setBackground(CARD_BG);
         content.setBorder(new EmptyBorder(10, 15, 10, 15));
-
         content.add(scrollPane, BorderLayout.CENTER);
 
         JLabel lblImageNote = new JLabel(
@@ -727,21 +636,15 @@ private void createHeader() {
         );
         lblImageNote.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         lblImageNote.setForeground(MUTED);
-
         content.add(lblImageNote, BorderLayout.SOUTH);
 
         dialog.add(content, BorderLayout.CENTER);
 
-        JPanel footer = new JPanel(
-                new FlowLayout(FlowLayout.RIGHT)
-        );
+        JPanel footer = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         footer.setOpaque(false);
         footer.setBorder(new EmptyBorder(0, 10, 12, 15));
 
-        JButton btnClose = createStaticButton(
-                "Đóng", BLUE_PRIMARY, 90
-        );
-
+        JButton btnClose = createStaticButton("Đóng", BLUE_PRIMARY, 90);
         btnClose.addActionListener(e -> dialog.dispose());
 
         footer.add(btnClose);
@@ -749,27 +652,24 @@ private void createHeader() {
 
         try {
             for (Object[] record : new HoSoBenhAnDAO().getCustomerHistory(customerId)) {
-                    Date sqlDate = (Date) record[1];
+                Date sqlDate = (Date) record[1];
+                String date = sqlDate == null
+                        ? ""
+                        : new SimpleDateFormat("dd/MM/yyyy").format(sqlDate);
 
-                    String date = sqlDate == null
-                            ? ""
-                            : new SimpleDateFormat("dd/MM/yyyy")
-                                    .format(sqlDate);
+                String doctor = (String) record[2];
+                if (doctor == null) {
+                    doctor = "Chưa có thông tin";
+                }
 
-                    String doctor = (String) record[2];
-
-                    if (doctor == null) {
-                        doctor = "Chưa có thông tin";
-                    }
-
-                    historyModel.addRow(new Object[]{
-                            record[0],
-                            date,
-                            doctor,
-                            record[3],
-                            record[4],
-                            record[5]
-                    });
+                historyModel.addRow(new Object[]{
+                        record[0],
+                        date,
+                        doctor,
+                        record[3],
+                        record[4],
+                        record[5]
+                });
             }
 
             if (historyModel.getRowCount() == 0) {
@@ -788,32 +688,70 @@ private void createHeader() {
         dialog.setVisible(true);
     }
 
-    // tìm
-
     private void performSearch() {
-
         String keyword = txtSearch.getText().trim();
-
         if (keyword.isEmpty()) {
             rowSorter.setRowFilter(null);
         } else {
-            rowSorter.setRowFilter(
-                    RowFilter.regexFilter(
-                            "(?i)" + Pattern.quote(keyword)
-                    )
-            );
+            rowSorter.setRowFilter(RowFilter.regexFilter("(?i)" + Pattern.quote(keyword)));
         }
     }
 
-    // xóa form
+    private String generateNextCustomerId() {
+        int maxNumber = 0;
+
+        for (int i = 0; i < tableModel.getRowCount(); i++) {
+            Object rawId = tableModel.getValueAt(i, 0);
+            if (rawId == null) {
+                continue;
+            }
+            String code = rawId.toString().trim().toUpperCase();
+            if (code.startsWith("KH")) {
+                String digits = code.substring(2).replaceAll("\\D", "");
+                if (!digits.isEmpty()) {
+                    try {
+                        int num = Integer.parseInt(digits);
+                        if (num > maxNumber) {
+                            maxNumber = num;
+                        }
+                    } catch (NumberFormatException ignored) {
+                    }
+                }
+            }
+        }
+
+        try {
+            for (KhachHang patient : patientController.getPatients()) {
+                if (patient == null || patient.getMaKhachHang() == null) {
+                    continue;
+                }
+                String code = patient.getMaKhachHang().trim().toUpperCase();
+                if (code.startsWith("KH")) {
+                    String digits = code.substring(2).replaceAll("\\D", "");
+                    if (!digits.isEmpty()) {
+                        try {
+                            int num = Integer.parseInt(digits);
+                            if (num > maxNumber) {
+                                maxNumber = num;
+                            }
+                        } catch (NumberFormatException ignored) {
+                        }
+                    }
+                }
+            }
+        } catch (SQLException ignored) {
+        }
+
+        return String.format("KH%03d", maxNumber + 1);
+    }
 
     private void clearForm() {
-
         isEditing = false;
         selectedRowIndex = -1;
 
-        txtCustId.setText("");
         txtCustId.setEnabled(true);
+        txtCustId.setEditable(false);
+        txtCustId.setText(generateNextCustomerId());
 
         txtCustName.setText("");
         cbGender.setSelectedIndex(0);
@@ -823,30 +761,20 @@ private void createHeader() {
         table.clearSelection();
     }
 
-    //tải DL dô form
     private void loadDataToFormForEdit() {
-
         int viewRow = table.getSelectedRow();
-
         if (viewRow == -1) {
             return;
         }
 
         selectedRowIndex = table.convertRowIndexToModel(viewRow);
 
-        txtCustId.setText(
-                tableModel.getValueAt(selectedRowIndex, 0).toString()
-        );
-
+        txtCustId.setText(tableModel.getValueAt(selectedRowIndex, 0).toString());
+        txtCustId.setEditable(false);
         txtCustId.setEnabled(false);
 
-        txtCustName.setText(
-                tableModel.getValueAt(selectedRowIndex, 1).toString()
-        );
-
-        cbGender.setSelectedItem(
-                tableModel.getValueAt(selectedRowIndex, 2)
-        );
+        txtCustName.setText(tableModel.getValueAt(selectedRowIndex, 1).toString());
+        cbGender.setSelectedItem(tableModel.getValueAt(selectedRowIndex, 2));
 
         Object phone = tableModel.getValueAt(selectedRowIndex, 3);
         Object address = tableModel.getValueAt(selectedRowIndex, 4);
@@ -857,10 +785,13 @@ private void createHeader() {
         isEditing = true;
     }
 
-  //lưu
     private void performSave() {
-
         String id = txtCustId.getText().trim();
+        if (id.isEmpty() && !isEditing) {
+            id = generateNextCustomerId();
+            txtCustId.setText(id);
+        }
+
         String name = txtCustName.getText().trim();
         String gender = (String) cbGender.getSelectedItem();
         String phone = txtPhone.getText().trim();
@@ -869,7 +800,7 @@ private void createHeader() {
         if (id.isEmpty() || name.isEmpty()) {
             JOptionPane.showMessageDialog(
                     this,
-                    "Vui lòng nhập Mã và Họ tên khách hàng!",
+                    "Vui lòng nhập Họ tên khách hàng!",
                     "Cảnh báo",
                     JOptionPane.WARNING_MESSAGE
             );
@@ -877,7 +808,6 @@ private void createHeader() {
         }
 
         KhachHang patient = new KhachHang();
-
         patient.setMaKhachHang(id);
         patient.setTenKH(name);
         patient.setGioiTinh(gender);
@@ -887,7 +817,6 @@ private void createHeader() {
         boolean editing = isEditing;
 
         try {
-
             boolean saved = editing
                     ? patientController.updatePatient(patient)
                     : patientController.addPatient(patient);
@@ -902,23 +831,18 @@ private void createHeader() {
                 return;
             }
 
-            clearForm();
-
             try {
                 refreshPatients();
             } catch (SQLException e) {
-                showDatabaseError(
-                        "Đã lưu khách hàng nhưng không thể tải lại danh sách",
-                        e
-                );
+                showDatabaseError("Đã lưu khách hàng nhưng không thể tải lại danh sách", e);
                 return;
             }
 
+            clearForm();
+
             JOptionPane.showMessageDialog(
                     this,
-                    editing
-                            ? "Cập nhật khách hàng thành công!"
-                            : "Thêm khách hàng thành công!",
+                    editing ? "Cập nhật khách hàng thành công!" : "Thêm khách hàng thành công!",
                     "Thông báo",
                     JOptionPane.INFORMATION_MESSAGE
             );
@@ -928,39 +852,37 @@ private void createHeader() {
         }
     }
 
-    //xóa 
     private void performDelete() {
-
         int viewRow = table.getSelectedRow();
+        String customerId = "";
 
-        if (viewRow == -1) {
+        if (viewRow != -1) {
+            int modelRow = table.convertRowIndexToModel(viewRow);
+            customerId = tableModel.getValueAt(modelRow, 0).toString();
+        } else if (isEditing && !txtCustId.getText().trim().isEmpty()) {
+            customerId = txtCustId.getText().trim();
+        }
+
+        if (customerId.isEmpty()) {
             JOptionPane.showMessageDialog(
                     this,
-                    "Vui lòng chọn dòng cần xóa trên bảng!",
+                    "Vui lòng chọn khách hàng cần xóa trên bảng!",
                     "Thông báo",
                     JOptionPane.WARNING_MESSAGE
             );
             return;
         }
 
-        int modelRow = table.convertRowIndexToModel(viewRow);
-
         int confirm = JOptionPane.showConfirmDialog(
                 this,
-                "Bạn có chắc chắn muốn xóa khách hàng này?",
+                "Bạn có chắc chắn muốn xóa khách hàng " + customerId + "?",
                 "Xác nhận",
                 JOptionPane.YES_NO_OPTION,
                 JOptionPane.WARNING_MESSAGE
         );
 
         if (confirm == JOptionPane.YES_OPTION) {
-
-            String customerId = tableModel.getValueAt(
-                    modelRow, 0
-            ).toString();
-
             try {
-
                 if (!patientController.deletePatient(customerId)) {
                     JOptionPane.showMessageDialog(
                             this,
@@ -971,17 +893,14 @@ private void createHeader() {
                     return;
                 }
 
-                clearForm();
-
                 try {
                     refreshPatients();
                 } catch (SQLException e) {
-                    showDatabaseError(
-                            "Đã xóa khách hàng nhưng không thể tải lại danh sách",
-                            e
-                    );
+                    showDatabaseError("Đã xóa khách hàng nhưng không thể tải lại danh sách", e);
                     return;
                 }
+
+                clearForm();
 
                 JOptionPane.showMessageDialog(
                         this,
@@ -996,15 +915,12 @@ private void createHeader() {
         }
     }
 
-    //làm mới
     public void refreshPatients() throws SQLException {
-
         List<KhachHang> patients = patientController.getPatients();
 
         tableModel.setRowCount(0);
 
         for (KhachHang patient : patients) {
-
             tableModel.addRow(new Object[]{
                     patient.getMaKhachHang(),
                     patient.getTenKH(),
@@ -1024,34 +940,23 @@ private void createHeader() {
     private String hangKhachHang(int diem) {
         return diem >= 200 ? "Vàng" : diem >= 100 ? "Bạc" : diem >= 50 ? "Đồng" : "Thành viên";
     }
-//xóa
 
-    private ImageIcon loadImage(
-            String path, int width, int height
-    ) {
+    private ImageIcon loadImage(String path, int width, int height) {
         java.net.URL url = getClass().getResource(path);
-
         if (url == null) {
             return null;
         }
-
         ImageIcon original = new ImageIcon(url);
-
         Image image = original.getImage().getScaledInstance(
                 width,
                 height,
                 Image.SCALE_SMOOTH
         );
-
         return new ImageIcon(image);
     }
 
-   //database nếu lỗi
-    private void showDatabaseError(
-            String action, SQLException error
-    ) {
+    private void showDatabaseError(String action, SQLException error) {
         System.err.println(action + ": " + error.getMessage());
-
         JOptionPane.showMessageDialog(
                 this,
                 action + ". Vui lòng kiểm tra kết nối cơ sở dữ liệu.",
@@ -1060,4 +965,3 @@ private void createHeader() {
         );
     }
 }
-

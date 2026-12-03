@@ -38,12 +38,14 @@ public class ManHinhCapNhatNhanSuTaiKhoan extends JPanel {
     };
     private final JTable table = new JTable(model);
     private final JTextField search = new JTextField();
-    private final JTextField id = new JTextField(), name = new JTextField(), username = new JTextField();
+    private final JComboBox<String> id = new JComboBox<>();
+    private final JTextField name = new JTextField(), username = new JTextField();
     private final JTextField phone = new JTextField(), salary = new JTextField();
     private final JPasswordField password = new JPasswordField();
     private final JComboBox<String> role = new JComboBox<>();
     private final JComboBox<String> status = new JComboBox<>(new String[]{"Hoạt động", "Tạm khóa"});
     private boolean editing;
+    private boolean syncingIdCombo;
     private String originalUsername;
     private JButton saveButton;
     private JButton deleteButton;
@@ -60,6 +62,10 @@ public class ManHinhCapNhatNhanSuTaiKhoan extends JPanel {
     private final JLabel lblMode = new JLabel("Đang thêm nhân sự mới");
 
     public ManHinhCapNhatNhanSuTaiKhoan() {
+        id.setEditable(true);
+        id.addActionListener(e -> {
+            if (!syncingIdCombo) handleIdComboSelection();
+        });
         try {
             for (String roleName : new ChucVuDAO().getNames()) role.addItem(roleName);
         } catch (SQLException ex) {
@@ -352,7 +358,6 @@ public class ManHinhCapNhatNhanSuTaiKhoan extends JPanel {
         title.setFont(new Font("Segoe UI", Font.BOLD, 17));
         title.setForeground(TEXT);
         title.setAlignmentX(Component.LEFT_ALIGNMENT);
-        JLabel subtitle = new JLabel("Nhập hoặc cập nhật dữ liệu SQL Server");
         // nhãn trạng thái biểu mẫu (thêm mới / đang sửa)
         lblMode.setFont(new Font("Segoe UI", Font.BOLD, 11));
         lblMode.setOpaque(true);
@@ -376,7 +381,7 @@ public class ManHinhCapNhatNhanSuTaiKhoan extends JPanel {
         addField(fields, "Số điện thoại", phone);
         addField(fields, "Mức lương (VNĐ)", salary);
         addField(fields, "Trạng thái tài khoản", status);
-        id.setToolTipText("Mã nhân viên mới phải chưa tồn tại trong SQL Server");
+        id.setToolTipText("Chọn mã nhân viên có sẵn để xem/sửa hoặc nhập mã mới để thêm");
 
         JScrollPane formScroll = new JScrollPane(fields);
         formScroll.setBorder(null);
@@ -553,7 +558,7 @@ public class ManHinhCapNhatNhanSuTaiKhoan extends JPanel {
     // cập nhật nhãn chế độ của biểu mẫu
     private void updateModeLabel() {
         if (editing) {
-            lblMode.setText("Đang chỉnh sửa: " + id.getText().trim());
+            lblMode.setText("Đang chỉnh sửa: " + getStaffIdInput());
             lblMode.setForeground(new Color(160, 110, 10));
             lblMode.setBackground(new Color(255, 245, 225));
         } else {
@@ -563,9 +568,101 @@ public class ManHinhCapNhatNhanSuTaiKhoan extends JPanel {
         }
     }
 
+    private String getStaffIdInput() {
+        if (id.isEditable() && id.getEditor() != null) {
+            Object editorValue = id.getEditor().getItem();
+            return editorValue == null ? "" : editorValue.toString().trim();
+        }
+        Object selected = id.getSelectedItem();
+        return selected == null ? "" : selected.toString().trim();
+    }
+
+    private void refreshIdComboItems() {
+        syncingIdCombo = true;
+        try {
+            String current = getStaffIdInput();
+            id.removeAllItems();
+            id.addItem("");
+            for (int i = 0; i < model.getRowCount(); i++) {
+                String code = String.valueOf(model.getValueAt(i, 0)).trim();
+                if (!code.isEmpty()) id.addItem(code);
+            }
+            id.setSelectedItem(current);
+            if (id.isEditable() && id.getEditor() != null) {
+                id.getEditor().setItem(current);
+            }
+        } finally {
+            syncingIdCombo = false;
+        }
+    }
+
+    private int findModelRowByStaffId(String staffId) {
+        if (staffId == null || staffId.isEmpty()) return -1;
+        for (int i = 0; i < model.getRowCount(); i++) {
+            if (staffId.equalsIgnoreCase(String.valueOf(model.getValueAt(i, 0)).trim())) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    private void handleIdComboSelection() {
+        if (!id.isEnabled()) return;
+        String chosenId = getStaffIdInput();
+        int modelRow = findModelRowByStaffId(chosenId);
+        if (modelRow >= 0) {
+            populateFormFromModelRow(modelRow);
+            int viewRow = table.convertRowIndexToView(modelRow);
+            if (viewRow >= 0) {
+                table.setRowSelectionInterval(viewRow, viewRow);
+            }
+        } else {
+            editing = false;
+            originalUsername = null;
+            if (deleteButton != null) deleteButton.setEnabled(false);
+            updateModeLabel();
+        }
+    }
+
+    private void populateFormFromModelRow(int row) {
+        editing = true;
+        String staffId = String.valueOf(model.getValueAt(row, 0)).trim();
+        syncingIdCombo = true;
+        try {
+            id.setSelectedItem(staffId);
+            if (id.getEditor() != null) {
+                id.getEditor().setItem(staffId);
+            }
+        } finally {
+            syncingIdCombo = false;
+        }
+        name.setText(String.valueOf(model.getValueAt(row, 1)));
+        originalUsername = (String) model.getValueAt(row, 2);
+        username.setText(originalUsername == null ? "" : originalUsername);
+        role.setSelectedItem(model.getValueAt(row, 3));
+        phone.setText(model.getValueAt(row, 4) == null ? "" : String.valueOf(model.getValueAt(row, 4)));
+        salary.setText(model.getValueAt(row, 5) == null ? "" : String.valueOf(model.getValueAt(row, 5)));
+        String accountStatus = String.valueOf(model.getValueAt(row, 6));
+        status.setSelectedItem("Chưa cấp tài khoản".equals(accountStatus) ? "Hoạt động" : accountStatus);
+        password.setText("");
+        id.setEnabled(false);
+        boolean protectedAccount = KiemSoatTruyCap.isProtectedAdministrator(originalUsername, String.valueOf(model.getValueAt(row, 3)));
+        username.setEditable(!protectedAccount);
+        role.setEnabled(!protectedAccount);
+        status.setEnabled(!protectedAccount);
+        name.setEditable(!protectedAccount);
+        phone.setEditable(!protectedAccount);
+        salary.setEditable(!protectedAccount);
+        password.setEditable(!protectedAccount);
+        if (saveButton != null) saveButton.setEnabled(KiemSoatTruyCap.isAdministrator() && !protectedAccount);
+        if (deleteButton != null) deleteButton.setEnabled(KiemSoatTruyCap.isAdministrator() && !protectedAccount);
+        updateModeLabel();
+    }
+
     private void reload() {
         model.setRowCount(0);
         if (!KiemSoatTruyCap.isAdministrator()) {
+            refreshIdComboItems();
             updateStats();
             showError("Chỉ tài khoản admin mới được xem và quản lý nhân sự/tài khoản.");
             return;
@@ -576,6 +673,7 @@ public class ManHinhCapNhatNhanSuTaiKhoan extends JPanel {
         } catch (SQLException ex) {
             showError("Không tải được dữ liệu từ SQL Server: " + ex.getMessage());
         }
+        refreshIdComboItems();
         updateStats();
     }
 
@@ -603,35 +701,13 @@ public class ManHinhCapNhatNhanSuTaiKhoan extends JPanel {
         int viewRow = table.getSelectedRow();
         if (viewRow < 0) return;
         int row = table.convertRowIndexToModel(viewRow);
-        editing = true;
-        id.setText(String.valueOf(model.getValueAt(row, 0)));
-        name.setText(String.valueOf(model.getValueAt(row, 1)));
-        originalUsername = (String) model.getValueAt(row, 2);
-        username.setText(originalUsername == null ? "" : originalUsername);
-        role.setSelectedItem(model.getValueAt(row, 3));
-        phone.setText(model.getValueAt(row, 4) == null ? "" : String.valueOf(model.getValueAt(row, 4)));
-        salary.setText(model.getValueAt(row, 5) == null ? "" : String.valueOf(model.getValueAt(row, 5)));
-        String accountStatus = String.valueOf(model.getValueAt(row, 6));
-        status.setSelectedItem("Chưa cấp tài khoản".equals(accountStatus) ? "Hoạt động" : accountStatus);
-        password.setText("");
-        id.setEditable(false);
-        boolean protectedAccount = KiemSoatTruyCap.isProtectedAdministrator(originalUsername, String.valueOf(model.getValueAt(row, 3)));
-        username.setEditable(!protectedAccount);
-        role.setEnabled(!protectedAccount);
-        status.setEnabled(!protectedAccount);
-        name.setEditable(!protectedAccount);
-        phone.setEditable(!protectedAccount);
-        salary.setEditable(!protectedAccount);
-        password.setEditable(!protectedAccount);
-        if (saveButton != null) saveButton.setEnabled(KiemSoatTruyCap.isAdministrator() && !protectedAccount);
-        if (deleteButton != null) deleteButton.setEnabled(KiemSoatTruyCap.isAdministrator() && !protectedAccount);
-        updateModeLabel();
+        populateFormFromModelRow(row);
     }
 
     private void save() {
         try {
             double amount = salary.getText().trim().isEmpty() ? 0 : Double.parseDouble(salary.getText().trim().replace(",", ""));
-            dao.save(id.getText().trim(), name.getText().trim(), username.getText().trim(), new String(password.getPassword()),
+            dao.save(getStaffIdInput(), name.getText().trim(), username.getText().trim(), new String(password.getPassword()),
                     (String) role.getSelectedItem(), phone.getText().trim(), amount,
                     "Hoạt động".equals(status.getSelectedItem()), editing, originalUsername);
             JOptionPane.showMessageDialog(this, "Đã lưu nhân sự và tài khoản vào SQL Server.");
@@ -667,9 +743,19 @@ public class ManHinhCapNhatNhanSuTaiKhoan extends JPanel {
     private void clearForm() {
         editing = false;
         originalUsername = null;
-        for (JTextField field : new JTextField[]{id, name, username, phone, salary}) field.setText("");
+        for (JTextField field : new JTextField[]{name, username, phone, salary}) field.setText("");
         password.setText("");
+        id.setEnabled(true);
         id.setEditable(true);
+        syncingIdCombo = true;
+        try {
+            id.setSelectedItem("");
+            if (id.getEditor() != null) {
+                id.getEditor().setItem("");
+            }
+        } finally {
+            syncingIdCombo = false;
+        }
         username.setEditable(true);
         role.setEnabled(true);
         status.setEnabled(true);

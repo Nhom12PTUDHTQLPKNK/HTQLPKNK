@@ -1,4 +1,3 @@
-
 package views;
 
 import controllers.TruongChonNgay;
@@ -10,13 +9,13 @@ import javax.swing.border.EmptyBorder;
 import java.awt.*;
 import java.sql.SQLException;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.stream.Collectors;
 
 public class ManHinhKhuyenMai extends JPanel {
 
     private static final Color BLUE_PRIMARY = new Color(13, 102, 218);
-    private static final Color BLUE_LIGHT = new Color(230, 240, 255);
     private static final Color GREEN_ACCENT = new Color(22, 130, 60);
     private static final Color GREEN_LIGHT = new Color(225, 247, 235);
     private static final Color RED_ACCENT = new Color(190, 38, 48);
@@ -26,6 +25,7 @@ public class ManHinhKhuyenMai extends JPanel {
     private static final Color TEXT_DARK = new Color(25, 42, 68);
     private static final Color TEXT_GRAY = new Color(105, 120, 140);
     private static final Color BORDER_LIGHT = new Color(218, 226, 238);
+    private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     private final KhuyenMaiDAO promotionDAO = new KhuyenMaiDAO();
 
@@ -67,27 +67,24 @@ public class ManHinhKhuyenMai extends JPanel {
         reload();
     }
 
-    //  HEADER loang HỒNG - XANH 
     private JPanel createHeaderPanel() {
         JPanel headerCard = new JPanel() {
             @Override
             protected void paintComponent(Graphics g) {
                 super.paintComponent(g);
-
                 Graphics2D g2 = (Graphics2D) g.create();
                 g2.setRenderingHint(
                         RenderingHints.KEY_ANTIALIASING,
                         RenderingHints.VALUE_ANTIALIAS_ON
                 );
-
-                GradientPaint gradient = new GradientPaint( 0, 0, new Color(255, 220, 238),
+                GradientPaint gradient = new GradientPaint(
+                        0, 0, new Color(255, 220, 238),
                         getWidth(), 0, new Color(219, 234, 254)
                 );
-
                 g2.setPaint(gradient);
                 g2.fillRoundRect(0, 0, getWidth(), getHeight(), 20, 20);
                 g2.setColor(BORDER_LIGHT);
-                g2.drawRoundRect( 0, 0, getWidth() - 1, getHeight() - 1, 20, 20);
+                g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 20, 20);
                 g2.dispose();
             }
         };
@@ -106,14 +103,12 @@ public class ManHinhKhuyenMai extends JPanel {
         lblTitle.setForeground(TEXT_DARK);
         titleBox.add(lblTitle);
         titleBox.add(Box.createVerticalStrut(7));
-     // chỗ chứa logo và tiêu đề
+
         JPanel titleContainer = new JPanel(new FlowLayout(FlowLayout.LEFT, 15, 0));
         titleContainer.setOpaque(false);
 
-        // Logo bên trái
         JLabel lblLogo = new JLabel();
         ImageIcon logoIcon = loadImage("/img/logo5.png", 65, 65);
-
         if (logoIcon != null) {
             lblLogo.setIcon(logoIcon);
         }
@@ -121,13 +116,10 @@ public class ManHinhKhuyenMai extends JPanel {
         titleContainer.add(lblLogo);
         titleContainer.add(titleBox);
 
-        // Thêm vào header
         headerCard.add(titleContainer, BorderLayout.CENTER);
-
         return headerCard;
     }
 
-    //  CARD THỐNG KÊ 
     private JPanel createStatisticsPanel() {
         JPanel statsRow = new JPanel(new GridLayout(1, 3, 20, 0));
         statsRow.setOpaque(false);
@@ -135,15 +127,13 @@ public class ManHinhKhuyenMai extends JPanel {
         statsRow.setPreferredSize(new Dimension(0, 130));
 
         JPanel activeCard = createStatCard(
-                "Đang diễn ra", "0", BLUE_PRIMARY, new Color(232, 242, 255),"/img/ok.png"
+                "Đang diễn ra", "0", BLUE_PRIMARY, new Color(232, 242, 255), "/img/ok.png"
         );
-
         JPanel upcomingCard = createStatCard(
-                "Sắp diễn ra", "0", GREEN_ACCENT, new Color(238, 247, 238),"/img/yes.png"
+                "Sắp diễn ra", "0", GREEN_ACCENT, new Color(238, 247, 238), "/img/yes.png"
         );
-
         JPanel expiredCard = createStatCard(
-                "Đã kết thúc", "0", RED_ACCENT, new Color(254, 242, 242),"/img/no.png"
+                "Đã kết thúc", "0", RED_ACCENT, new Color(254, 242, 242), "/img/no.png"
         );
 
         lblStatActiveCount = (JLabel) activeCard.getClientProperty("countLabel");
@@ -157,25 +147,19 @@ public class ManHinhKhuyenMai extends JPanel {
         return statsRow;
     }
 
-//  CARD THỐNG KÊ 
-    private JPanel createStatCard( String title, String number, Color accent, Color bgCard,String imagePath) {
+    private JPanel createStatCard(String title, String number, Color accent, Color bgCard, String imagePath) {
         JPanel card = new JPanel() {
             @Override
             protected void paintComponent(Graphics g) {
                 Graphics2D g2 = (Graphics2D) g.create();
-
                 g2.setRenderingHint(
                         RenderingHints.KEY_ANTIALIASING,
                         RenderingHints.VALUE_ANTIALIAS_ON
                 );
-
-                // Tô màu toàn bộ card
                 g2.setColor(bgCard);
-                g2.fillRoundRect(0, 0,getWidth(), getHeight(),18, 18 );
-
-                // Viền card
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 18, 18);
                 g2.setColor(BORDER_LIGHT);
-                g2.drawRoundRect(0, 0,getWidth() - 1,getHeight() - 1, 18, 18);
+                g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 18, 18);
                 g2.dispose();
                 super.paintComponent(g);
             }
@@ -184,16 +168,13 @@ public class ManHinhKhuyenMai extends JPanel {
         card.setOpaque(false);
         card.setLayout(new BorderLayout(18, 0));
         card.setBorder(new EmptyBorder(25, 25, 25, 25));
-
         card.setPreferredSize(new Dimension(220, 130));
         card.setMinimumSize(new Dimension(220, 120));
 
-        // ẢNH BÊN TRÁI
         JLabel lblImage = new JLabel();
         lblImage.setHorizontalAlignment(SwingConstants.CENTER);
 
         ImageIcon icon = loadImage(imagePath, 55, 55);
-
         if (icon != null) {
             lblImage.setIcon(icon);
         } else {
@@ -206,7 +187,6 @@ public class ManHinhKhuyenMai extends JPanel {
         imagePanel.setPreferredSize(new Dimension(80, 90));
         imagePanel.add(lblImage);
 
-        // CHỮ VÀ SỐ LIỆU BÊN PHẢI
         JPanel textPanel = new JPanel();
         textPanel.setOpaque(false);
         textPanel.setLayout(new BoxLayout(textPanel, BoxLayout.Y_AXIS));
@@ -227,115 +207,35 @@ public class ManHinhKhuyenMai extends JPanel {
 
         card.add(imagePanel, BorderLayout.WEST);
         card.add(textPanel, BorderLayout.CENTER);
-
         card.putClientProperty("countLabel", lblNumber);
 
         return card;
     }
 
-
-    //TẠO CARD THỐNG KÊ 
-    private JPanel createStatCard(
-            String title,
-            String number,
-            Color accent,
-            Color lightColor,
-            String imagePath,
-            boolean darkBackground) {
-
-        // TheThongTin đang diễn ra: xanh dương
-        //  sắp diễn ra: xanh lá
-        //  đã kết thúc: đỏ nhạt
-        Color cardBackground = darkBackground ? accent : lightColor;
-        Color textColor = darkBackground ? Color.WHITE : accent;
-
-        KhungVienBoGoc card = new KhungVienBoGoc(18, cardBackground);
-        card.setLayout(new BorderLayout(0, 5));
-        card.setBorder(new EmptyBorder(10, 12, 10, 12));
-        card.setPreferredSize(new Dimension(220, 145));
-        card.setMinimumSize(new Dimension(220, 145));
-
-        // Ảnh được phóng lớn theo chiều ngang card
-        JPanel imagePanel = new JPanel(new BorderLayout());
-        imagePanel.setOpaque(false);
-
-        JLabel lblImage = new JLabel();
-        lblImage.setHorizontalAlignment(SwingConstants.CENTER);
-        lblImage.setVerticalAlignment(SwingConstants.CENTER);
-
-        ImageIcon icon = loadImage(imagePath, 185, 65);
-
-        if (icon != null) {
-            lblImage.setIcon(icon);
-        } else {
-            lblImage.setText(title);
-            lblImage.setFont(new Font("Segoe UI", Font.BOLD, 18));
-            lblImage.setForeground(textColor);
-        }
-
-        imagePanel.add(lblImage, BorderLayout.CENTER);
-        imagePanel.setPreferredSize(new Dimension(190, 65));
-
-        // Khu vực tên và số lượng
-        JPanel textPanel = new JPanel(new FlowLayout( FlowLayout.CENTER, 12, 0 ));
-        textPanel.setOpaque(false);
-
-        JLabel lblTitle = new JLabel(title);
-        lblTitle.setFont(new Font("Segoe UI", Font.BOLD, 16));
-        lblTitle.setForeground(textColor);
-
-        JLabel lblNumber = new JLabel(number);
-        lblNumber.setFont(new Font("Segoe UI", Font.BOLD, 25));
-        lblNumber.setForeground(textColor);
-
-        textPanel.add(lblTitle);
-        textPanel.add(lblNumber);
-
-        card.add(imagePanel, BorderLayout.CENTER);
-        card.add(textPanel, BorderLayout.SOUTH);
-
-        card.putClientProperty("countLabel", lblNumber);
-
-        return card;
-    }
-
-    // đọc ảnh
     private ImageIcon loadImage(String path, int width, int height) {
         try {
             java.net.URL url = getClass().getResource(path);
-
             if (url == null) {
                 System.out.println("Không tìm thấy ảnh: " + path);
                 return null;
             }
-
             Image image = new ImageIcon(url).getImage()
-                    .getScaledInstance(
-                            width,
-                            height,
-                            Image.SCALE_SMOOTH
-                    );
-
+                    .getScaledInstance(width, height, Image.SCALE_SMOOTH);
             return new ImageIcon(image);
-
         } catch (Exception e) {
             System.out.println("Lỗi tải ảnh: " + path);
             return null;
         }
     }
 
-    //  FORM VÀ BỘ LỌC 
     private JPanel createFilterPanel() {
         KhungVienBoGoc panel = new KhungVienBoGoc(16, CARD_BG);
         panel.setLayout(new BorderLayout(0, 12));
         panel.setBorder(new EmptyBorder(16, 22, 16, 22));
 
-        JLabel lblTitle = new JLabel(
-                "Thông Tin Chi Tiết & Bộ Lọc Tìm Kiếm"
-        );
+        JLabel lblTitle = new JLabel("Thông Tin Chi Tiết & Bộ Lọc Tìm Kiếm");
         lblTitle.setFont(new Font("Segoe UI", Font.BOLD, 19));
         lblTitle.setForeground(TEXT_DARK);
-
         panel.add(lblTitle, BorderLayout.NORTH);
 
         JPanel form = new JPanel(new GridBagLayout());
@@ -346,7 +246,6 @@ public class ManHinhKhuyenMai extends JPanel {
         gbc.insets = new Insets(6, 8, 6, 8);
         gbc.weightx = 1;
 
-        // DÒNG 1
         gbc.gridy = 0;
 
         gbc.gridx = 0;
@@ -361,13 +260,10 @@ public class ManHinhKhuyenMai extends JPanel {
         gbc.weightx = 0.75;
         form.add(createInputGroup("Mức giảm (%)", txtDiscount), gbc);
 
-        // TÌM KIẾM NHANH
         gbc.gridx = 3;
         gbc.weightx = 1.25;
 
-        JButton btnSearch = createButton(
-                "Tìm kiếm", BLUE_PRIMARY, 115, 40);
-
+        JButton btnSearch = createButton("Tìm kiếm", BLUE_PRIMARY, 115, 40);
         btnSearch.addActionListener(e -> applyFilter());
 
         JPanel searchRow = new JPanel(new BorderLayout(8, 0));
@@ -379,7 +275,6 @@ public class ManHinhKhuyenMai extends JPanel {
                 BorderFactory.createLineBorder(BORDER_LIGHT),
                 new EmptyBorder(5, 9, 5, 9)
         ));
-
         txtSearch.addActionListener(e -> applyFilter());
 
         searchRow.add(txtSearch, BorderLayout.CENTER);
@@ -387,15 +282,11 @@ public class ManHinhKhuyenMai extends JPanel {
 
         JPanel searchWrapper = new JPanel(new BorderLayout(0, 6));
         searchWrapper.setOpaque(false);
-        searchWrapper.add(
-                createFieldLabel("Tìm kiếm nhanh (Mã/Tên)"),
-                BorderLayout.NORTH
-        );
+        searchWrapper.add(createFieldLabel("Tìm kiếm nhanh"), BorderLayout.NORTH);
         searchWrapper.add(searchRow, BorderLayout.CENTER);
 
         form.add(searchWrapper, gbc);
 
-        // DÒNG 2
         gbc.gridy = 1;
 
         gbc.gridx = 0;
@@ -411,39 +302,27 @@ public class ManHinhKhuyenMai extends JPanel {
 
         JPanel statusBox = new JPanel(new BorderLayout());
         statusBox.setOpaque(false);
-
-        statusBox.add(
-                createFieldLabel("Trạng thái"),
-                BorderLayout.NORTH
-        );
+        statusBox.add(createFieldLabel("Trạng thái"), BorderLayout.NORTH);
 
         chkActive.setOpaque(false);
         chkActive.setFont(new Font("Segoe UI", Font.BOLD, 14));
-
         statusBox.add(chkActive, BorderLayout.CENTER);
         form.add(statusBox, gbc);
 
-        // CÁC NÚT CHỨC NĂNG
         gbc.gridx = 3;
         gbc.weightx = 1.25;
 
         JPanel buttons = new JPanel(new GridLayout(1, 3, 5, 0));
         buttons.setOpaque(false);
 
-        JButton btnClear = createButton(
-                "Làm mới", new Color(100, 115, 130), 85, 38);
-
-        JButton btnDelete = createButton(
-                "Xóa", RED_ACCENT, 65, 38);
-
-        JButton btnSave = createButton(
-                "Lưu / Thêm", GREEN_ACCENT, 95, 38 );
+        JButton btnClear = createButton("Làm mới", new Color(100, 115, 130), 85, 38);
+        JButton btnDelete = createButton("Xóa", RED_ACCENT, 65, 38);
+        JButton btnSave = createButton("Lưu / Thêm", GREEN_ACCENT, 95, 38);
 
         btnClear.addActionListener(e -> {
             clearForm();
             reload();
         });
-
         btnDelete.addActionListener(e -> deletePromotion());
         btnSave.addActionListener(e -> savePromotion());
 
@@ -457,7 +336,6 @@ public class ManHinhKhuyenMai extends JPanel {
         actionWrapper.add(buttons, BorderLayout.CENTER);
 
         form.add(actionWrapper, gbc);
-
         panel.add(form, BorderLayout.CENTER);
 
         return panel;
@@ -466,31 +344,24 @@ public class ManHinhKhuyenMai extends JPanel {
     private JPanel createInputGroup(String label, JComponent comp) {
         JPanel panel = new JPanel(new BorderLayout(0, 6));
         panel.setOpaque(false);
-
         panel.add(createFieldLabel(label), BorderLayout.NORTH);
 
-        if (comp instanceof JTextField
-                && !(comp instanceof TruongChonNgay)) {
-
+        if (comp instanceof JTextField && !(comp instanceof TruongChonNgay)) {
             JTextField tf = (JTextField) comp;
-
             tf.setFont(new Font("Segoe UI", Font.PLAIN, 14));
             tf.setPreferredSize(new Dimension(100, 40));
-
             tf.setBorder(BorderFactory.createCompoundBorder(
                     BorderFactory.createLineBorder(BORDER_LIGHT),
                     new EmptyBorder(7, 10, 7, 10)
             ));
         }
 
-        // Tăng kích thước ô ngày
         if (comp instanceof TruongChonNgay) {
             comp.setPreferredSize(new Dimension(180, 40));
             comp.setMinimumSize(new Dimension(150, 40));
         }
 
         panel.add(comp, BorderLayout.CENTER);
-
         return panel;
     }
 
@@ -501,7 +372,6 @@ public class ManHinhKhuyenMai extends JPanel {
         return label;
     }
 
-    // ds card Ở ĐÂY nè
     private JPanel createCardGridArea() {
         KhungVienBoGoc panel = new KhungVienBoGoc(16, CARD_BG);
         panel.setLayout(new BorderLayout(0, 15));
@@ -510,9 +380,7 @@ public class ManHinhKhuyenMai extends JPanel {
         JPanel header = new JPanel(new BorderLayout());
         header.setOpaque(false);
 
-        JLabel lblTitle = new JLabel(
-                "Danh Sách Chương Trình Khuyến Mãi"
-        );
+        JLabel lblTitle = new JLabel("Danh Sách Chương Trình Khuyến Mãi");
         lblTitle.setFont(new Font("Segoe UI", Font.BOLD, 23));
         lblTitle.setForeground(TEXT_DARK);
 
@@ -522,12 +390,9 @@ public class ManHinhKhuyenMai extends JPanel {
 
         header.add(lblTitle, BorderLayout.WEST);
         header.add(lblTotalCount, BorderLayout.EAST);
-
         panel.add(header, BorderLayout.NORTH);
 
-        gridCardContainer = new JPanel(
-                new GridLayout(0, 2, 20, 20)
-        );
+        gridCardContainer = new JPanel(new GridLayout(0, 2, 20, 20));
         gridCardContainer.setOpaque(false);
         gridCardContainer.setBorder(new EmptyBorder(5, 5, 5, 5));
 
@@ -541,28 +406,23 @@ public class ManHinhKhuyenMai extends JPanel {
         scroll.getVerticalScrollBar().setUnitIncrement(20);
 
         panel.add(scroll, BorderLayout.CENTER);
-
         return panel;
     }
 
-    // tạo CARD SALE 
     private JPanel createPromotionCard(KhuyenMai km) {
         JPanel card = new JPanel() {
             @Override
             protected void paintComponent(Graphics g) {
                 super.paintComponent(g);
-
                 Graphics2D g2 = (Graphics2D) g.create();
                 g2.setRenderingHint(
                         RenderingHints.KEY_ANTIALIASING,
                         RenderingHints.VALUE_ANTIALIAS_ON
                 );
-
                 g2.setColor(CARD_BG);
-                g2.fillRoundRect( 0, 0, getWidth(), getHeight(), 18, 18);
-
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 18, 18);
                 g2.setColor(BORDER_LIGHT);
-                g2.drawRoundRect( 0, 0, getWidth() - 1, getHeight() - 1, 18, 18);
+                g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 18, 18);
                 g2.dispose();
             }
         };
@@ -574,7 +434,6 @@ public class ManHinhKhuyenMai extends JPanel {
         card.setMinimumSize(new Dimension(280, 210));
         card.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 
-        // Mã và tên chương trình
         JPanel topBox = new JPanel(new BorderLayout(10, 0));
         topBox.setOpaque(false);
 
@@ -587,9 +446,7 @@ public class ManHinhKhuyenMai extends JPanel {
 
         boolean active = Boolean.TRUE.equals(km.getTrangThai());
 
-        JLabel badge = new JLabel(
-                active ? "Đang áp dụng" : "Ngừng áp dụng"
-        );
+        JLabel badge = new JLabel(active ? "Đang áp dụng" : "Ngừng áp dụng");
         badge.setFont(new Font("Segoe UI", Font.BOLD, 12));
         badge.setHorizontalAlignment(SwingConstants.CENTER);
         badge.setOpaque(true);
@@ -599,35 +456,24 @@ public class ManHinhKhuyenMai extends JPanel {
 
         topBox.add(lblIdName, BorderLayout.CENTER);
         topBox.add(badge, BorderLayout.EAST);
-
         card.add(topBox, BorderLayout.NORTH);
 
-        // Thời gian và mức giảm
         JPanel centerBox = new JPanel();
         centerBox.setOpaque(false);
         centerBox.setLayout(new BoxLayout(centerBox, BoxLayout.Y_AXIS));
 
         String start = km.getNgayBatDau() != null
-                ? new java.sql.Date(
-                        km.getNgayBatDau().getTime()
-                ).toLocalDate().toString()
+                ? new java.sql.Date(km.getNgayBatDau().getTime()).toLocalDate().format(DATE_FORMATTER)
                 : "";
-
         String end = km.getNgayKetThuc() != null
-                ? new java.sql.Date(
-                        km.getNgayKetThuc().getTime()
-                ).toLocalDate().toString()
+                ? new java.sql.Date(km.getNgayKetThuc().getTime()).toLocalDate().format(DATE_FORMATTER)
                 : "";
 
-        JLabel lblDate = new JLabel(
-                "Thời gian: " + start + "  →  " + end
-        );
+        JLabel lblDate = new JLabel("Thời gian: " + start + "  →  " + end);
         lblDate.setFont(new Font("Segoe UI", Font.PLAIN, 14));
         lblDate.setForeground(TEXT_GRAY);
 
-        JLabel lblDiscount = new JLabel(
-                "Mức giảm: " + km.getGiaTriGiam() + "% tổng dịch vụ"
-        );
+        JLabel lblDiscount = new JLabel("Mức giảm: " + km.getGiaTriGiam() + "% tổng dịch vụ");
         lblDiscount.setFont(new Font("Segoe UI", Font.BOLD, 17));
         lblDiscount.setForeground(BLUE_PRIMARY);
 
@@ -638,7 +484,6 @@ public class ManHinhKhuyenMai extends JPanel {
 
         card.add(centerBox, BorderLayout.CENTER);
 
-        // Chỉnh sửa thông tin kèm ảnh cây bút
         JLabel lblAction = new JLabel("Chỉnh sửa thông tin");
         lblAction.setIcon(loadImage("/img/pen.png", 18, 18));
         lblAction.setIconTextGap(7);
@@ -657,19 +502,44 @@ public class ManHinhKhuyenMai extends JPanel {
         return card;
     }
 
-    // tải DL
     private void reload() {
         try {
             allPromotionsList = promotionDAO.getAll();
             renderCards(allPromotionsList);
-
+            if (!editing) {
+                txtId.setText(generateNextPromotionId());
+            }
         } catch (Exception e) {
             e.printStackTrace();
             warn("Không thể tải danh sách khuyến mãi: " + e.getMessage());
         }
     }
 
-    // hiển thị card và thống kê 
+    private String generateNextPromotionId() {
+        int maxNumber = 0;
+        if (allPromotionsList != null) {
+            for (KhuyenMai km : allPromotionsList) {
+                if (km == null || km.getMaKhuyenMai() == null) {
+                    continue;
+                }
+                String code = km.getMaKhuyenMai().trim().toUpperCase();
+                if (code.startsWith("KM")) {
+                    String digits = code.substring(2).replaceAll("\\D", "");
+                    if (!digits.isEmpty()) {
+                        try {
+                            int num = Integer.parseInt(digits);
+                            if (num > maxNumber) {
+                                maxNumber = num;
+                            }
+                        } catch (NumberFormatException ignored) {
+                        }
+                    }
+                }
+            }
+        }
+        return String.format("KM%03d", maxNumber + 1);
+    }
+
     private void renderCards(List<KhuyenMai> list) {
         gridCardContainer.removeAll();
 
@@ -682,16 +552,9 @@ public class ManHinhKhuyenMai extends JPanel {
         for (KhuyenMai km : list) {
             gridCardContainer.add(createPromotionCard(km));
 
-            if (km.getNgayBatDau() != null
-                    && km.getNgayKetThuc() != null) {
-
-                LocalDate start = new java.sql.Date(
-                        km.getNgayBatDau().getTime()
-                ).toLocalDate();
-
-                LocalDate end = new java.sql.Date(
-                        km.getNgayKetThuc().getTime()
-                ).toLocalDate();
+            if (km.getNgayBatDau() != null && km.getNgayKetThuc() != null) {
+                LocalDate start = new java.sql.Date(km.getNgayBatDau().getTime()).toLocalDate();
+                LocalDate end = new java.sql.Date(km.getNgayKetThuc().getTime()).toLocalDate();
 
                 if (today.isBefore(start)) {
                     upcomingCount++;
@@ -706,19 +569,14 @@ public class ManHinhKhuyenMai extends JPanel {
         lblStatActiveCount.setText(String.valueOf(activeCount));
         lblStatUpcomingCount.setText(String.valueOf(upcomingCount));
         lblStatExpiredCount.setText(String.valueOf(expiredCount));
-
-        lblTotalCount.setText(
-                "Tổng cộng: " + list.size() + " chương trình"
-        );
+        lblTotalCount.setText("Tổng cộng: " + list.size() + " chương trình");
 
         gridCardContainer.revalidate();
         gridCardContainer.repaint();
     }
 
-    // tìm
     private void applyFilter() {
         String keyword = txtSearch.getText().trim().toLowerCase();
-
         if (allPromotionsList == null) return;
 
         if (keyword.isEmpty()) {
@@ -728,31 +586,29 @@ public class ManHinhKhuyenMai extends JPanel {
 
         List<KhuyenMai> filtered = allPromotionsList.stream()
                 .filter(km ->
-                        (km.getMaKhuyenMai() != null
-                                && km.getMaKhuyenMai()
-                                .toLowerCase().contains(keyword))
-                        ||
-                        (km.getTenKhuyenMai() != null
-                                && km.getTenKhuyenMai()
-                                .toLowerCase().contains(keyword))
+                        (km.getMaKhuyenMai() != null && km.getMaKhuyenMai().toLowerCase().contains(keyword))
+                                || (km.getTenKhuyenMai() != null && km.getTenKhuyenMai().toLowerCase().contains(keyword))
                 )
                 .collect(Collectors.toList());
 
         renderCards(filtered);
     }
 
-    // thêm và update
     private void savePromotion() {
         String id = txtId.getText().trim();
-        String name = txtName.getText().trim();
+        if (id.isEmpty() && !editing) {
+            id = generateNextPromotionId();
+            txtId.setText(id);
+        }
 
+        String name = txtName.getText().trim();
         String discountText = txtDiscount.getText()
                 .trim()
                 .replace("%", "")
                 .replace(",", ".");
 
         if (id.isEmpty() || name.isEmpty()) {
-            warn("Vui lòng nhập Mã khuyến mãi và Tên chương trình!");
+            warn("Vui lòng nhập Tên chương trình!");
             return;
         }
 
@@ -766,7 +622,6 @@ public class ManHinhKhuyenMai extends JPanel {
             }
 
             double discount = Double.parseDouble(discountText);
-
             if (discount <= 0 || discount > 100) {
                 warn("Mức giảm phải lớn hơn 0 và không vượt quá 100.");
                 return;
@@ -781,15 +636,12 @@ public class ManHinhKhuyenMai extends JPanel {
             promotion.setTrangThai(chkActive.isSelected());
 
             boolean wasEditing = editing;
-
             boolean saved = wasEditing
                     ? promotionDAO.update(promotion)
                     : promotionDAO.insert(promotion);
 
             if (!saved) {
-                throw new SQLException(
-                        "SQL Server không lưu được thay đổi."
-                );
+                throw new SQLException("SQL Server không lưu được thay đổi.");
             }
 
             clearForm();
@@ -802,31 +654,21 @@ public class ManHinhKhuyenMai extends JPanel {
 
         } catch (NumberFormatException e) {
             warn("Mức giảm giá không hợp lệ. Vui lòng nhập số.");
-
         } catch (IllegalArgumentException e) {
             warn(e.getMessage());
-
         } catch (SQLException e) {
             warn("Lỗi cơ sở dữ liệu: " + e.getMessage());
         }
     }
 
-    // ktra ngày
-    private LocalDate parseDate(
-            TruongChonNgay field,
-            String label) {
-
-        if (!field.isValidDate()) {
-            throw new IllegalArgumentException(
-                    label + " không hợp lệ."
-            );
+    private LocalDate parseDate(TruongChonNgay field, String label) {
+        String text = field.getText() != null ? field.getText().trim() : "";
+        if (text.isEmpty() || !field.isValidDate()) {
+            throw new IllegalArgumentException(label + " không hợp lệ.");
         }
-
-        String text = field.getText().trim();
 
         try {
             String[] parts = text.split("/");
-
             if (parts.length == 3) {
                 return LocalDate.of(
                         Integer.parseInt(parts[2]),
@@ -834,29 +676,33 @@ public class ManHinhKhuyenMai extends JPanel {
                         Integer.parseInt(parts[0])
                 );
             }
-
             return LocalDate.parse(text);
-
         } catch (Exception e) {
-            throw new IllegalArgumentException(
-                    "Vui lòng chọn " + label.toLowerCase() + " hợp lệ."
-            );
+            throw new IllegalArgumentException("Vui lòng chọn " + label.toLowerCase() + " hợp lệ.");
         }
     }
 
-    // xóa SALE
+    private void setDateField(TruongChonNgay field, LocalDate date) {
+        if (date == null) {
+            field.setText("");
+            return;
+        }
+        String formatted = date.format(DATE_FORMATTER);
+        field.setText(formatted);
+        if (!field.isValidDate()) {
+            field.setText(date.toString());
+        }
+    }
+
     private void deletePromotion() {
         if (!editing || txtId.getText().trim().isEmpty()) {
-            warn(
-                    "Vui lòng chọn chương trình cần xóa từ danh sách bên dưới."
-            );
+            warn("Vui lòng chọn chương trình cần xóa từ danh sách bên dưới.");
             return;
         }
 
         int confirm = JOptionPane.showConfirmDialog(
                 this,
-                "Bạn có chắc chắn muốn xóa chương trình: "
-                        + txtId.getText().trim() + "?",
+                "Bạn có chắc chắn muốn xóa chương trình: " + txtId.getText().trim() + "?",
                 "Xác nhận xóa",
                 JOptionPane.YES_NO_OPTION
         );
@@ -865,14 +711,11 @@ public class ManHinhKhuyenMai extends JPanel {
 
         try {
             if (!promotionDAO.delete(txtId.getText().trim())) {
-                throw new SQLException(
-                        "Không tìm thấy mã chương trình trong CSDL."
-                );
+                throw new SQLException("Không tìm thấy mã chương trình trong CSDL.");
             }
 
             clearForm();
             reload();
-
             info("Đã xóa chương trình khuyến mãi thành công.");
 
         } catch (SQLException e) {
@@ -880,111 +723,80 @@ public class ManHinhKhuyenMai extends JPanel {
         }
     }
 
-    // chọn SALE để sửa
     private void loadSelection(KhuyenMai km) {
+        editing = true;
         txtId.setText(km.getMaKhuyenMai());
+        txtId.setEditable(false);
         txtId.setEnabled(false);
 
         txtName.setText(km.getTenKhuyenMai());
         txtDiscount.setText(String.valueOf(km.getGiaTriGiam()));
 
         if (km.getNgayBatDau() != null) {
-            dateFrom.setText(
-                    new java.sql.Date(
-                            km.getNgayBatDau().getTime()
-                    ).toLocalDate().toString()
-            );
+            setDateField(dateFrom, new java.sql.Date(km.getNgayBatDau().getTime()).toLocalDate());
         }
-
         if (km.getNgayKetThuc() != null) {
-            dateTo.setText(
-                    new java.sql.Date(
-                            km.getNgayKetThuc().getTime()
-                    ).toLocalDate().toString()
-            );
+            setDateField(dateTo, new java.sql.Date(km.getNgayKetThuc().getTime()).toLocalDate());
         }
 
-        chkActive.setSelected(
-                Boolean.TRUE.equals(km.getTrangThai())
-        );
-
-        editing = true;
+        chkActive.setSelected(Boolean.TRUE.equals(km.getTrangThai()));
     }
 
-    // làm mới form
     private void clearForm() {
         editing = false;
         txtId.setEnabled(true);
-        txtId.setText("");
+        txtId.setEditable(false);
+        txtId.setBackground(new Color(243, 248, 253));
+        txtId.setText(generateNextPromotionId());
         txtName.setText("");
         txtDiscount.setText("");
         txtSearch.setText("");
 
-        dateFrom.setText(LocalDate.now().toString());
-        dateTo.setText(LocalDate.now().plusMonths(1).toString());
+        setDateField(dateFrom, LocalDate.now());
+        setDateField(dateTo, LocalDate.now().plusMonths(1));
 
         chkActive.setSelected(true);
     }
 
-    // th.báo
     private void warn(String msg) {
-        JOptionPane.showMessageDialog(
-                this,
-                msg,
-                "Cảnh báo",
-                JOptionPane.WARNING_MESSAGE
-        );
+        JOptionPane.showMessageDialog(this, msg, "Cảnh báo", JOptionPane.WARNING_MESSAGE);
     }
 
     private void info(String msg) {
-        JOptionPane.showMessageDialog(
-                this,
-                msg,
-                "Thông báo",
-                JOptionPane.INFORMATION_MESSAGE
-        );
+        JOptionPane.showMessageDialog(this, msg, "Thông báo", JOptionPane.INFORMATION_MESSAGE);
     }
 
-    // nút btn
-    private JButton createButton(String text,Color background, int width, int height) {
-
+    private JButton createButton(String text, Color background, int width, int height) {
         JButton button = new JButton(text) {
             @Override
             protected void paintComponent(Graphics g) {
                 Graphics2D g2 = (Graphics2D) g.create();
-
                 g2.setRenderingHint(
                         RenderingHints.KEY_ANTIALIASING,
                         RenderingHints.VALUE_ANTIALIAS_ON
                 );
-
-                Color c = getModel().isPressed()? background.darker(): getModel().isRollover()  ? background.brighter(): background;
-
+                Color c = getModel().isPressed() ? background.darker()
+                        : getModel().isRollover() ? background.brighter() : background;
                 g2.setColor(c);
-                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 10, 10 );
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 10, 10);
                 g2.dispose();
-
                 super.paintComponent(g);
             }
         };
 
         button.setFont(new Font("Segoe UI", Font.BOLD, 14));
         button.setForeground(Color.WHITE);
-
         button.setPreferredSize(new Dimension(width, height));
         button.setMinimumSize(new Dimension(width, height));
-
         button.setFocusPainted(false);
         button.setBorderPainted(false);
         button.setContentAreaFilled(false);
         button.setOpaque(false);
-
-        button.setCursor( Cursor.getPredefinedCursor(Cursor.HAND_CURSOR) );
+        button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 
         return button;
     }
 
-    //panel hơi bo góc 
     private static class KhungVienBoGoc extends JPanel {
         private final int radius;
         private final Color backgroundColor;
@@ -998,25 +810,15 @@ public class ManHinhKhuyenMai extends JPanel {
         @Override
         protected void paintComponent(Graphics g) {
             super.paintComponent(g);
-
             Graphics2D g2 = (Graphics2D) g.create();
-
             g2.setRenderingHint(
                     RenderingHints.KEY_ANTIALIASING,
                     RenderingHints.VALUE_ANTIALIAS_ON
             );
-
             g2.setColor(backgroundColor);
-            g2.fillRoundRect(
-                    0, 0, getWidth(), getHeight(), radius, radius
-            );
-
+            g2.fillRoundRect(0, 0, getWidth(), getHeight(), radius, radius);
             g2.setColor(BORDER_LIGHT);
-            g2.drawRoundRect(
-                    0, 0, getWidth() - 1, getHeight() - 1,
-                    radius, radius
-            );
-
+            g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, radius, radius);
             g2.dispose();
         }
     }
