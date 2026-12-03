@@ -34,7 +34,7 @@ import views.BoCongCuGiaoDien;
 public class ManHinhCapNhatKho extends JPanel {
 
     private static final String[] COLS = {
-        "Mã GD", "Thời gian lập", "Loại", "Mã hàng", "Tên hàng", "Lô",
+        "Mã GD", "Thời gian lập", "Loại", "Mã hàng", "Tên hàng", "Lô hàng",
         "Hạn sử dụng", "Số lượng", "ĐVT", "Giá nhập / ĐVT", "Thành tiền", "Lý do / Ghi chú", "Trạng thái"
     };
     private static final Class<?>[] TYPES = {
@@ -61,7 +61,7 @@ public class ManHinhCapNhatKho extends JPanel {
     private final JTextField txtQty = BoCongCuGiaoDien.textField();
     private final JTextField txtReason = BoCongCuGiaoDien.textField();
     
-    private final JLabel lblLot = BoCongCuGiaoDien.fieldLabel("Lô hàng (để trống nếu không có lô):");
+    private final JLabel lblLot = BoCongCuGiaoDien.fieldLabel("Lô hàng:");
     private final JLabel lblExpiry = BoCongCuGiaoDien.fieldLabel("Hạn sử dụng (dd/MM/yyyy, nếu có):");
     private final JLabel lblQty = BoCongCuGiaoDien.fieldLabel("Số lượng:");
     private final JLabel lblReason = BoCongCuGiaoDien.fieldLabel("Nguồn nhập / ghi chú:");
@@ -75,6 +75,7 @@ public class ManHinhCapNhatKho extends JPanel {
     private final JButton btnClear = BoCongCuGiaoDien.button("Làm mới", BoCongCuGiaoDien.PINK_ACCENT, Integer.MAX_VALUE);
 
     private boolean adjusting = false;
+    private final Map<String, LoThuoc> sqlLots = new HashMap<>();
     private final Runnable refreshListener = () -> BoCongCuGiaoDien.onEdt(() -> {
         refreshItemChoices();
         reloadAll();
@@ -108,7 +109,6 @@ public class ManHinhCapNhatKho extends JPanel {
 
         JButton btnSearch = BoCongCuGiaoDien.button("Tìm", BoCongCuGiaoDien.BLUE_PRIMARY, 75);
         btnSearch.addActionListener(e -> applyFilter());
-
         tb.add(txtSearch);
         tb.add(cbStatusFilter);
         tb.add(btnSearch);
@@ -199,7 +199,12 @@ public class ManHinhCapNhatKho extends JPanel {
         cbType.addActionListener(e -> syncForm());
         cbItem.addActionListener(e -> syncForm());
         cbLot.addActionListener(e -> {
-            if (!adjusting) onLotChanged();
+            if (!adjusting) { syncItemToSelectedLot(); onLotChanged(); }
+        });
+        cbLot.addPopupMenuListener(new javax.swing.event.PopupMenuListener() {
+            @Override public void popupMenuWillBecomeVisible(javax.swing.event.PopupMenuEvent e) { refreshLotChoicesFromSql(); }
+            @Override public void popupMenuWillBecomeInvisible(javax.swing.event.PopupMenuEvent e) {}
+            @Override public void popupMenuCanceled(javax.swing.event.PopupMenuEvent e) {}
         });
 
         JTextComponent editorComponent = (JTextComponent) cbLot.getEditor().getEditorComponent();
@@ -236,7 +241,15 @@ public class ManHinhCapNhatKho extends JPanel {
 
     private String lotText() {
         Object o = cbLot.getEditor().getItem();
-        return o == null ? "" : o.toString().trim();
+        if (o == null) return "";
+        String value = o.toString().trim();
+        LoThuoc lot = sqlLots.get(value.toUpperCase());
+        return lot == null ? value : lot.soLo;
+    }
+
+    private LoThuoc selectedSqlLot() {
+        Object editorValue = cbLot.getEditor().getItem();
+        return editorValue == null ? null : sqlLots.get(editorValue.toString().trim().toUpperCase());
     }
 
     private void syncForm() {
@@ -257,12 +270,15 @@ public class ManHinhCapNhatKho extends JPanel {
             }
             cbLot.removeAllItems();
             if (item != null) {
-                for (String lot : store.lotsOf(item.getCode(), type == LoaiGiaoDichKho.XUAT)) {
-                    cbLot.addItem(lot);
-                }
-                if (cbLot.getItemCount() > 0) {
-                    cbLot.setSelectedIndex(0);
+                if (item.getCategory() == BoNhoKho.DanhMucKho.THUOC) {
+                    loadSqlLotChoices();
+                    selectDefaultLotForItem(item);
                 } else {
+                    cbLot.addItem(BoNhoKho.NO_LOT);
+                }
+                if (item.getCategory() != BoNhoKho.DanhMucKho.THUOC && cbLot.getItemCount() > 0) {
+                    cbLot.setSelectedIndex(0);
+                } else if (item.getCategory() != BoNhoKho.DanhMucKho.THUOC || cbLot.getItemCount() == 0) {
                     cbLot.setSelectedItem("");
                 }
             }
@@ -270,6 +286,69 @@ public class ManHinhCapNhatKho extends JPanel {
             adjusting = false;
         }
         onLotChanged();
+    }
+
+    private void loadSqlLotChoices() {
+        sqlLots.clear();
+        try {
+            for (LoThuoc lot : new LoThuocDAO().listLots()) {
+                String display = lot.soLo + "  |  " + lot.maThuoc + " - " + lot.tenThuoc;
+                sqlLots.put(display.toUpperCase(), lot);
+                cbLot.addItem(display);
+            }
+        } catch (java.sql.SQLException ex) {
+            lblStockInfo.setText("Không tải được lô hàng từ SQL Server.");
+            if (isShowing()) BoCongCuGiaoDien.warn(this, "Không tải được danh sách lô hàng: " + ex.getMessage());
+        }
+    }
+
+    private void selectDefaultLotForItem(MatHang item) {
+        for (Map.Entry<String, LoThuoc> entry : sqlLots.entrySet()) {
+            LoThuoc lot = entry.getValue();
+            if (item.getCode().equalsIgnoreCase(lot.maThuoc)
+                    && (selectedType() != LoaiGiaoDichKho.XUAT || lot.soLuongTon > 0)) {
+                cbLot.setSelectedItem(entry.getKey());
+                return;
+            }
+        }
+        cbLot.setSelectedItem("");
+    }
+
+    /** Requeries dbo.LoThuoc at dropdown-open time so newly created/updated SQL lots appear immediately. */
+    private void refreshLotChoicesFromSql() {
+        MatHang item = selectedItem();
+        if (adjusting || item == null || item.getCategory() != BoNhoKho.DanhMucKho.THUOC) return;
+        String current = lotText();
+        adjusting = true;
+        try {
+            cbLot.removeAllItems();
+            loadSqlLotChoices();
+            boolean restored = false;
+            if (!current.isEmpty()) for (Map.Entry<String, LoThuoc> entry : sqlLots.entrySet()) {
+                if (current.equalsIgnoreCase(entry.getValue().soLo)
+                        && item.getCode().equalsIgnoreCase(entry.getValue().maThuoc)) {
+                    cbLot.setSelectedItem(entry.getKey());
+                    restored = true;
+                    break;
+                }
+            }
+            if (!restored) selectDefaultLotForItem(item);
+        } finally { adjusting = false; }
+        onLotChanged();
+    }
+
+    private void syncItemToSelectedLot() {
+        LoThuoc lot = selectedSqlLot();
+        if (lot == null || (selectedItem() != null && lot.maThuoc.equalsIgnoreCase(selectedItem().getCode()))) return;
+        adjusting = true;
+        try {
+            for (int i = 0; i < cbItem.getItemCount(); i++) {
+                if (lot.maThuoc.equalsIgnoreCase(cbItem.getItemAt(i).getCode())) {
+                    cbItem.setSelectedIndex(i);
+                    break;
+                }
+            }
+        } finally { adjusting = false; }
     }
 
     private void onLotChanged() {
@@ -280,7 +359,8 @@ public class ManHinhCapNhatKho extends JPanel {
             return;
         }
         String lot = lotText();
-        LocalDate known = store.expiryOf(item.getCode(), lot);
+        LoThuoc sqlLot = selectedSqlLot();
+        LocalDate known = sqlLot == null ? store.expiryOf(item.getCode(), lot) : sqlLot.hanSuDung;
         if (known != null) {
             txtExpiry.setText(BoCongCuGiaoDien.fmt(known));
             txtExpiry.setEditable(false);
@@ -312,6 +392,20 @@ public class ManHinhCapNhatKho extends JPanel {
         String lot = lotText();
         int total = store.totalQty(item.getCode());
         int inLot = store.lotQty(item.getCode(), lot);
+        if (item.getCategory() == BoNhoKho.DanhMucKho.THUOC) {
+            total = 0;
+            for (LoThuoc row : sqlLots.values()) if (item.getCode().equalsIgnoreCase(row.maThuoc)) total += row.soLuongTon;
+            LoThuoc selectedLot = selectedSqlLot();
+            if (selectedLot != null && item.getCode().equalsIgnoreCase(selectedLot.maThuoc)) inLot = selectedLot.soLuongTon;
+        } else if (item.getCategory() == BoNhoKho.DanhMucKho.VAT_TU) {
+            try {
+                for (models.entity.VatTu row : new VatTuDAO().getAllOrThrow()) if (item.getCode().equalsIgnoreCase(row.getMaVatTu())) {
+                    total = row.getSoLuongTon() == null ? 0 : row.getSoLuongTon();
+                    inLot = total;
+                    break;
+                }
+            } catch (java.sql.SQLException ex) { lblStockInfo.setText("Không đọc được tồn vật tư từ SQL Server."); }
+        }
         String lotPart = (lot.isEmpty() || BoNhoKho.NO_LOT.equals(lot)) ? "" : " | Lô " + lot.toUpperCase() + ": " + inLot;
         lblStockInfo.setText("Tồn hiện tại: " + total + " " + item.getUnit() + lotPart);
     }
@@ -348,7 +442,7 @@ public class ManHinhCapNhatKho extends JPanel {
         }
         try {
             if(item.getCategory()==BoNhoKho.DanhMucKho.THUOC && (lotText().isEmpty()||BoNhoKho.NO_LOT.equals(lotText())))
-                throw new IllegalArgumentException("Thuốc phải chọn lô đã tạo trong Danh mục > Tạo lô thuốc mới.");
+                throw new IllegalArgumentException("Thuốc phải chọn lô hàng đã tạo trong Danh mục thuốc chuẩn > Lô hàng.");
             BigDecimal unitCost=item.getCategory()==BoNhoKho.DanhMucKho.THUOC
                     ? new LoThuocDAO().purchasePrice(item.getCode(),lotText()) : BigDecimal.ZERO;
             GiaoDichKho t = store.create(selectedType(), item.getCode(), lotText(), expiry, qty, txtReason.getText(), currentUser, unitCost);
@@ -491,6 +585,10 @@ public class ManHinhCapNhatKho extends JPanel {
     }
 
     private void reloadMedicineLotsFromSql() {
+        reloadCatalogFromSql(true);
+    }
+
+    private void reloadCatalogFromSql(boolean showError) {
         try {
             List<LoThuoc> lots=new LoThuocDAO().listLots();
             List<LoThuocSnapshot> snapshots=new ArrayList<>();
@@ -498,13 +596,33 @@ public class ManHinhCapNhatKho extends JPanel {
             String keep=selectedItem()==null?null:selectedItem().getCode();
             adjusting=true;
             store.replaceMedicineLots(snapshots);
+            List<MatHang> catalog = new ArrayList<>();
+            java.util.Map<String, String[]> medicineInfo = new java.util.LinkedHashMap<>();
+            String medicineSql = "SELECT MaThuoc, TenThuoc, COALESCE(NULLIF(QuyCachDongGoi,N''),N'Đơn vị') DonViTinh FROM THUOC WHERE TrangThai = 1 ORDER BY MaThuoc";
+            try (java.sql.Connection c = sql.DBConnection.getConnection(); java.sql.PreparedStatement p = c.prepareStatement(medicineSql); java.sql.ResultSet rs = p.executeQuery()) {
+                while (rs.next()) medicineInfo.put(rs.getString("MaThuoc"), new String[]{rs.getString("TenThuoc"), rs.getString("DonViTinh")});
+            }
+            for (LoThuoc lot : lots) medicineInfo.put(lot.maThuoc, new String[]{lot.tenThuoc, lot.donViTinh});
+            for (java.util.Map.Entry<String, String[]> entry : medicineInfo.entrySet())
+                catalog.add(new MatHang(entry.getKey(), entry.getValue()[0], BoNhoKho.DanhMucKho.THUOC, entry.getValue()[1], 0));
+            for (models.entity.VatTu vt : new VatTuDAO().getAllOrThrow())
+                catalog.add(new MatHang(vt.getMaVatTu(), vt.getTenVatTu(), BoNhoKho.DanhMucKho.VAT_TU, vt.getDonViTinh(), 0));
+            store.replaceCatalog(catalog);
             refreshItemChoices();
             if(keep!=null)for(int i=0;i<cbItem.getItemCount();i++)if(cbItem.getItemAt(i).getCode().equals(keep)){cbItem.setSelectedIndex(i);break;}
             adjusting=false;
         } catch(java.sql.SQLException ex) {
             adjusting=false;
-            if(isShowing()) BoCongCuGiaoDien.warn(this,"Không tải được lô thuốc từ SQL Server: "+ex.getMessage());
+            store.replaceCatalog(new ArrayList<MatHang>());
+            refreshItemChoices();
+            if(showError && isShowing()) BoCongCuGiaoDien.warn(this,"Không tải được danh mục thuốc/vật tư và lô từ SQL Server: "+ex.getMessage());
         }
+    }
+
+    /** Refreshes the SQL catalog each time this screen is opened from the main menu. */
+    public void refreshDataFromSql() {
+        reloadCatalogFromSql(true);
+        reloadAll();
     }
 
     private void refreshItemChoices() {

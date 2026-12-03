@@ -64,6 +64,53 @@ public class ManHinhDanhMucThuoc extends JPanel {
         applyFilter();
     }
 
+    /** Wraps the medicine catalog and its reference screens under the same in-page menu. */
+    public JPanel createWorkspaceScreen() {
+        JPanel workspace = new JPanel(new BorderLayout(0, 8));
+        workspace.setBackground(BG);
+        CardLayout pages = new CardLayout();
+        JPanel pagePanel = new JPanel(pages);
+        pagePanel.setBackground(BG);
+        pagePanel.add(this, "MEDICINE_CATALOG");
+        pagePanel.add(createReferenceManagementScreen("Danh mục nhóm thuốc", "Quản lý nhóm phân loại thuốc.", "NHOMTHUOC", "MaNhomThuoc", "TenNhomThuoc", "MoTa"), "MEDICINE_GROUPS");
+        pagePanel.add(createReferenceManagementScreen("Danh mục dạng bào chế", "Quản lý dạng bào chế thuốc.", "DANGBAOCHE", "MaDangBaoChe", "TenDangBaoChe", "MoTa"), "MEDICINE_FORMS");
+        pagePanel.add(createReferenceManagementScreen("Danh mục cách sử dụng", "Quản lý cách sử dụng thuốc.", "DUONGDUNG", "MaDuongDung", "TenDuongDung", "MoTa"), "MEDICINE_ROUTES");
+        pagePanel.add(new ManHinhLoThuoc(), "MEDICINE_LOTS");
+
+        JPanel menuWrapper = new JPanel(new BorderLayout());
+        menuWrapper.setOpaque(false);
+        menuWrapper.setBorder(new EmptyBorder(8, 14, 0, 14));
+        JPanel menu = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 8));
+        menu.setBackground(Color.WHITE);
+        menu.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(BORDER), new EmptyBorder(3, 8, 3, 8)));
+        String[][] items = {
+            {"Danh mục thuốc chuẩn", "MEDICINE_CATALOG"}, {"Nhóm thuốc", "MEDICINE_GROUPS"},
+            {"Dạng bào chế", "MEDICINE_FORMS"}, {"Cách sử dụng", "MEDICINE_ROUTES"}, {"Lô hàng", "MEDICINE_LOTS"}
+        };
+        Map<String, JButton> buttons = new LinkedHashMap<>();
+        for (String[] item : items) {
+            JButton button = createButton(item[0], false);
+            button.setIconTextGap(8);
+            button.addActionListener(e -> { pages.show(pagePanel, item[1]); setWorkspaceMenuActive(buttons, button); });
+            buttons.put(item[1], button);
+            menu.add(button);
+        }
+        menuWrapper.add(menu, BorderLayout.CENTER);
+        workspace.add(menuWrapper, BorderLayout.NORTH);
+        workspace.add(pagePanel, BorderLayout.CENTER);
+        setWorkspaceMenuActive(buttons, buttons.get("MEDICINE_CATALOG"));
+        return workspace;
+    }
+
+    private void setWorkspaceMenuActive(Map<String, JButton> buttons, JButton selected) {
+        for (JButton button : buttons.values()) {
+            boolean active = button == selected;
+            button.setBackground(active ? BLUE : Color.WHITE);
+            button.setForeground(active ? Color.WHITE : NAVY);
+            button.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(active ? BLUE : BORDER), new EmptyBorder(7, 10, 7, 10)));
+        }
+    }
+
     private void loadCategoryFilters() {
         loadFilterValues("SELECT TenNhomThuoc FROM NHOMTHUOC WHERE 1=1 ORDER BY TenNhomThuoc", cbGroup,
                 new String[]{"Kháng sinh", "Giảm đau - Hạ sốt", "Kháng viêm", "Sát khuẩn", "Gây tê nha khoa", "Corticosteroid"});
@@ -306,7 +353,7 @@ public class ManHinhDanhMucThuoc extends JPanel {
 
         JPanel groupField = createLabeledField("Nhóm thuốc", cbGroup);
         JPanel formField = createLabeledField("Dạng bào chế", cbForm);
-        JPanel routeField = createLabeledField("Đường dùng", cbRoute);
+        JPanel routeField = createLabeledField("Cách sử dụng", cbRoute);
         JPanel statusField = createLabeledField("Trạng thái", cbStatus);
 
         Color labelColor = new Color(0, 102, 204); 
@@ -462,7 +509,7 @@ public class ManHinhDanhMucThuoc extends JPanel {
         actions.add(btnRefresh);
         top.add(actions, BorderLayout.NORTH);
 
-        String[] columns = {"Mã thuốc", "Tên thuốc", "Hoạt chất chính", "Nhóm thuốc", "Dạng bào chế", "Đường dùng", "Giá nhập (VNĐ)", "Giá bán (VNĐ)", "Trạng thái"};
+        String[] columns = {"Mã thuốc", "Tên thuốc", "Hoạt chất chính", "Nhóm thuốc", "Dạng bào chế", "Cách sử dụng", "Giá nhập (VNĐ)", "Giá bán (VNĐ)", "Trạng thái"};
         tableModel = new DefaultTableModel(columns, 0) {
             public boolean isCellEditable(int row, int column) { return false; }
         };
@@ -765,7 +812,7 @@ public class ManHinhDanhMucThuoc extends JPanel {
         panel.setBackground(Color.WHITE);
         panel.setBorder(new EmptyBorder(8, 2, 4, 2));
 
-        String[] names = {"Mã thuốc", "Tên thuốc", "Hoạt chất chính", "Nhóm thuốc", "Dạng bào chế", "Đường dùng", "Nhà sản xuất", "Nước sản xuất", "Quy cách đóng gói", "Giá nhập (VNĐ)", "Giá bán (VNĐ)", "Trạng thái"};
+        String[] names = {"Mã thuốc", "Tên thuốc", "Hoạt chất chính", "Nhóm thuốc", "Dạng bào chế", "Cách sử dụng", "Nhà sản xuất", "Nước sản xuất", "Quy cách đóng gói", "Giá nhập (VNĐ)", "Giá bán (VNĐ)", "Trạng thái"};
         generalValues = new JLabel[names.length];
         panel.add(createInfoGrid(names, generalValues), BorderLayout.NORTH);
 
@@ -1163,7 +1210,7 @@ public class ManHinhDanhMucThuoc extends JPanel {
         formPanel.add(cbGroupDialog);
         formPanel.add(new JLabel("Dạng bào chế:"));
         formPanel.add(cbFormDialog);
-        formPanel.add(new JLabel("Đường dùng:"));
+        formPanel.add(new JLabel("Cách sử dụng:"));
         formPanel.add(cbRouteDialog);
         formPanel.add(new JLabel("Nhà sản xuất:"));
         formPanel.add(tfManuf);

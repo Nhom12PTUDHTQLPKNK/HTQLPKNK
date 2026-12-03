@@ -37,6 +37,7 @@ public class ManHinhMenuChinh extends JFrame {
     private ManHinhDatLichHen appointmentBookingPanel;
     private ManHinhXuLyLichHen bookingPanel;
     private ManHinhXuLyBanHang invoicePanel;
+    private ManHinhCapNhatKho inventoryUpdatePanel;
     private JPanel roleMenuContainer;
 
    // hệ thống[cite: 48, 52]
@@ -54,6 +55,7 @@ public class ManHinhMenuChinh extends JFrame {
     public static final String CARD_MEDICAL_RECORDS = "MEDICAL_RECORDS";
     public static final String CARD_DENTAL_CHART = "DENTAL_CHART";
     public static final String CARD_MEDICINES = "MEDICINES";
+    public static final String CARD_SUPPLIES = "SUPPLIES";
     public static final String CARD_MEDICINE_GROUPS = "MEDICINE_GROUPS";
     public static final String CARD_MEDICINE_FORMS = "MEDICINE_FORMS";
     public static final String CARD_MEDICINE_ROUTES = "MEDICINE_ROUTES";
@@ -290,7 +292,8 @@ public class ManHinhMenuChinh extends JFrame {
         mainContentPanel.add(new ManHinhNhanVien(), CARD_EMPLOYEES);
         mainContentPanel.add(new ManHinhHoSoBenhAn(), CARD_MEDICAL_RECORDS);
 
-        mainContentPanel.add(new ManHinhCapNhatKho(), CARD_INVENTORY_UPDATE);
+        inventoryUpdatePanel = new ManHinhCapNhatKho();
+        mainContentPanel.add(inventoryUpdatePanel, CARD_INVENTORY_UPDATE);
         bookingPanel = new ManHinhXuLyLichHen();
         mainContentPanel.add(bookingPanel, CARD_APPOINTMENT_UPDATE);
         mainContentPanel.add(new ManHinhCapNhatNhanSuTaiKhoan(), CARD_PERSONNEL_UPDATE);
@@ -315,11 +318,8 @@ public class ManHinhMenuChinh extends JFrame {
 
         mainContentPanel.add(new ManHinhSoDoRangChuan(), CARD_DENTAL_CHART);
         ManHinhDanhMucThuoc medicineCatalogPanel = new ManHinhDanhMucThuoc();
-        mainContentPanel.add(medicineCatalogPanel, CARD_MEDICINES);
-        mainContentPanel.add(medicineCatalogPanel.createReferenceManagementScreen("Danh mục nhóm thuốc", "Quản lý nhóm phân loại thuốc.", "NHOMTHUOC", "MaNhomThuoc", "TenNhomThuoc", "MoTa"), CARD_MEDICINE_GROUPS);
-        mainContentPanel.add(medicineCatalogPanel.createReferenceManagementScreen("Danh mục dạng bào chế", "Quản lý các dạng bào chế thuốc.", "DANGBAOCHE", "MaDangBaoChe", "TenDangBaoChe", "MoTa"), CARD_MEDICINE_FORMS);
-        mainContentPanel.add(medicineCatalogPanel.createReferenceManagementScreen("Danh mục đường dùng", "Quản lý đường sử dụng thuốc.", "DUONGDUNG", "MaDuongDung", "TenDuongDung", "MoTa"), CARD_MEDICINE_ROUTES);
-        mainContentPanel.add(new ManHinhLoThuoc(), CARD_MEDICINE_LOTS);
+        mainContentPanel.add(medicineCatalogPanel.createWorkspaceScreen(), CARD_MEDICINES);
+        mainContentPanel.add(new ManHinhDanhMucVatTu(), CARD_SUPPLIES);
         mainContentPanel.add(medicineCatalogPanel.createReferenceManagementScreen("Danh mục loại điều trị", "Quản lý loại điều trị dùng cho dịch vụ nha khoa.", "DanhMucLoaiDieuTri", "maLoaiDieuTri", "tenLoaiDieuTri", "moTa"), CARD_SERVICE_TYPES);
         mainContentPanel.add(new ManHinhXuLyKhamBenh(), CARD_EXAMINATION);
         mainContentPanel.add(new ManHinhKeHoachDieuTri(), CARD_TREATMENT_PLAN);
@@ -355,6 +355,9 @@ public class ManHinhMenuChinh extends JFrame {
         }
         if (CARD_SALES_INVOICE.equals(cardName) && invoicePanel != null) {
             invoicePanel.refreshData();
+        }
+        if (CARD_INVENTORY_UPDATE.equals(cardName) && inventoryUpdatePanel != null) {
+            inventoryUpdatePanel.refreshDataFromSql();
         }
     }
 
@@ -501,10 +504,7 @@ public class ManHinhMenuChinh extends JFrame {
 
     // 1. Menu Quản lý / Admin 
     private void addReferenceCategoryItems(JMenu menu) {
-        addItem(menu, "Nhóm thuốc", "/img/medicine.png", CARD_MEDICINE_GROUPS, 0, 0);
-        addItem(menu, "Dạng bào chế", "/img/medicine.png", CARD_MEDICINE_FORMS, 0, 0);
-        addItem(menu, "Đường dùng", "/img/medicine.png", CARD_MEDICINE_ROUTES, 0, 0);
-        addItem(menu, "Tạo lô thuốc mới", "/img/medicine.png", CARD_MEDICINE_LOTS, 0, 0);
+        addItem(menu, "Danh mục vật tư", "/img/warehouse.png", CARD_SUPPLIES, 0, 0);
         addItem(menu, "Loại điều trị", "/img/service.png", CARD_SERVICE_TYPES, 0, 0);
     }
 

@@ -42,7 +42,7 @@ public class ManHinhLoThuoc extends JPanel {
         add(root,BorderLayout.CENTER);
         JButton refresh=BoCongCuGiaoDien.button("Làm mới",BoCongCuGiaoDien.PINK_ACCENT,95);
         refresh.addActionListener(e->reload());
-        root.add(BoCongCuGiaoDien.pageHeader("Tạo lô thuốc mới",refresh),BorderLayout.NORTH);
+        root.add(BoCongCuGiaoDien.pageHeader("Quản lý lô hàng",refresh),BorderLayout.NORTH);
 
         JPanel body=new JPanel(new BorderLayout(14,0)); body.setOpaque(false);
         body.add(buildForm(),BorderLayout.WEST);
@@ -113,8 +113,8 @@ public class ManHinhLoThuoc extends JPanel {
             dao.createLot(medicine.maThuoc,lot,expiry,qty,txtUnit.getText(),cost,retail,txtSupplier.getText(),txtNote.getText());
             BoNhoKho.getInstance().addMedicineLot(new LoThuocSnapshot(
                     medicine.maThuoc,medicine.tenThuoc,lot,txtUnit.getText().trim(),expiry,qty,cost));
-            NhatKyKiemToan.event("CREATE","Tạo lô thuốc "+medicine.maThuoc+" / "+lot+", SL "+qty+", giá nhập "+cost);
-            BoCongCuGiaoDien.info(this,"Đã lưu lô thuốc. Lô sẽ xuất hiện trong màn hình cập nhật kho.");
+            NhatKyKiemToan.event("CREATE","Tạo lô hàng "+medicine.maThuoc+" / "+lot+", SL "+qty+", giá nhập "+cost);
+            BoCongCuGiaoDien.info(this,"Đã lưu lô hàng vào SQL Server. Lô hàng sẽ xuất hiện trong màn hình cập nhật kho.");
             txtLot.setText(""); txtQty.setText(""); txtExpiry.setText(""); txtSupplier.setText(""); txtNote.setText("");
             reload();
         } catch(SQLException ex) {

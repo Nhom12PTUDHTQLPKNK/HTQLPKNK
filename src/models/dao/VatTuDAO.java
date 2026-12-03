@@ -10,6 +10,16 @@ import java.util.List;
 
 public class VatTuDAO {
 
+    /** Reads catalog rows with errors propagated so callers do not silently use demo data. */
+    public List<VatTu> getAllOrThrow() throws SQLException {
+        List<VatTu> list = new ArrayList<>();
+        String sql = "SELECT maVatTu, tenVatTu, donViTinh, soLuongTon, ngaySuDung, giaBan, giaNhap FROM VatTu ORDER BY maVatTu";
+        try (Connection conn = DBConnection.getConnection(); Statement stmt = conn.createStatement(); ResultSet rs = stmt.executeQuery(sql)) {
+            while (rs.next()) list.add(mapVatTu(rs));
+        }
+        return list;
+    }
+
     /** Cộng tồn vật tư/thiết bị sau khi phiếu nhập kho được xác nhận. */
     public boolean increaseInventory(String maVatTu, int soLuongNhap) throws SQLException {
         if (soLuongNhap <= 0) throw new IllegalArgumentException("Số lượng nhập phải lớn hơn 0.");

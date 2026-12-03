@@ -59,7 +59,7 @@ public final class KiemSoatTruyCap {
             case "CUSTOMERS": case "SEARCH_CUSTOMER": return TinhNang.S_KH;
             case "EMPLOYEES": return TinhNang.D_NV;
             case "MEDICAL_RECORDS": case "EXAMINATION": case "TREATMENT_PLAN": case "PRESCRIPTION": case "DENTAL_CHART": return TinhNang.D_BA;
-            case "MEDICINES": case "MEDICINE_GROUPS": case "MEDICINE_FORMS": case "MEDICINE_ROUTES": case "MEDICINE_LOTS": case "INVENTORY_UPDATE": return TinhNang.D_KHO;
+            case "MEDICINES": case "SUPPLIES": case "MEDICINE_GROUPS": case "MEDICINE_FORMS": case "MEDICINE_ROUTES": case "MEDICINE_LOTS": case "INVENTORY_UPDATE": return TinhNang.D_KHO;
             case "APPOINTMENT_UPDATE": case "WORK_SHIFT": case "SEARCH_SHIFT": return TinhNang.D_LLV;
             case "BOOKING": case "SEARCH_APPOINTMENT": return TinhNang.BOOK;
             case "SALES_INVOICE": case "SEARCH_INVOICE": return TinhNang.PAY;

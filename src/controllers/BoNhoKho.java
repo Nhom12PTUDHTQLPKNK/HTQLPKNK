@@ -58,7 +58,7 @@ public final class BoNhoKho {
         private final String code, name, unit;
         private final DanhMucKho category;
         private final int minStock;
-        MatHang(String code, String name, DanhMucKho category, String unit, int minStock) {
+        public MatHang(String code, String name, DanhMucKho category, String unit, int minStock) {
             this.code = code; this.name = name; this.category = category; this.unit = unit; this.minStock = minStock;
         }
         public String getCode() { return code; }
@@ -185,6 +185,12 @@ public final class BoNhoKho {
     }
 
     public synchronized List<MatHang> items() { return new ArrayList<MatHang>(items.values()); }
+    /** Replaces the selectable item catalog with the authoritative SQL catalog. */
+    public synchronized void replaceCatalog(List<MatHang> catalog) {
+        items.clear();
+        if (catalog != null) for (MatHang item : catalog) items.put(normCode(item.getCode()), item);
+        fire();
+    }
     public synchronized MatHang item(String code) { return items.get(normCode(code)); }
 
     /** Replaces in-memory medicine stock with SQL lot balances. */
