@@ -1,6 +1,8 @@
 package views;
 
 import controllers.QuanLyKhachHang;
+import controllers.DieuKhienMaQRKhachHang;
+import controllers.HopThoaiQuetQRDangNhap;
 import models.dao.TraCuuKhachHangDAO;
 import java.awt.*;
 import java.awt.event.HierarchyEvent;
@@ -41,6 +43,7 @@ public class ManHinhTraCuuKhachHang extends JPanel {
     private CardLayout tableLayout;
     private int selectedTier = 0;
     private String selectedId;
+    private String pendingQrCustomerId;
     private int seq, detSeq;
 
     public ManHinhTraCuuKhachHang() {
@@ -149,6 +152,8 @@ public class ManHinhTraCuuKhachHang extends JPanel {
         cboSort.setBackground(Color.WHITE);
 
         JButton bSearch = btn("Tìm kiếm", BLUE, Color.WHITE);
+        JButton bScanQr = btn("Quét QR", PINK, Color.WHITE);
+        JButton bPrintCard = btn("In thẻ", BLUE, Color.WHITE);
 
         TheThongTin filter = new TheThongTin(null);
         filter.setLayout(new BorderLayout(12, 0));
@@ -158,6 +163,8 @@ public class ManHinhTraCuuKhachHang extends JPanel {
         fr.setOpaque(false);
         fr.add(cboSort);
         fr.add(bSearch);
+        fr.add(bScanQr);
+        fr.add(bPrintCard);
 
         filter.add(txtSearch, BorderLayout.CENTER);
         filter.add(fr, BorderLayout.EAST);
@@ -432,6 +439,8 @@ public class ManHinhTraCuuKhachHang extends JPanel {
 
         txtSearch.addActionListener(e -> load());
         bSearch.addActionListener(e -> load());
+        bScanQr.addActionListener(e -> scanCustomerQr());
+        bPrintCard.addActionListener(e -> printSelectedCustomerCard());
         cboSort.addActionListener(e -> load());
 
         bRefresh.addActionListener(e -> {
@@ -488,6 +497,16 @@ public class ManHinhTraCuuKhachHang extends JPanel {
                     if (sel >= 0) table.setRowSelectionInterval(sel, sel);
                     else if (table.getRowCount() > 0 && selectedId == null) table.setRowSelectionInterval(0, 0);
 
+                    if (pendingQrCustomerId != null) {
+                        if (sel < 0) {
+                            JOptionPane.showMessageDialog(ManHinhTraCuuKhachHang.this,
+                                    "Không tìm thấy khách hàng có mã " + pendingQrCustomerId + ".",
+                                    "Không tìm thấy khách hàng", JOptionPane.INFORMATION_MESSAGE);
+                            selectedId = null;
+                        }
+                        pendingQrCustomerId = null;
+                    }
+
                     tableLayout.show(tableContent, rows.isEmpty() ? "EMPTY" : "DATA");
 
                     DecimalFormat df = new DecimalFormat("#,##0");
@@ -502,6 +521,45 @@ public class ManHinhTraCuuKhachHang extends JPanel {
                 }
             }
         }.execute();
+    }
+
+    private void scanCustomerQr() {
+        try {
+            String payload = HopThoaiQuetQRDangNhap.scanForQr(
+                    SwingUtilities.getWindowAncestor(this), "Đưa mã QR trên thẻ khách hàng vào trước camera");
+            if (payload == null) return;
+            String customerId = DieuKhienMaQRKhachHang.customerIdFromPayload(payload);
+            if (customerId == null) {
+                JOptionPane.showMessageDialog(this, "Mã QR này không phải thẻ khách hàng của phòng khám.",
+                        "QR không hợp lệ", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+            selectedTier = 0;
+            updateChips();
+            selectedId = customerId;
+            pendingQrCustomerId = customerId;
+            txtSearch.setText(customerId);
+            load();
+        } catch (RuntimeException ex) {
+            JOptionPane.showMessageDialog(this, "Không thể quét mã QR: " + ex.getMessage(),
+                    "Lỗi camera", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void printSelectedCustomerCard() {
+        int viewRow = table.getSelectedRow();
+        if (viewRow < 0) {
+            JOptionPane.showMessageDialog(this, "Vui lòng chọn khách hàng trong bảng để in thẻ.",
+                    "Chưa chọn khách hàng", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        int row = table.convertRowIndexToModel(viewRow);
+        int points = model.getValueAt(row, 5) instanceof Number ? ((Number) model.getValueAt(row, 5)).intValue() : 0;
+        TheKhachHang.previewAndPrint(this,
+                String.valueOf(model.getValueAt(row, 0)),
+                String.valueOf(model.getValueAt(row, 1)),
+                model.getValueAt(row, 3) == null ? "" : String.valueOf(model.getValueAt(row, 3)),
+                points, String.valueOf(model.getValueAt(row, 6)));
     }
 
     private void loadDetail(String ma) {

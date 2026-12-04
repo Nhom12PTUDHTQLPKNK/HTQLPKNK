@@ -15,6 +15,7 @@ import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.sql.SQLException;
+import java.text.SimpleDateFormat;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.LinkedHashMap;
@@ -30,6 +31,8 @@ class ManHinhQuyTrinhLamSang extends JPanel {
     private final DefaultTableModel model;
     private final JTable table;
     private final JLabel count = new JLabel(" ");
+    private JButton saveButton;
+    private boolean editingTreatmentPlan;
 
     ManHinhQuyTrinhLamSang(QuyTrinh workflow, String title, String subtitle, String[] labels, String[] columns) {
         this.workflow = workflow;
@@ -51,6 +54,10 @@ class ManHinhQuyTrinhLamSang extends JPanel {
         table = new JTable(model);
         BoCongCuGiaoDien.styleTable(table);
         table.setAutoCreateRowSorter(true);
+        table.getSelectionModel().addListSelectionListener(e -> {
+            if (e.getValueIsAdjusting() || workflow != QuyTrinh.TREATMENT_PLAN) return;
+            loadSelectedTreatmentPlan();
+        });
         JPanel listCard = BoCongCuGiaoDien.card();
         listCard.setLayout(new BorderLayout(0, 8));
         listCard.setBorder(new EmptyBorder(14, 16, 12, 16));
@@ -79,6 +86,11 @@ class ManHinhQuyTrinhLamSang extends JPanel {
         }
         String idLabel = labels[0];
         fields.get(idLabel).setText(nextId());
+        if (workflow == QuyTrinh.TREATMENT_PLAN) {
+            fields.get(idLabel).setEditable(false);
+            fields.get(idLabel).setFocusable(false);
+            fields.get(idLabel).setBackground(new Color(0xF1F5F9));
+        }
         if (fields.containsKey("Ngày lập (dd/MM/yyyy)")) fields.get("Ngày lập (dd/MM/yyyy)").setText(BoCongCuGiaoDien.fmt(LocalDate.now()));
         if (fields.containsKey("Ngày kê (dd/MM/yyyy)")) fields.get("Ngày kê (dd/MM/yyyy)").setText(BoCongCuGiaoDien.fmt(LocalDate.now()));
         if (fields.containsKey("Ngày hẹn (dd/MM/yyyy)")) fields.get("Ngày hẹn (dd/MM/yyyy)").setText(BoCongCuGiaoDien.fmt(LocalDate.now().plusWeeks(1)));
@@ -86,11 +98,11 @@ class ManHinhQuyTrinhLamSang extends JPanel {
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         buttons.setOpaque(false);
         JButton clear = BoCongCuGiaoDien.button("Làm mới", BoCongCuGiaoDien.PINK_ACCENT, 95);
-        JButton save = BoCongCuGiaoDien.button("Lưu", BoCongCuGiaoDien.GREEN_ACCENT, 90);
+        saveButton = BoCongCuGiaoDien.button("Lưu", BoCongCuGiaoDien.GREEN_ACCENT, 90);
         clear.addActionListener(e -> clearForm());
-        save.addActionListener(e -> save());
+        saveButton.addActionListener(e -> save());
         buttons.add(clear);
-        buttons.add(save);
+        buttons.add(saveButton);
         card.add(grid, BorderLayout.CENTER);
         card.add(buttons, BorderLayout.SOUTH);
         return card;
@@ -119,7 +131,7 @@ class ManHinhQuyTrinhLamSang extends JPanel {
     }
 
     private void savePlan() throws SQLException {
-        require("Mã kế hoạch", "Mã bệnh án", "Mã nha sĩ", "Mã dịch vụ", "Ngày lập (dd/MM/yyyy)");
+        require("Mã bệnh án", "Mã nha sĩ", "Mã dịch vụ", "Ngày lập (dd/MM/yyyy)");
         KeHoachDieuTri plan = new KeHoachDieuTri();
         plan.setMaKeHoach(value("Mã kế hoạch"));
         plan.setMaBenhAn(new models.entity.HoSoBenhAn(value("Mã bệnh án")));
@@ -131,7 +143,11 @@ class ManHinhQuyTrinhLamSang extends JPanel {
         plan.setThoiGianDuKien(value("Thời gian dự kiến"));
         plan.setTongChiPhiDuKien(parseMoney());
         plan.setTrangThai(value("Trạng thái").isEmpty() ? "Đang thực hiện" : value("Trạng thái"));
-        if (!new KeHoachDieuTriDAO().insert(plan)) throw new SQLException("SQL Server không ghi nhận kế hoạch.");
+        KeHoachDieuTriDAO dao = new KeHoachDieuTriDAO();
+        boolean saved = editingTreatmentPlan ? dao.update(plan) : dao.insert(plan);
+        if (!saved) throw new SQLException(editingTreatmentPlan
+                ? "SQL Server không cập nhật được kế hoạch đang chọn."
+                : "SQL Server không ghi nhận kế hoạch.");
     }
 
     private void savePrescription() throws SQLException {
@@ -208,6 +224,9 @@ class ManHinhQuyTrinhLamSang extends JPanel {
     }
 
     private void clearForm() {
+        editingTreatmentPlan = false;
+        if (workflow == QuyTrinh.TREATMENT_PLAN && saveButton != null) saveButton.setText("Lưu");
+        if (workflow == QuyTrinh.TREATMENT_PLAN && table != null) table.clearSelection();
         for (Map.Entry<String, JTextField> entry : fields.entrySet()) entry.getValue().setText("");
         fields.get(fields.keySet().iterator().next()).setText(nextId());
         if (fields.containsKey("Ngày lập (dd/MM/yyyy)")) fields.get("Ngày lập (dd/MM/yyyy)").setText(BoCongCuGiaoDien.fmt(LocalDate.now()));
@@ -216,9 +235,40 @@ class ManHinhQuyTrinhLamSang extends JPanel {
     }
 
     private String nextId() {
+        if (workflow == QuyTrinh.TREATMENT_PLAN) {
+            try { return new KeHoachDieuTriDAO().getNextMaKeHoach(); }
+            catch (SQLException ex) { return "KHDT" + System.currentTimeMillis(); }
+        }
         String prefix = workflow == QuyTrinh.TREATMENT_PLAN ? "KHDT" : workflow == QuyTrinh.PRESCRIPTION ? "DT" : "LH";
         return prefix + System.currentTimeMillis();
     }
+
+    private void loadSelectedTreatmentPlan() {
+        int selectedRow = table.getSelectedRow();
+        if (selectedRow < 0) return;
+        int row = table.convertRowIndexToModel(selectedRow);
+        setField("Mã kế hoạch", model.getValueAt(row, 0));
+        setField("Mã bệnh án", model.getValueAt(row, 1));
+        setField("Mã nha sĩ", model.getValueAt(row, 2));
+        setField("Mã dịch vụ", model.getValueAt(row, 3));
+        Object date = model.getValueAt(row, 4);
+        fields.get("Ngày lập (dd/MM/yyyy)").setText(date instanceof java.util.Date
+                ? new SimpleDateFormat("dd/MM/yyyy").format((java.util.Date) date) : text(date));
+        setField("Số lần khám", model.getValueAt(row, 5));
+        setField("Thời gian dự kiến", model.getValueAt(row, 6));
+        setField("Tổng chi phí dự kiến", model.getValueAt(row, 7));
+        setField("Trạng thái", model.getValueAt(row, 8));
+        setField("Ghi chú", model.getValueAt(row, 9));
+        editingTreatmentPlan = true;
+        saveButton.setText("Cập nhật");
+    }
+
+    private void setField(String label, Object value) {
+        JTextField field = fields.get(label);
+        if (field != null) field.setText(text(value));
+    }
+
+    private static String text(Object value) { return value == null ? "" : value.toString(); }
 
     private void reload() {
         model.setRowCount(0);

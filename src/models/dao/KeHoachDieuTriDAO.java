@@ -10,6 +10,15 @@ import java.util.List;
 
 public class KeHoachDieuTriDAO {
 
+    public String getNextMaKeHoach() throws SQLException {
+        String sql = "SELECT COALESCE(MAX(TRY_CONVERT(INT, SUBSTRING(maKeHoach, 5, 20))), 0) + 1 "
+                + "FROM KeHoachDieuTri WHERE maKeHoach LIKE 'KHDT[0-9]%'";
+        try (Connection conn = DBConnection.getConnection(); Statement stmt = conn.createStatement(); ResultSet rs = stmt.executeQuery(sql)) {
+            rs.next();
+            return String.format("KHDT%03d", rs.getInt(1));
+        }
+    }
+
     public boolean insert(KeHoachDieuTri khdt) throws SQLException {
         String sql = "INSERT INTO KeHoachDieuTri (maKeHoach, maBenhAn, maNhanVien, maDichVu, ngayLap, ghiChu, soLankham, thoiGianDuKien, tongChiPhiDuKien, trangThai) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
         try (Connection conn = DBConnection.getConnection();
@@ -27,6 +36,26 @@ public class KeHoachDieuTriDAO {
             boolean saved = stmt.executeUpdate() > 0;
             if (saved) NhatKyKiemToan.event("CREATE", "Kế hoạch điều trị " + khdt.getMaKeHoach());
             return saved;
+        }
+    }
+
+    public boolean update(KeHoachDieuTri khdt) throws SQLException {
+        String sql = "UPDATE KeHoachDieuTri SET maBenhAn = ?, maNhanVien = ?, maDichVu = ?, ngayLap = ?, ghiChu = ?, "
+                + "soLankham = ?, thoiGianDuKien = ?, tongChiPhiDuKien = ?, trangThai = ? WHERE maKeHoach = ?";
+        try (Connection conn = DBConnection.getConnection(); PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, khdt.getMaBenhAnValue());
+            stmt.setString(2, khdt.getMaNhanVienValue());
+            stmt.setString(3, khdt.getMaDichVuValue());
+            stmt.setDate(4, khdt.getNgayLap() == null ? null : new java.sql.Date(khdt.getNgayLap().getTime()));
+            stmt.setString(5, khdt.getGhiChu());
+            stmt.setInt(6, khdt.getSoLankham() == null ? 0 : khdt.getSoLankham());
+            stmt.setString(7, khdt.getThoiGianDuKien());
+            stmt.setDouble(8, khdt.getTongChiPhiDuKien() == null ? 0.0 : khdt.getTongChiPhiDuKien());
+            stmt.setString(9, khdt.getTrangThai());
+            stmt.setString(10, khdt.getMaKeHoach());
+            boolean updated = stmt.executeUpdate() > 0;
+            if (updated) NhatKyKiemToan.event("UPDATE", "Kế hoạch điều trị " + khdt.getMaKeHoach());
+            return updated;
         }
     }
 

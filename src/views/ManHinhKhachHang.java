@@ -196,12 +196,14 @@ public class ManHinhKhachHang extends JPanel {
 
         table.getColumnModel().getColumn(0).setPreferredWidth(85);
         table.getColumnModel().getColumn(1).setPreferredWidth(155);
-        table.getColumnModel().getColumn(2).setPreferredWidth(90);
+        table.getColumnModel().getColumn(2).setPreferredWidth(55);
+        table.getColumnModel().getColumn(2).setMinWidth(50);
         table.getColumnModel().getColumn(3).setPreferredWidth(120);
         table.getColumnModel().getColumn(4).setPreferredWidth(150);
         table.getColumnModel().getColumn(5).setPreferredWidth(65);
         table.getColumnModel().getColumn(6).setPreferredWidth(90);
-        table.getColumnModel().getColumn(7).setPreferredWidth(110);
+        table.getColumnModel().getColumn(7).setPreferredWidth(170);
+        table.getColumnModel().getColumn(7).setMinWidth(150);
 
         table.getSelectionModel().addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting()) {
@@ -328,22 +330,25 @@ public class ManHinhKhachHang extends JPanel {
         txtPhone = addFieldToForm(panel, "Số điện thoại:");
         txtAddress = addFieldToForm(panel, "Địa chỉ:");
 
-        JPanel btnBox = new JPanel(new GridLayout(1, 3, 8, 0));
+        JPanel btnBox = new JPanel(new GridLayout(2, 2, 8, 8));
         btnBox.setOpaque(false);
-        btnBox.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
+        btnBox.setMaximumSize(new Dimension(Integer.MAX_VALUE, 84));
         btnBox.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         btnSave = createStaticButton("Lưu", BLUE_PRIMARY, Integer.MAX_VALUE);
         btnClear = createStaticButton("Làm mới", PINK_ACCENT, Integer.MAX_VALUE);
         btnDelete = createStaticButton("Xóa", RED_ACCENT, Integer.MAX_VALUE);
+        JButton btnPrintCard = createStaticButton("In thẻ KH", BLUE_PRIMARY, Integer.MAX_VALUE);
 
         btnSave.addActionListener(e -> performSave());
         btnClear.addActionListener(e -> clearForm());
         btnDelete.addActionListener(e -> performDelete());
+        btnPrintCard.addActionListener(e -> printSelectedCustomerCard());
 
         btnBox.add(btnSave);
         btnBox.add(btnClear);
         btnBox.add(btnDelete);
+        btnBox.add(btnPrintCard);
 
         panel.add(btnBox);
 
@@ -850,6 +855,24 @@ public class ManHinhKhachHang extends JPanel {
         } catch (SQLException e) {
             showDatabaseError("Không thể lưu khách hàng", e);
         }
+    }
+
+    private void printSelectedCustomerCard() {
+        int viewRow = table.getSelectedRow();
+        if (viewRow < 0) {
+            JOptionPane.showMessageDialog(this, "Vui lòng chọn khách hàng trong bảng để in thẻ.",
+                    "Chưa chọn khách hàng", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        int row = table.convertRowIndexToModel(viewRow);
+        Object pointsValue = tableModel.getValueAt(row, 5);
+        int points = pointsValue instanceof Number ? ((Number) pointsValue).intValue() : 0;
+        TheKhachHang.previewAndPrint(this,
+                String.valueOf(tableModel.getValueAt(row, 0)),
+                String.valueOf(tableModel.getValueAt(row, 1)),
+                tableModel.getValueAt(row, 3) == null ? "" : String.valueOf(tableModel.getValueAt(row, 3)),
+                points,
+                tableModel.getValueAt(row, 6) == null ? "Thành viên" : String.valueOf(tableModel.getValueAt(row, 6)));
     }
 
     private void performDelete() {

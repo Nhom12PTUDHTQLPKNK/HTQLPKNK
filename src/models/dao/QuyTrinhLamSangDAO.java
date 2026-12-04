@@ -29,7 +29,7 @@ public class QuyTrinhLamSangDAO {
 
     private String queryFor(String workflow) {
         if ("TREATMENT_PLAN".equals(workflow))
-            return "SELECT maKeHoach, maBenhAn, maNhanVien, maDichVu, ngayLap, soLankham, thoiGianDuKien, tongChiPhiDuKien, trangThai FROM KeHoachDieuTri ORDER BY ngayLap DESC";
+            return "SELECT maKeHoach, maBenhAn, maNhanVien, maDichVu, ngayLap, soLankham, thoiGianDuKien, tongChiPhiDuKien, trangThai, ghiChu FROM KeHoachDieuTri ORDER BY ngayLap DESC";
         if ("PRESCRIPTION".equals(workflow))
             return "SELECT maDonThuoc, maBenhAn, maNhanVien, maKhachHang, maThuoc, tenThuoc, ngayKe, soLuong, cachDung FROM DonThuoc ORDER BY ngayKe DESC";
         if ("FOLLOW_UP".equals(workflow))

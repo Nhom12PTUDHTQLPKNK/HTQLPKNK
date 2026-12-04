@@ -24,7 +24,11 @@ public final class HopThoaiQuetQRDangNhap extends JDialog {
     private String scannedPayload;
 
     private HopThoaiQuetQRDangNhap(Window owner) {
-        super(owner, "Đăng nhập bằng mã QR", ModalityType.APPLICATION_MODAL);
+        this(owner, "Đăng nhập bằng mã QR", "Đưa mã QR đăng nhập vào trước camera");
+    }
+
+    private HopThoaiQuetQRDangNhap(Window owner, String title, String prompt) {
+        super(owner, title, ModalityType.APPLICATION_MODAL);
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
 
         webcam = Webcam.getDefault();
@@ -34,7 +38,7 @@ public final class HopThoaiQuetQRDangNhap extends JDialog {
 
         webcam.setViewSize(WebcamResolution.VGA.getSize());
 
-        JLabel instruction = new JLabel("Đưa mã QR đăng nhập vào trước camera", SwingConstants.CENTER);
+        JLabel instruction = new JLabel(prompt, SwingConstants.CENTER);
         instruction.setFont(new Font("Segoe UI", Font.BOLD, 15));
         instruction.setBorder(new EmptyBorder(12, 8, 12, 8));
 
@@ -128,6 +132,15 @@ public final class HopThoaiQuetQRDangNhap extends JDialog {
 
     public static String scanForLoginQr(Window owner) {
         HopThoaiQuetQRDangNhap dialog = new HopThoaiQuetQRDangNhap(owner);
+        dialog.scanWorker.execute();
+        dialog.setVisible(true);
+        return dialog.scannedPayload;
+    }
+
+    /** Quét một QR bất kỳ để màn hình gọi kiểm tra nội dung theo định dạng riêng. */
+    public static String scanForQr(Window owner, String prompt) {
+        HopThoaiQuetQRDangNhap dialog = new HopThoaiQuetQRDangNhap(
+                owner, "Quét mã QR", prompt == null ? "Đưa mã QR vào trước camera" : prompt);
         dialog.scanWorker.execute();
         dialog.setVisible(true);
         return dialog.scannedPayload;
