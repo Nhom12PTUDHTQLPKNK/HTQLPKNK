@@ -14,15 +14,15 @@ public class HoSoBenhAnDAO {
         String sql = "INSERT INTO HoSoBenhAn (maBenhAn, maKhachHang, maNhanVien, ngayKham, ketQuaKham, chuanDoan, trangThai) VALUES (?, ?, ?, ?, ?, ?, ?)";
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
-            stmt.setString(1, hs.getMaBenhAn());
-            stmt.setString(2, hs.getMaKhachHang());
-            stmt.setString(3, hs.getMaNhanVien());
+            stmt.setString(1, hs.getMaBenhAnValue());
+            stmt.setString(2, hs.getMaKhachHangValue());
+            stmt.setString(3, hs.getMaNhanVienValue());
             stmt.setDate(4, hs.getNgayKham() != null ? new java.sql.Date(hs.getNgayKham().getTime()) : null);
             stmt.setString(5, hs.getKetQuaKham());
             stmt.setString(6, hs.getChuanDoan());
             stmt.setString(7, hs.getTrangThai());
             boolean saved = stmt.executeUpdate() > 0;
-            if (saved) NhatKyKiemToan.event("CREATE", "Bệnh án " + hs.getMaBenhAn());
+            if (saved) NhatKyKiemToan.event("CREATE", "Bệnh án " + hs.getMaBenhAnValue());
             return saved;
         }
     }
@@ -31,15 +31,15 @@ public class HoSoBenhAnDAO {
         String sql = "UPDATE HoSoBenhAn SET maKhachHang = ?, maNhanVien = ?, ngayKham = ?, ketQuaKham = ?, chuanDoan = ?, trangThai = ? WHERE maBenhAn = ?";
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
-            stmt.setString(1, hs.getMaKhachHang());
-            stmt.setString(2, hs.getMaNhanVien());
+            stmt.setString(1, hs.getMaKhachHangValue());
+            stmt.setString(2, hs.getMaNhanVienValue());
             stmt.setDate(3, hs.getNgayKham() != null ? new java.sql.Date(hs.getNgayKham().getTime()) : null);
             stmt.setString(4, hs.getKetQuaKham());
             stmt.setString(5, hs.getChuanDoan());
             stmt.setString(6, hs.getTrangThai());
-            stmt.setString(7, hs.getMaBenhAn());
+            stmt.setString(7, hs.getMaBenhAnValue());
             boolean updated = stmt.executeUpdate() > 0;
-            if (updated) NhatKyKiemToan.event("UPDATE", "Bệnh án " + hs.getMaBenhAn());
+            if (updated) NhatKyKiemToan.event("UPDATE", "Bệnh án " + hs.getMaBenhAnValue());
             return updated;
         }
     }
@@ -157,9 +157,9 @@ public class HoSoBenhAnDAO {
 
     private HoSoBenhAn mapHoSoBenhAn(ResultSet rs) throws SQLException {
         HoSoBenhAn hs = new HoSoBenhAn();
-        hs.setMaBenhAn(rs.getString("maBenhAn"));
-        hs.setMaKhachHang(rs.getString("maKhachHang"));
-        hs.setMaNhanVien(rs.getString("maNhanVien"));
+        hs.setMaBenhAnValue(rs.getString("maBenhAn"));
+        hs.setMaKhachHang(new models.entity.KhachHang(rs.getString("maKhachHang")));
+        hs.setMaNhanVien(new models.entity.NhanVien(rs.getString("maNhanVien")));
         try { hs.setTenNhanVien(rs.getString("tenNhanVien")); } catch (SQLException ignored) { }
         hs.setNgayKham(rs.getDate("ngayKham"));
         hs.setKetQuaKham(rs.getString("ketQuaKham"));

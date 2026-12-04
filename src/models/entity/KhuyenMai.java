@@ -14,8 +14,11 @@ public class KhuyenMai {
     private Boolean trangThai;
 
     public KhuyenMai() {}
+    public KhuyenMai(String maKhuyenMai) { this.maKhuyenMai = maKhuyenMai; }
 
     public String getMaKhuyenMai() { return maKhuyenMai; }
+    public String getMaKhuyenMaiValue() { return maKhuyenMai; }
+    public void setMaKhuyenMaiValue(String value) { this.maKhuyenMai = value; }
     public void setMaKhuyenMai(String maKhuyenMai) { this.maKhuyenMai = maKhuyenMai; }
 
     public String getTenKhuyenMai() { return tenKhuyenMai; }

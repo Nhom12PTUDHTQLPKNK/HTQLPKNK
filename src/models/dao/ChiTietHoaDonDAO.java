@@ -14,13 +14,13 @@ public class ChiTietHoaDonDAO {
         String sql = "INSERT INTO ChiTietHoaDon (maHoaDon, maDichVu, maVatTu, soLuong, donGia) VALUES (?, ?, ?, ?, ?)";
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
-            stmt.setString(1, cthd.getMaHoaDon());
-            stmt.setString(2, cthd.getMaDichVu());
-            stmt.setString(3, cthd.getMaVatTu());
+            stmt.setString(1, cthd.getMaHoaDonValue());
+            stmt.setString(2, cthd.getMaDichVuValue());
+            stmt.setString(3, cthd.getMaVatTuValue());
             stmt.setInt(4, cthd.getSoLuong());
             stmt.setDouble(5, cthd.getDonGia());
             boolean saved = stmt.executeUpdate() > 0;
-            if (saved) NhatKyKiemToan.event("CREATE", "Chi tiết hóa đơn " + cthd.getMaHoaDon());
+            if (saved) NhatKyKiemToan.event("CREATE", "Chi tiết hóa đơn " + cthd.getMaHoaDonValue());
             return saved;
         }
     }
@@ -34,9 +34,9 @@ public class ChiTietHoaDonDAO {
             try (ResultSet rs = stmt.executeQuery()) {
                 while (rs.next()) {
                     list.add(new ChiTietHoaDon(
-                        rs.getString("maHoaDon"),
-                        rs.getString("maDichVu"),
-                        rs.getString("maVatTu"),
+                        new models.entity.HoaDon(rs.getString("maHoaDon")),
+                        new models.entity.DichVu(rs.getString("maDichVu")),
+                        new models.entity.VatTu(rs.getString("maVatTu")),
                         rs.getInt("soLuong"),
                         rs.getDouble("donGia")
                     ));

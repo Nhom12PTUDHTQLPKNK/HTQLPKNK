@@ -72,6 +72,10 @@ public class ManHinhPhanCaLamViec extends JPanel {
             return maNhanVien;
         }
 
+        public String getMaNhanVienValue() {
+            return maNhanVien;
+        }
+
         public String getTenNhanVien() {
             return tenNhanVien;
         }
@@ -462,7 +466,7 @@ public class ManHinhPhanCaLamViec extends JPanel {
 
         if (staffList.isEmpty()) {
             for (LichLamViec s : scheduleDAO.getAllLichLamViec()) {
-                String maNV = s.getMaNhanVien() == null ? "" : s.getMaNhanVien().trim();
+                String maNV = s.getMaNhanVienValue() == null ? "" : s.getMaNhanVienValue().trim();
                 if (!maNV.isEmpty() && !containsStaff(staffList, maNV)) {
                     String[] info = getStaffInfo(maNV);
                     staffList.add(new NhanVienItem(maNV, info[0], info[1]));
@@ -477,7 +481,7 @@ public class ManHinhPhanCaLamViec extends JPanel {
 
     private boolean containsStaff(List<NhanVienItem> list, String maNV) {
         for (NhanVienItem item : list) {
-            if (maNV.equalsIgnoreCase(item.getMaNhanVien())) {
+            if (maNV.equalsIgnoreCase(item.getMaNhanVienValue())) {
                 return true;
             }
         }
@@ -516,7 +520,7 @@ public class ManHinhPhanCaLamViec extends JPanel {
         String target = maNhanVien.trim();
         for (int i = 0; i < cbStaff.getItemCount(); i++) {
             NhanVienItem item = cbStaff.getItemAt(i);
-            if (item != null && target.equalsIgnoreCase(item.getMaNhanVien())) {
+            if (item != null && target.equalsIgnoreCase(item.getMaNhanVienValue())) {
                 cbStaff.setSelectedIndex(i);
                 return;
             }
@@ -530,7 +534,7 @@ public class ManHinhPhanCaLamViec extends JPanel {
     private String getSelectedStaffId() {
         Object sel = cbStaff.getSelectedItem();
         if (sel instanceof NhanVienItem) {
-            return ((NhanVienItem) sel).getMaNhanVien().trim();
+            return ((NhanVienItem) sel).getMaNhanVienValue().trim();
         }
         return sel == null ? "" : sel.toString().trim();
     }
@@ -599,7 +603,7 @@ public class ManHinhPhanCaLamViec extends JPanel {
         chipPanel.setMinimumSize(new Dimension(70, 106));
         chipPanel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 106));
 
-        String[] staffInfo = getStaffInfo(s.getMaNhanVien());
+        String[] staffInfo = getStaffInfo(s.getMaNhanVienValue());
         String hoTen = staffInfo[0];
         String chucVu = staffInfo[1];
         String thoiGian = s.getGioBatDau() + " - " + s.getGioKetThuc();
@@ -641,7 +645,7 @@ public class ManHinhPhanCaLamViec extends JPanel {
             public void mouseClicked(MouseEvent e) {
                 txtShiftId.setText(s.getMaLichLamViec());
                 txtShiftId.setEnabled(false);
-                selectStaffById(s.getMaNhanVien());
+                selectStaffById(s.getMaNhanVienValue());
 
                 for (int i = 0; i < cbShiftTime.getItemCount(); i++) {
                     MucCaLamViec item = cbShiftTime.getItemAt(i);
@@ -823,7 +827,7 @@ public class ManHinhPhanCaLamViec extends JPanel {
                 return;
             }
 
-            LichLamViec schedule = new LichLamViec(id, employeeId, java.sql.Date.valueOf(workDate),
+            LichLamViec schedule = new LichLamViec(id, new models.entity.NhanVien(employeeId), java.sql.Date.valueOf(workDate),
                     selectedShift.getGioBatDau(), selectedShift.getGioKetThuc(), "Đã xếp lịch");
 
             boolean saved = scheduleDAO.insert(schedule);
@@ -865,7 +869,7 @@ public class ManHinhPhanCaLamViec extends JPanel {
                 return;
             }
 
-            LichLamViec schedule = new LichLamViec(id, employeeId, java.sql.Date.valueOf(workDate),
+            LichLamViec schedule = new LichLamViec(id, new models.entity.NhanVien(employeeId), java.sql.Date.valueOf(workDate),
                     selectedShift.getGioBatDau(), selectedShift.getGioKetThuc(), "Đã xếp lịch");
 
             boolean updated = scheduleDAO.update(schedule);

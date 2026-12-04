@@ -23,13 +23,13 @@ public class DieuKhienLichHen {
 
    
     public boolean createAppointment(LichHen lichHen) throws SQLException {
-        if (lichHen == null || lichHen.getMaKhachHang() == null || lichHen.getMaNhanVien() == null || lichHen.getNgayHen() == null || lichHen.getGioKham() == null) {
+        if (lichHen == null || lichHen.getMaKhachHangValue() == null || lichHen.getMaNhanVienValue() == null || lichHen.getNgayHen() == null || lichHen.getGioKham() == null) {
             System.err.println("Lỗi: Dữ liệu lịch hẹn không đầy đủ!");
             return false;
         }
 
         // Kiểm tra xem nha sĩ đã bị trùng lịch vào khung giờ đó chưa
-        if (checkOverlappingAppointment(lichHen.getMaNhanVien(), lichHen.getNgayHen(), lichHen.getGioKham())) {
+        if (checkOverlappingAppointment(lichHen.getMaNhanVienValue(), lichHen.getNgayHen(), lichHen.getGioKham())) {
             System.err.println("Nha sĩ đã có lịch hẹn trùng vào khung giờ này trong ngày!");
             return false;
         }

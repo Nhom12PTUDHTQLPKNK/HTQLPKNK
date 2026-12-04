@@ -16,13 +16,13 @@ public class ChiTietChiDinh {
     }
 
     // Constructor đầy đủ
-    public ChiTietChiDinh(int maChiDinh, String maBenhAn,
-            String maDichVu, Integer maRang,
+    public ChiTietChiDinh(int maChiDinh, HoSoBenhAn maBenhAn,
+            DichVu maDichVu, Integer maRang,
             int soLuong, String donVi, String ghiChu) {
 
         this.maChiDinh = maChiDinh;
-        setMaBenhAn(maBenhAn);
-        setMaDichVu(maDichVu);
+        this.benhAn = maBenhAn;
+        this.dichVu = maDichVu;
         this.maRang = maRang;
         this.soLuong = soLuong;
         this.donVi = donVi;
@@ -30,12 +30,12 @@ public class ChiTietChiDinh {
     }
 
     // Constructor thêm mới
-    public ChiTietChiDinh(String maBenhAn, String maDichVu,
+    public ChiTietChiDinh(HoSoBenhAn maBenhAn, DichVu maDichVu,
             Integer maRang, int soLuong,
             String donVi, String ghiChu) {
 
-        setMaBenhAn(maBenhAn);
-        setMaDichVu(maDichVu);
+        this.benhAn = maBenhAn;
+        this.dichVu = maDichVu;
         this.maRang = maRang;
         this.soLuong = soLuong;
         this.donVi = donVi;
@@ -50,9 +50,11 @@ public class ChiTietChiDinh {
         this.maChiDinh = maChiDinh;
     }
 
-    public String getMaBenhAn() { return benhAn == null ? null : benhAn.getMaBenhAn(); }
+    public HoSoBenhAn getMaBenhAn() { return benhAn; }
+    public String getMaBenhAnValue() { return benhAn == null ? null : benhAn.getMaBenhAn(); }
 
-    public void setMaBenhAn(String maBenhAn) {
+    public void setMaBenhAn(HoSoBenhAn maBenhAn) { this.benhAn = maBenhAn; }
+    public void setMaBenhAnValue(String maBenhAn) {
         if (maBenhAn == null) { this.benhAn = null; return; }
         if (this.benhAn == null) this.benhAn = new HoSoBenhAn();
         this.benhAn.setMaBenhAn(maBenhAn);
@@ -60,9 +62,11 @@ public class ChiTietChiDinh {
     public HoSoBenhAn getBenhAn() { return benhAn; }
     public void setBenhAn(HoSoBenhAn benhAn) { this.benhAn = benhAn; }
 
-    public String getMaDichVu() { return dichVu == null ? null : dichVu.getMaDichVu(); }
+    public DichVu getMaDichVu() { return dichVu; }
+    public String getMaDichVuValue() { return dichVu == null ? null : dichVu.getMaDichVu(); }
 
-    public void setMaDichVu(String maDichVu) {
+    public void setMaDichVu(DichVu maDichVu) { this.dichVu = maDichVu; }
+    public void setMaDichVuValue(String maDichVu) {
         if (maDichVu == null) { this.dichVu = null; return; }
         if (this.dichVu == null) this.dichVu = new DichVu();
         this.dichVu.setMaDichVu(maDichVu);
@@ -104,13 +108,6 @@ public class ChiTietChiDinh {
 
     @Override
     public String toString() {
-        return "ChiTietChiDinh{" +
-                "maChiDinh=" + maChiDinh +
-                ", maBenhAn='" + getMaBenhAn() + '\'' +
-                ", maDichVu='" + getMaDichVu() + '\'' +
-                ", maRang=" + maRang +
-                ", soLuong=" + soLuong +
-                ", donVi='" + donVi + '\'' +
-                '}';
+        return "ChiTietChiDinh{" + "maChiDinh=" + maChiDinh + ", benhAn=" + benhAn + ", dichVu=" + dichVu + ", maRang=" + maRang + ", soLuong=" + soLuong + ", donVi='" + donVi + '\'' + '}';
     }
 }

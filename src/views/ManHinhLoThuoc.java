@@ -101,12 +101,12 @@ public class ManHinhLoThuoc extends JPanel {
             cost=new BigDecimal(txtCost.getText().trim().replace(",",""));
             retail=new BigDecimal(txtRetail.getText().trim().replace(",",""));
             expiry=BoCongCuGiaoDien.parseDate(txtExpiry.getText());
-            if(qty<0||cost.signum()<0||retail.signum()<0)throw new NumberFormatException();
+            if(qty<0||cost.signum()<=0||retail.signum()<0)throw new NumberFormatException();
             if(!txtExpiry.getText().trim().isEmpty()&&expiry==null)throw new DateTimeParseException("Ngày không hợp lệ",txtExpiry.getText(),0);
         } catch(DateTimeParseException ex) {
             BoCongCuGiaoDien.warn(this,"Hạn sử dụng phải đúng định dạng dd/MM/yyyy."); return;
         } catch(NumberFormatException ex) {
-            BoCongCuGiaoDien.warn(this,"Số lượng và giá phải là số không âm."); return;
+            BoCongCuGiaoDien.warn(this,"Giá nhập phải lớn hơn 0; số lượng và giá bán không được âm."); return;
         }
         if(expiry!=null&&expiry.isBefore(LocalDate.now())) { BoCongCuGiaoDien.warn(this,"Hạn sử dụng không thể ở trước ngày hiện tại."); return; }
         try {

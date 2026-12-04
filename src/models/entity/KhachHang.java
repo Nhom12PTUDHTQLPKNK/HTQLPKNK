@@ -16,6 +16,7 @@ public class KhachHang {
     private Integer diemTichLuy;
 
     public KhachHang() {}
+    public KhachHang(String maKhachHang) { this.maKhachHang = maKhachHang; }
 
     public KhachHang(String maKhachHang, String tenKH, String gioiTinh, String diaChi, Date ngaySinh, String sdt, String tienSuBenh, Integer diemTichLuy) {
         this.maKhachHang = maKhachHang;
@@ -29,6 +30,8 @@ public class KhachHang {
     }
 
     public String getMaKhachHang() { return maKhachHang; }
+    public String getMaKhachHangValue() { return maKhachHang; }
+    public void setMaKhachHangValue(String value) { this.maKhachHang = value; }
     public void setMaKhachHang(String maKhachHang) { this.maKhachHang = maKhachHang; }
 
     public String getTenKH() { return tenKH; }

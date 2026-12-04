@@ -22,8 +22,10 @@ public class KeHoachDieuTri {
     public String getMaKeHoach() { return maKeHoach; }
     public void setMaKeHoach(String maKeHoach) { this.maKeHoach = maKeHoach; }
 
-    public String getMaBenhAn() { return benhAn == null ? null : benhAn.getMaBenhAn(); }
-    public void setMaBenhAn(String maBenhAn) {
+    public HoSoBenhAn getMaBenhAn() { return benhAn; }
+    public String getMaBenhAnValue() { return benhAn == null ? null : benhAn.getMaBenhAn(); }
+    public void setMaBenhAn(HoSoBenhAn maBenhAn) { this.benhAn = maBenhAn; }
+    public void setMaBenhAnValue(String maBenhAn) {
         if (maBenhAn == null) { this.benhAn = null; return; }
         if (this.benhAn == null) this.benhAn = new HoSoBenhAn();
         this.benhAn.setMaBenhAn(maBenhAn);
@@ -31,8 +33,10 @@ public class KeHoachDieuTri {
     public HoSoBenhAn getBenhAn() { return benhAn; }
     public void setBenhAn(HoSoBenhAn benhAn) { this.benhAn = benhAn; }
 
-    public String getMaNhanVien() { return nhanVien == null ? null : nhanVien.getMaNhanVien(); }
-    public void setMaNhanVien(String maNhanVien) {
+    public NhanVien getMaNhanVien() { return nhanVien; }
+    public String getMaNhanVienValue() { return nhanVien == null ? null : nhanVien.getMaNhanVien(); }
+    public void setMaNhanVien(NhanVien maNhanVien) { this.nhanVien = maNhanVien; }
+    public void setMaNhanVienValue(String maNhanVien) {
         if (maNhanVien == null) { this.nhanVien = null; return; }
         if (this.nhanVien == null) this.nhanVien = new NhanVien();
         this.nhanVien.setMaNhanVien(maNhanVien);
@@ -40,8 +44,10 @@ public class KeHoachDieuTri {
     public NhanVien getNhanVien() { return nhanVien; }
     public void setNhanVien(NhanVien nhanVien) { this.nhanVien = nhanVien; }
 
-    public String getMaDichVu() { return dichVu == null ? null : dichVu.getMaDichVu(); }
-    public void setMaDichVu(String maDichVu) {
+    public DichVu getMaDichVu() { return dichVu; }
+    public String getMaDichVuValue() { return dichVu == null ? null : dichVu.getMaDichVu(); }
+    public void setMaDichVu(DichVu maDichVu) { this.dichVu = maDichVu; }
+    public void setMaDichVuValue(String maDichVu) {
         if (maDichVu == null) { this.dichVu = null; return; }
         if (this.dichVu == null) this.dichVu = new DichVu();
         this.dichVu.setMaDichVu(maDichVu);
@@ -69,11 +75,6 @@ public class KeHoachDieuTri {
 
     @Override
     public String toString() {
-        return "KeHoachDieuTri{" +
-                "maKeHoach='" + maKeHoach + '\'' +
-                ", maBenhAn='" + getMaBenhAn() + '\'' +
-                ", tongChiPhiDuKien=" + tongChiPhiDuKien +
-                ", trangThai='" + trangThai + '\'' +
-                '}';
+        return "KeHoachDieuTri{" + "maKeHoach='" + maKeHoach + '\'' + ", benhAn=" + benhAn + ", nhanVien=" + nhanVien + ", dichVu=" + dichVu + ", tongChiPhiDuKien=" + tongChiPhiDuKien + ", trangThai='" + trangThai + '\'' + '}';
     }
 }

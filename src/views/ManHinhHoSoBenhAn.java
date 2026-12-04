@@ -5,6 +5,7 @@ import controllers.XuatBangPDF;
 import models.dao.HoSoBenhAnDAO;
 import models.entity.HoSoBenhAn;
 import models.entity.KhachHang;
+import models.entity.NhanVien;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
@@ -474,8 +475,8 @@ public class ManHinhHoSoBenhAn extends JPanel {
         txtDiagnosis.setText(String.valueOf(tableModel.getValueAt(selectedRowIndex, 2)));
 
         for (HoSoBenhAn record : medicalRecordDAO.getAll()) {
-            if (recordId.equals(record.getMaBenhAn())) {
-                selectDoctor(record.getMaNhanVien());
+            if (recordId.equals(record.getMaBenhAnValue())) {
+                selectDoctor(record.getMaNhanVienValue());
                 break;
             }
         }
@@ -538,14 +539,14 @@ public class ManHinhHoSoBenhAn extends JPanel {
             String examResult = "";
             if (isEditing) {
                 for (HoSoBenhAn current : medicalRecordDAO.getAll()) {
-                    if (id.equals(current.getMaBenhAn())) {
+                    if (id.equals(current.getMaBenhAnValue())) {
                         if (current.getNgayKham() != null) examDate = current.getNgayKham();
                         examResult = current.getKetQuaKham();
                         break;
                     }
                 }
             }
-            HoSoBenhAn record = new HoSoBenhAn(id, custId, doctor, examDate, examResult, diagnosis, status);
+            HoSoBenhAn record = new HoSoBenhAn(id, new KhachHang(custId), new NhanVien(doctor), examDate, examResult, diagnosis, status);
             boolean saved = isEditing ? medicalRecordDAO.update(record) : medicalRecordDAO.insert(record);
             if (!saved) throw new SQLException("Bản ghi không tồn tại hoặc không được lưu.");
             clearForm();
@@ -593,10 +594,10 @@ public class ManHinhHoSoBenhAn extends JPanel {
         List<HoSoBenhAn> records = medicalRecordDAO.getAll();
         for (HoSoBenhAn record : records) {
             tableModel.addRow(new Object[]{
-                    record.getMaBenhAn(),
-                    record.getMaKhachHang(),
+                    record.getMaBenhAnValue(),
+                    record.getMaKhachHangValue(),
                     record.getChuanDoan(),
-                    record.getTenNhanVien() == null ? record.getMaNhanVien() : record.getTenNhanVien(),
+                    record.getTenNhanVien() == null ? record.getMaNhanVienValue() : record.getTenNhanVien(),
                     record.getTrangThai()
             });
         }
@@ -614,9 +615,9 @@ public class ManHinhHoSoBenhAn extends JPanel {
         try {
             List<KhachHang> patients = patientController.getPatients();
             for (KhachHang kh : patients) {
-                if (kh != null && kh.getMaKhachHang() != null) {
+                if (kh != null && kh.getMaKhachHangValue() != null) {
                     cbCustomer.addItem(new LuaChonKhachHang(
-                            kh.getMaKhachHang(),
+                            kh.getMaKhachHangValue(),
                             kh.getTenKH(),
                             kh.getSdt()
                     ));

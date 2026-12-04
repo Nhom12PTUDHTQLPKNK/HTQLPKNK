@@ -722,10 +722,10 @@ public class ManHinhKhachHang extends JPanel {
 
         try {
             for (KhachHang patient : patientController.getPatients()) {
-                if (patient == null || patient.getMaKhachHang() == null) {
+                if (patient == null || patient.getMaKhachHangValue() == null) {
                     continue;
                 }
-                String code = patient.getMaKhachHang().trim().toUpperCase();
+                String code = patient.getMaKhachHangValue().trim().toUpperCase();
                 if (code.startsWith("KH")) {
                     String digits = code.substring(2).replaceAll("\\D", "");
                     if (!digits.isEmpty()) {
@@ -808,7 +808,7 @@ public class ManHinhKhachHang extends JPanel {
         }
 
         KhachHang patient = new KhachHang();
-        patient.setMaKhachHang(id);
+        patient.setMaKhachHangValue(id);
         patient.setTenKH(name);
         patient.setGioiTinh(gender);
         patient.setSdt(phone);
@@ -922,7 +922,7 @@ public class ManHinhKhachHang extends JPanel {
 
         for (KhachHang patient : patients) {
             tableModel.addRow(new Object[]{
-                    patient.getMaKhachHang(),
+                    patient.getMaKhachHangValue(),
                     patient.getTenKH(),
                     patient.getGioiTinh(),
                     patient.getSdt(),

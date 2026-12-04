@@ -489,8 +489,8 @@ public class LichHenDAO {
             insertAppointment(
                     conn,
                     lichHen.getMaLichHen(),
-                    lichHen.getMaKhachHang(),
-                    lichHen.getMaNhanVien(),
+                    lichHen.getMaKhachHangValue(),
+                    lichHen.getMaNhanVienValue(),
                     lichHen.getNgayHen(),
                     lichHen.getGioKham(),
                     lichHen.getGhiChu()

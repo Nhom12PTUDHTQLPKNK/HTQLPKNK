@@ -151,9 +151,10 @@ CREATE TABLE VatTu (
     tenVatTu NVARCHAR(100) NOT NULL,
     donViTinh NVARCHAR(20),
     soLuongTon INT,
-    giaBan DECIMAL(18,2) NOT NULL CONSTRAINT DF_VatTu_giaBan DEFAULT 0,
-    giaNhap DECIMAL(18,2) NOT NULL CONSTRAINT DF_VatTu_giaNhap DEFAULT 0,
-    ngaySuDung DATE
+    giaBan DECIMAL(18,2) NOT NULL CONSTRAINT DF_VatTu_giaBan DEFAULT 1000,
+    giaNhap DECIMAL(18,2) NOT NULL CONSTRAINT DF_VatTu_giaNhap DEFAULT 1000,
+    ngaySuDung DATE,
+    CONSTRAINT CK_VatTu_GiaNhap CHECK (giaNhap > 0)
 );
 
 -- 5. Bảng Khuyến Mãi
@@ -276,15 +277,16 @@ CREATE TABLE THUOC (
     MaDuongDung VARCHAR(10) NOT NULL,
     NhaSanXuat NVARCHAR(150),
     NuocSanXuat NVARCHAR(100),
-    GiaNhap DECIMAL(18,2) NOT NULL CONSTRAINT DF_THUOC_GiaNhap DEFAULT 0,
-    GiaBan DECIMAL(18,2) NOT NULL CONSTRAINT DF_THUOC_GiaBan DEFAULT 0,
+    GiaNhap DECIMAL(18,2) NOT NULL CONSTRAINT DF_THUOC_GiaNhap DEFAULT 1000,
+    GiaBan DECIMAL(18,2) NOT NULL CONSTRAINT DF_THUOC_GiaBan DEFAULT 1000,
     QuyCachDongGoi NVARCHAR(150),
     MoTa NVARCHAR(1000),
     HinhAnh NVARCHAR(500),
     TrangThai BIT NOT NULL DEFAULT 1,
     CONSTRAINT FK_THUOC_NHOMTHUOC FOREIGN KEY (MaNhomThuoc) REFERENCES NHOMTHUOC(MaNhomThuoc),
     CONSTRAINT FK_THUOC_DANGBAOCHE FOREIGN KEY (MaDangBaoChe) REFERENCES DANGBAOCHE(MaDangBaoChe),
-    CONSTRAINT FK_THUOC_DUONGDUNG FOREIGN KEY (MaDuongDung) REFERENCES DUONGDUNG(MaDuongDung)
+    CONSTRAINT FK_THUOC_DUONGDUNG FOREIGN KEY (MaDuongDung) REFERENCES DUONGDUNG(MaDuongDung),
+    CONSTRAINT CK_THUOC_GiaNhap CHECK (GiaNhap > 0)
 );
 
 -- Lô thuốc lưu riêng tồn, hạn dùng và giá theo từng lô nhập.
@@ -294,14 +296,14 @@ CREATE TABLE LoThuoc (
     HanSuDung DATE NULL,
     SoLuongTon INT NOT NULL CONSTRAINT DF_LoThuoc_SoLuongTon DEFAULT 0,
     DonViTinh NVARCHAR(100) NOT NULL CONSTRAINT DF_LoThuoc_DonViTinh DEFAULT N'Đơn vị',
-    GiaNhap DECIMAL(18,2) NOT NULL CONSTRAINT DF_LoThuoc_GiaNhap DEFAULT 0,
-    GiaBan DECIMAL(18,2) NOT NULL CONSTRAINT DF_LoThuoc_GiaBan DEFAULT 0,
+    GiaNhap DECIMAL(18,2) NOT NULL CONSTRAINT DF_LoThuoc_GiaNhap DEFAULT 1000,
+    GiaBan DECIMAL(18,2) NOT NULL CONSTRAINT DF_LoThuoc_GiaBan DEFAULT 1000,
     NhaCungCap NVARCHAR(200) NULL,
     GhiChu NVARCHAR(500) NULL,
     NgayTao DATETIME2 NOT NULL CONSTRAINT DF_LoThuoc_NgayTao DEFAULT SYSDATETIME(),
     CONSTRAINT PK_LoThuoc PRIMARY KEY (MaThuoc, SoLo),
     CONSTRAINT FK_LoThuoc_THUOC FOREIGN KEY (MaThuoc) REFERENCES THUOC(MaThuoc),
-    CONSTRAINT CK_LoThuoc_Gia CHECK (SoLuongTon >= 0 AND GiaNhap >= 0 AND GiaBan >= 0)
+    CONSTRAINT CK_LoThuoc_Gia CHECK (SoLuongTon >= 0 AND GiaNhap > 0 AND GiaBan >= 0)
 );
 
 -- 15. Bảng Thuốc Liều Dùng
@@ -611,12 +613,13 @@ END;
 
 
 -- 6. VatTu
-INSERT INTO VatTu (maVatTu, tenVatTu, donViTinh, soLuongTon, ngaySuDung) VALUES
-('VT001', N'Găng tay y tế', N'Hộp', 50, '2026-10-01'),
-('VT002', N'Khẩu trang y tế', N'Hộp', 80, '2026-10-01'),
-('VT003', N'Bông y tế', N'Gói', 100, '2026-10-01'),
-('VT004', N'Vật liệu trám răng', N'Tuýp', 30, '2026-10-01'),
-('VT005', N'Dụng cụ khám răng', N'Bộ', 20, '2026-10-01');
+INSERT INTO VatTu (maVatTu, tenVatTu, donViTinh, soLuongTon, giaBan, giaNhap, ngaySuDung) VALUES
+-- Giá bán tham khảo công khai; giá nhập mẫu là ước tính dương thấp hơn giá bán.
+('VT001', N'Găng tay y tế', N'Hộp', 50, 91000, 75000, '2026-10-01'),
+('VT002', N'Khẩu trang y tế', N'Hộp', 80, 69000, 35000, '2026-10-01'),
+('VT003', N'Bông y tế', N'Gói', 100, 45000, 35500, '2026-10-01'),
+('VT004', N'Vật liệu trám răng', N'Tuýp', 30, 469000, 400000, '2026-10-01'),
+('VT005', N'Dụng cụ khám răng', N'Bộ', 20, 95000, 80000, '2026-10-01');
 
 -- 7. KhuyenMai
 INSERT INTO KhuyenMai (maKhuyenMai, tenKhuyenMai, giaTriGiam, ngayBatDau, ngayKetThuc, trangThai) VALUES
@@ -1111,8 +1114,8 @@ IF OBJECT_ID(N'dbo.THUOC', N'U') IS NULL
         MaDuongDung VARCHAR(10) NOT NULL,
         NhaSanXuat NVARCHAR(150) NULL,
         NuocSanXuat NVARCHAR(100) NULL,
-        GiaNhap DECIMAL(18,2) NOT NULL CONSTRAINT DF_THUOC_GiaNhap DEFAULT 0,
-        GiaBan DECIMAL(18,2) NOT NULL CONSTRAINT DF_THUOC_GiaBan DEFAULT 0,
+        GiaNhap DECIMAL(18,2) NOT NULL CONSTRAINT DF_THUOC_GiaNhap DEFAULT 1000,
+        GiaBan DECIMAL(18,2) NOT NULL CONSTRAINT DF_THUOC_GiaBan DEFAULT 1000,
         QuyCachDongGoi NVARCHAR(150) NULL,
         MoTa NVARCHAR(1000) NULL,
         HinhAnh NVARCHAR(500) NULL,
@@ -1124,7 +1127,7 @@ IF OBJECT_ID(N'dbo.THUOC', N'U') IS NULL
 GO
 
 IF COL_LENGTH('dbo.THUOC', 'GiaNhap') IS NULL
-    ALTER TABLE dbo.THUOC ADD GiaNhap DECIMAL(18,2) NOT NULL CONSTRAINT DF_THUOC_GiaNhap DEFAULT 0;
+    ALTER TABLE dbo.THUOC ADD GiaNhap DECIMAL(18,2) NOT NULL CONSTRAINT DF_THUOC_GiaNhap DEFAULT 1000;
 GO
 
 IF COL_LENGTH('dbo.THUOC', 'GiaBan') IS NULL
@@ -1259,7 +1262,7 @@ GO
 IF COL_LENGTH('dbo.THUOC', 'GiaNhap') IS NULL
     ALTER TABLE dbo.THUOC
     ADD GiaNhap DECIMAL(18,2) NOT NULL
-        CONSTRAINT DF_THUOC_GiaNhap DEFAULT 0;
+        CONSTRAINT DF_THUOC_GiaNhap DEFAULT 1000;
 GO
 
 IF COL_LENGTH('dbo.THUOC', 'GiaBan') IS NULL
@@ -1274,14 +1277,14 @@ BEGIN
         HanSuDung DATE NULL,
         SoLuongTon INT NOT NULL CONSTRAINT DF_LoThuoc_SoLuongTon DEFAULT 0,
         DonViTinh NVARCHAR(100) NOT NULL CONSTRAINT DF_LoThuoc_DonViTinh DEFAULT N'Đơn vị',
-        GiaNhap DECIMAL(18,2) NOT NULL CONSTRAINT DF_LoThuoc_GiaNhap DEFAULT 0,
-        GiaBan DECIMAL(18,2) NOT NULL CONSTRAINT DF_LoThuoc_GiaBan DEFAULT 0,
+        GiaNhap DECIMAL(18,2) NOT NULL CONSTRAINT DF_LoThuoc_GiaNhap DEFAULT 1000,
+        GiaBan DECIMAL(18,2) NOT NULL CONSTRAINT DF_LoThuoc_GiaBan DEFAULT 1000,
         NhaCungCap NVARCHAR(200) NULL,
         GhiChu NVARCHAR(500) NULL,
         NgayTao DATETIME2 NOT NULL CONSTRAINT DF_LoThuoc_NgayTao DEFAULT SYSDATETIME(),
         CONSTRAINT PK_LoThuoc PRIMARY KEY (MaThuoc, SoLo),
         CONSTRAINT FK_LoThuoc_THUOC FOREIGN KEY (MaThuoc) REFERENCES dbo.THUOC(MaThuoc),
-        CONSTRAINT CK_LoThuoc_Gia CHECK (SoLuongTon >= 0 AND GiaNhap >= 0 AND GiaBan >= 0)
+        CONSTRAINT CK_LoThuoc_Gia CHECK (SoLuongTon >= 0 AND GiaNhap > 0 AND GiaBan >= 0)
     );
 END;
 GO
@@ -1345,13 +1348,67 @@ GO
 IF COL_LENGTH('dbo.VatTu', 'giaBan') IS NULL
     ALTER TABLE dbo.VatTu
     ADD giaBan DECIMAL(18,2) NOT NULL
-        CONSTRAINT DF_VatTu_giaBan DEFAULT 0;
+        CONSTRAINT DF_VatTu_giaBan DEFAULT 1000;
 GO
 
 IF COL_LENGTH('dbo.VatTu', 'giaNhap') IS NULL
     ALTER TABLE dbo.VatTu
     ADD giaNhap DECIMAL(18,2) NOT NULL
-        CONSTRAINT DF_VatTu_giaNhap DEFAULT 0;
+        CONSTRAINT DF_VatTu_giaNhap DEFAULT 1000;
+GO
+
+-- Giá tham khảo cho 5 vật tư mẫu; chỉ bổ sung giá còn thiếu/0, không ghi đè giá đã nhập.
+UPDATE v
+SET giaBan = CASE WHEN ISNULL(v.giaBan, 0) <= 0 THEN p.giaBan ELSE v.giaBan END,
+    giaNhap = CASE WHEN ISNULL(v.giaNhap, 0) <= 0 THEN p.giaNhap ELSE v.giaNhap END
+FROM dbo.VatTu v
+JOIN (VALUES
+    ('VT001', CAST(91000 AS DECIMAL(18,2)), CAST(75000 AS DECIMAL(18,2))),
+    ('VT002', CAST(69000 AS DECIMAL(18,2)), CAST(35000 AS DECIMAL(18,2))),
+    ('VT003', CAST(45000 AS DECIMAL(18,2)), CAST(35500 AS DECIMAL(18,2))),
+    ('VT004', CAST(469000 AS DECIMAL(18,2)), CAST(400000 AS DECIMAL(18,2))),
+    ('VT005', CAST(95000 AS DECIMAL(18,2)), CAST(80000 AS DECIMAL(18,2)))
+) p(maVatTu, giaBan, giaNhap) ON p.maVatTu = v.maVatTu
+WHERE ISNULL(v.giaBan, 0) <= 0 OR ISNULL(v.giaNhap, 0) <= 0;
+GO
+
+-- Đảm bảo dữ liệu cũ/tùy chỉnh cũng có giá nhập dương trước khi bật ràng buộc.
+UPDATE dbo.THUOC
+SET GiaNhap = CASE WHEN ISNULL(GiaNhap, 0) <= 0 THEN CASE WHEN ISNULL(GiaBan, 0) > 0 THEN GiaBan * 0.8 ELSE 1000 END ELSE GiaNhap END,
+    GiaBan = CASE WHEN ISNULL(GiaBan, 0) <= 0 THEN CASE WHEN ISNULL(GiaNhap, 0) > 0 THEN GiaNhap * 1.25 ELSE 1000 END ELSE GiaBan END;
+
+UPDATE dbo.VatTu
+SET giaNhap = CASE WHEN ISNULL(giaNhap, 0) <= 0 THEN CASE WHEN ISNULL(giaBan, 0) > 0 THEN giaBan * 0.8 ELSE 1000 END ELSE giaNhap END,
+    giaBan = CASE WHEN ISNULL(giaBan, 0) <= 0 THEN CASE WHEN ISNULL(giaNhap, 0) > 0 THEN giaNhap * 1.25 ELSE 1000 END ELSE giaBan END;
+
+UPDATE l
+SET GiaNhap = CASE WHEN ISNULL(l.GiaNhap, 0) <= 0 THEN CASE WHEN ISNULL(t.GiaNhap, 0) > 0 THEN t.GiaNhap ELSE 1000 END ELSE l.GiaNhap END,
+    GiaBan = CASE WHEN ISNULL(l.GiaBan, 0) <= 0 THEN CASE WHEN ISNULL(t.GiaBan, 0) > 0 THEN t.GiaBan ELSE 1000 END ELSE l.GiaBan END
+FROM dbo.LoThuoc l JOIN dbo.THUOC t ON t.MaThuoc = l.MaThuoc;
+
+-- Thay các DEFAULT 0 đã được cài ở những bản init cũ bằng giá dương.
+IF OBJECT_ID(N'dbo.DF_THUOC_GiaNhap', N'D') IS NOT NULL ALTER TABLE dbo.THUOC DROP CONSTRAINT DF_THUOC_GiaNhap;
+IF OBJECT_ID(N'dbo.DF_THUOC_GiaBan', N'D') IS NOT NULL ALTER TABLE dbo.THUOC DROP CONSTRAINT DF_THUOC_GiaBan;
+ALTER TABLE dbo.THUOC ADD CONSTRAINT DF_THUOC_GiaNhap DEFAULT 1000 FOR GiaNhap;
+ALTER TABLE dbo.THUOC ADD CONSTRAINT DF_THUOC_GiaBan DEFAULT 1000 FOR GiaBan;
+
+IF OBJECT_ID(N'dbo.DF_VatTu_giaNhap', N'D') IS NOT NULL ALTER TABLE dbo.VatTu DROP CONSTRAINT DF_VatTu_giaNhap;
+IF OBJECT_ID(N'dbo.DF_VatTu_giaBan', N'D') IS NOT NULL ALTER TABLE dbo.VatTu DROP CONSTRAINT DF_VatTu_giaBan;
+ALTER TABLE dbo.VatTu ADD CONSTRAINT DF_VatTu_giaNhap DEFAULT 1000 FOR giaNhap;
+ALTER TABLE dbo.VatTu ADD CONSTRAINT DF_VatTu_giaBan DEFAULT 1000 FOR giaBan;
+
+IF OBJECT_ID(N'dbo.DF_LoThuoc_GiaNhap', N'D') IS NOT NULL ALTER TABLE dbo.LoThuoc DROP CONSTRAINT DF_LoThuoc_GiaNhap;
+IF OBJECT_ID(N'dbo.DF_LoThuoc_GiaBan', N'D') IS NOT NULL ALTER TABLE dbo.LoThuoc DROP CONSTRAINT DF_LoThuoc_GiaBan;
+ALTER TABLE dbo.LoThuoc ADD CONSTRAINT DF_LoThuoc_GiaNhap DEFAULT 1000 FOR GiaNhap;
+ALTER TABLE dbo.LoThuoc ADD CONSTRAINT DF_LoThuoc_GiaBan DEFAULT 1000 FOR GiaBan;
+
+IF OBJECT_ID(N'dbo.CK_VatTu_GiaNhap', N'C') IS NULL
+    ALTER TABLE dbo.VatTu ADD CONSTRAINT CK_VatTu_GiaNhap CHECK (giaNhap > 0);
+IF OBJECT_ID(N'dbo.CK_THUOC_GiaNhap', N'C') IS NULL
+    ALTER TABLE dbo.THUOC ADD CONSTRAINT CK_THUOC_GiaNhap CHECK (GiaNhap > 0);
+IF OBJECT_ID(N'dbo.CK_LoThuoc_Gia', N'C') IS NOT NULL
+    ALTER TABLE dbo.LoThuoc DROP CONSTRAINT CK_LoThuoc_Gia;
+ALTER TABLE dbo.LoThuoc ADD CONSTRAINT CK_LoThuoc_Gia CHECK (SoLuongTon >= 0 AND GiaNhap > 0 AND GiaBan >= 0);
 GO
 
 IF OBJECT_ID(N'dbo.ChiTietHoaDonThuoc', N'U') IS NULL

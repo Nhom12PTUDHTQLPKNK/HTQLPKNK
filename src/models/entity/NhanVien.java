@@ -17,6 +17,7 @@ public class NhanVien {
     private String hinhAnh;
 
     public NhanVien() {}
+    public NhanVien(String maNhanVien) { this.maNhanVien = maNhanVien; }
 
     public NhanVien(String maNhanVien, String tenNhanVien, Date ngaySinh, String sdt, String chucVu, String lichLamViec, String trinhDo, Double mucLuong) {
         this.maNhanVien = maNhanVien;
@@ -30,6 +31,8 @@ public class NhanVien {
     }
 
     public String getMaNhanVien() { return maNhanVien; }
+    public String getMaNhanVienValue() { return maNhanVien; }
+    public void setMaNhanVienValue(String value) { this.maNhanVien = value; }
     public void setMaNhanVien(String maNhanVien) { this.maNhanVien = maNhanVien; }
 
     public String getTenNhanVien() { return tenNhanVien; }

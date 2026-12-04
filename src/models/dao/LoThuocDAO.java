@@ -66,6 +66,8 @@ public class LoThuocDAO {
     public void createLot(String maThuoc, String soLo, LocalDate hanSuDung, int soLuong,
                           String donViTinh, BigDecimal giaNhap, BigDecimal giaBan, String nhaCungCap, String ghiChu)
             throws SQLException {
+        if (giaNhap == null || giaNhap.signum() <= 0)
+            throw new IllegalArgumentException("Giá nhập của lô thuốc phải lớn hơn 0.");
         String sql = "INSERT INTO dbo.LoThuoc (MaThuoc,SoLo,HanSuDung,SoLuongTon,DonViTinh,GiaNhap,GiaBan,NhaCungCap,GhiChu,NgayTao) " +
                 "VALUES (?,?,?,?,?,?,?,?,?,GETDATE())";
         try (Connection c=DBConnection.getConnection(); PreparedStatement p=c.prepareStatement(sql)) {
@@ -83,7 +85,13 @@ public class LoThuocDAO {
                 "FROM dbo.THUOC T WHERE T.MaThuoc=?";
         try(Connection c=DBConnection.getConnection();PreparedStatement p=c.prepareStatement(sql)){
             p.setString(1,maThuoc);p.setString(2,soLo);p.setString(3,maThuoc);
-            try(ResultSet r=p.executeQuery()){return r.next()?r.getBigDecimal(1):BigDecimal.ZERO;}
+            try(ResultSet r=p.executeQuery()){
+                if (!r.next()) throw new SQLException("Không tìm thấy thuốc " + maThuoc + ".");
+                BigDecimal price = r.getBigDecimal(1);
+                if (price == null || price.signum() <= 0)
+                    throw new SQLException("Thuốc/lô " + maThuoc + " chưa có giá nhập lớn hơn 0.");
+                return price;
+            }
         }
     }
 

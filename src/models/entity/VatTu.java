@@ -13,8 +13,11 @@ public class VatTu {
     private Date ngaySuDung;
 
     public VatTu() {}
+    public VatTu(String maVatTu) { this.maVatTu = maVatTu; }
 
     public String getMaVatTu() { return maVatTu; }
+    public String getMaVatTuValue() { return maVatTu; }
+    public void setMaVatTuValue(String value) { this.maVatTu = value; }
     public void setMaVatTu(String maVatTu) { this.maVatTu = maVatTu; }
 
     public String getTenVatTu() { return tenVatTu; }

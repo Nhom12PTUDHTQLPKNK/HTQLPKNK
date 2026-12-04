@@ -260,10 +260,10 @@ public class ManHinhDichVu extends JPanel {
         int maxNumber = 0;
         List<DichVu> allServices = dichVuDAO.getAllDichVu();
         for (DichVu item : allServices) {
-            if (item == null || item.getMaDichVu() == null) {
+            if (item == null || item.getMaDichVuValue() == null) {
                 continue;
             }
-            String code = item.getMaDichVu().trim().toUpperCase();
+            String code = item.getMaDichVuValue().trim().toUpperCase();
             if (code.startsWith("DV")) {
                 String digits = code.substring(2).replaceAll("\\D", "");
                 if (!digits.isEmpty()) {
@@ -306,7 +306,7 @@ public class ManHinhDichVu extends JPanel {
         if (imagePath != null && !imagePath.trim().isEmpty()) {
             return imagePath.trim();
         }
-        return getServiceImagePath(dv.getMaDichVu());
+        return getServiceImagePath(dv.getMaDichVuValue());
     }
 
     // =================================================
@@ -545,7 +545,7 @@ public class ManHinhDichVu extends JPanel {
 
         btnDeleteSelected.addActionListener(e -> {
             if (selectedService != null) {
-                deleteService(selectedService.getMaDichVu());
+                deleteService(selectedService.getMaDichVuValue());
             }
         });
 
@@ -731,7 +731,7 @@ public class ManHinhDichVu extends JPanel {
         selectedService = dv;
 
         lblDetailId.setText(
-                dv.getMaDichVu() != null ? dv.getMaDichVu() : "-"
+                dv.getMaDichVuValue() != null ? dv.getMaDichVuValue() : "-"
         );
 
         lblDetailTitle.setText(dv.getTenDichVu());
@@ -956,7 +956,7 @@ public class ManHinhDichVu extends JPanel {
         // ĐỔ DỮ LIỆU KHI CHỈNH SỬA
         // =================================================
         if (isEdit) {
-            txtId.setText(editTarget.getMaDichVu());
+            txtId.setText(editTarget.getMaDichVuValue());
             txtId.setEnabled(false);
 
             txtName.setText(editTarget.getTenDichVu());

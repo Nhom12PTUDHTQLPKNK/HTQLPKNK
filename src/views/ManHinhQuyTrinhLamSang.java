@@ -122,9 +122,9 @@ class ManHinhQuyTrinhLamSang extends JPanel {
         require("Mã kế hoạch", "Mã bệnh án", "Mã nha sĩ", "Mã dịch vụ", "Ngày lập (dd/MM/yyyy)");
         KeHoachDieuTri plan = new KeHoachDieuTri();
         plan.setMaKeHoach(value("Mã kế hoạch"));
-        plan.setMaBenhAn(value("Mã bệnh án"));
-        plan.setMaNhanVien(value("Mã nha sĩ"));
-        plan.setMaDichVu(value("Mã dịch vụ"));
+        plan.setMaBenhAn(new models.entity.HoSoBenhAn(value("Mã bệnh án")));
+        plan.setMaNhanVien(new models.entity.NhanVien(value("Mã nha sĩ")));
+        plan.setMaDichVu(new models.entity.DichVu(value("Mã dịch vụ")));
         plan.setNgayLap(java.sql.Date.valueOf(parseDate("Ngày lập (dd/MM/yyyy)")));
         plan.setGhiChu(value("Ghi chú"));
         plan.setSoLankham(parsePositiveInt("Số lần khám", false));
@@ -138,10 +138,10 @@ class ManHinhQuyTrinhLamSang extends JPanel {
         require("Mã đơn thuốc", "Mã bệnh án", "Mã nha sĩ", "Mã khách hàng", "Mã thuốc", "Tên thuốc", "Ngày kê (dd/MM/yyyy)", "Cách dùng");
         DonThuoc rx = new DonThuoc();
         rx.setMaDonThuoc(value("Mã đơn thuốc"));
-        rx.setMaBenhAn(value("Mã bệnh án"));
-        rx.setMaNhanVien(value("Mã nha sĩ"));
-        rx.setMaKhachHang(value("Mã khách hàng"));
-        rx.setMaThuoc(value("Mã thuốc"));
+        rx.setMaBenhAn(new models.entity.HoSoBenhAn(value("Mã bệnh án")));
+        rx.setMaNhanVien(new models.entity.NhanVien(value("Mã nha sĩ")));
+        rx.setMaKhachHang(new models.entity.KhachHang(value("Mã khách hàng")));
+        rx.setMaThuoc(new models.entity.Thuoc(value("Mã thuốc")));
         rx.setTenThuoc(value("Tên thuốc"));
         rx.setNgayKe(java.sql.Date.valueOf(parseDate("Ngày kê (dd/MM/yyyy)")));
         rx.setGhiChu(value("Ghi chú"));
@@ -163,8 +163,8 @@ class ManHinhQuyTrinhLamSang extends JPanel {
         String note = "Tái khám - " + service + (value("Ghi chú").isEmpty() ? "" : " | " + value("Ghi chú"));
         LichHen appointment = new LichHen();
         appointment.setMaLichHen(appointmentId);
-        appointment.setMaKhachHang(value("Mã khách hàng"));
-        appointment.setMaNhanVien(value("Mã nha sĩ"));
+        appointment.setMaKhachHang(new models.entity.KhachHang(value("Mã khách hàng")));
+        appointment.setMaNhanVien(new models.entity.NhanVien(value("Mã nha sĩ")));
         appointment.setNgayHen(java.sql.Date.valueOf(date));
         appointment.setGioKham(time.format(BoCongCuGiaoDien.TIME_FMT));
         appointment.setTrangThai("Chờ xác nhận");

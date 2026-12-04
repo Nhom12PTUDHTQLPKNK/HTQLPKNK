@@ -15,9 +15,9 @@ public class LichLamViec {
 
     public LichLamViec() {}
 
-    public LichLamViec(String maLichLamViec, String maNhanVien, Date ngayLamViec, String gioBatDau, String gioKetThuc, String trangThai) {
+    public LichLamViec(String maLichLamViec, NhanVien maNhanVien, Date ngayLamViec, String gioBatDau, String gioKetThuc, String trangThai) {
         this.maLichLamViec = maLichLamViec;
-        setMaNhanVien(maNhanVien);
+        this.nhanVien = maNhanVien;
         this.ngayLamViec = ngayLamViec;
         this.gioBatDau = gioBatDau;
         this.gioKetThuc = gioKetThuc;
@@ -27,8 +27,10 @@ public class LichLamViec {
     public String getMaLichLamViec() { return maLichLamViec; }
     public void setMaLichLamViec(String maLichLamViec) { this.maLichLamViec = maLichLamViec; }
 
-    public String getMaNhanVien() { return nhanVien == null ? null : nhanVien.getMaNhanVien(); }
-    public void setMaNhanVien(String maNhanVien) {
+    public NhanVien getMaNhanVien() { return nhanVien; }
+    public String getMaNhanVienValue() { return nhanVien == null ? null : nhanVien.getMaNhanVien(); }
+    public void setMaNhanVien(NhanVien maNhanVien) { this.nhanVien = maNhanVien; }
+    public void setMaNhanVienValue(String maNhanVien) {
         if (maNhanVien == null) { this.nhanVien = null; return; }
         if (this.nhanVien == null) this.nhanVien = new NhanVien();
         this.nhanVien.setMaNhanVien(maNhanVien);
@@ -50,13 +52,6 @@ public class LichLamViec {
 
     @Override
     public String toString() {
-        return "LichLamViec{" +
-                "maLichLamViec='" + maLichLamViec + '\'' +
-                ", maNhanVien='" + getMaNhanVien() + '\'' +
-                ", ngayLamViec=" + ngayLamViec +
-                ", gioBatDau='" + gioBatDau + '\'' +
-                ", gioKetThuc='" + gioKetThuc + '\'' +
-                ", trangThai='" + trangThai + '\'' +
-                '}';
+        return "LichLamViec{" + "maLichLamViec='" + maLichLamViec + '\'' + ", nhanVien=" + nhanVien + ", ngayLamViec=" + ngayLamViec + ", gioBatDau='" + gioBatDau + '\'' + ", gioKetThuc='" + gioKetThuc + '\'' + ", trangThai='" + trangThai + '\'' + '}';
     }
 }

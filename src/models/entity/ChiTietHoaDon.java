@@ -12,16 +12,18 @@ public class ChiTietHoaDon {
 
     public ChiTietHoaDon() {}
 
-    public ChiTietHoaDon(String maHoaDon, String maDichVu, String maVatTu, int soLuong, double donGia) {
-        setMaHoaDon(maHoaDon);
-        setMaDichVu(maDichVu);
-        setMaVatTu(maVatTu);
+    public ChiTietHoaDon(HoaDon maHoaDon, DichVu maDichVu, VatTu maVatTu, int soLuong, double donGia) {
+        this.hoaDon = maHoaDon;
+        this.dichVu = maDichVu;
+        this.vatTu = maVatTu;
         this.soLuong = soLuong;
         this.donGia = donGia;
     }
 
-    public String getMaHoaDon() { return hoaDon == null ? null : hoaDon.getMaHoaDon(); }
-    public void setMaHoaDon(String maHoaDon) {
+    public HoaDon getMaHoaDon() { return hoaDon; }
+    public String getMaHoaDonValue() { return hoaDon == null ? null : hoaDon.getMaHoaDon(); }
+    public void setMaHoaDon(HoaDon maHoaDon) { this.hoaDon = maHoaDon; }
+    public void setMaHoaDonValue(String maHoaDon) {
         if (maHoaDon == null) { this.hoaDon = null; return; }
         if (this.hoaDon == null) this.hoaDon = new HoaDon();
         this.hoaDon.setMaHoaDon(maHoaDon);
@@ -29,8 +31,10 @@ public class ChiTietHoaDon {
     public HoaDon getHoaDon() { return hoaDon; }
     public void setHoaDon(HoaDon hoaDon) { this.hoaDon = hoaDon; }
 
-    public String getMaDichVu() { return dichVu == null ? null : dichVu.getMaDichVu(); }
-    public void setMaDichVu(String maDichVu) {
+    public DichVu getMaDichVu() { return dichVu; }
+    public String getMaDichVuValue() { return dichVu == null ? null : dichVu.getMaDichVu(); }
+    public void setMaDichVu(DichVu maDichVu) { this.dichVu = maDichVu; }
+    public void setMaDichVuValue(String maDichVu) {
         if (maDichVu == null) { this.dichVu = null; return; }
         if (this.dichVu == null) this.dichVu = new DichVu();
         this.dichVu.setMaDichVu(maDichVu);
@@ -38,8 +42,10 @@ public class ChiTietHoaDon {
     public DichVu getDichVu() { return dichVu; }
     public void setDichVu(DichVu dichVu) { this.dichVu = dichVu; }
 
-    public String getMaVatTu() { return vatTu == null ? null : vatTu.getMaVatTu(); }
-    public void setMaVatTu(String maVatTu) {
+    public VatTu getMaVatTu() { return vatTu; }
+    public String getMaVatTuValue() { return vatTu == null ? null : vatTu.getMaVatTu(); }
+    public void setMaVatTu(VatTu maVatTu) { this.vatTu = maVatTu; }
+    public void setMaVatTuValue(String maVatTu) {
         if (maVatTu == null) { this.vatTu = null; return; }
         if (this.vatTu == null) this.vatTu = new VatTu();
         this.vatTu.setMaVatTu(maVatTu);
@@ -57,11 +63,6 @@ public class ChiTietHoaDon {
 
     @Override
     public String toString() {
-        return "ChiTietHoaDon{" +
-                "maHoaDon='" + getMaHoaDon() + '\'' +
-                ", maDichVu='" + getMaDichVu() + '\'' +
-                ", soLuong=" + soLuong +
-                ", donGia=" + donGia +
-                '}';
+        return "ChiTietHoaDon{" + "hoaDon=" + hoaDon + ", dichVu=" + dichVu + ", vatTu=" + vatTu + ", soLuong=" + soLuong + ", donGia=" + donGia + '}';
     }
 }

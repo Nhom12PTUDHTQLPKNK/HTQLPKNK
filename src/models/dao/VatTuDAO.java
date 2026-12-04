@@ -20,6 +20,21 @@ public class VatTuDAO {
         return list;
     }
 
+    /** Giá nhập đã cấu hình cho vật tư, dùng để ghi nhận giá trị phiếu kho. */
+    public java.math.BigDecimal getPurchasePrice(String maVatTu) throws SQLException {
+        String sql = "SELECT giaNhap FROM VatTu WHERE maVatTu = ?";
+        try (Connection conn = DBConnection.getConnection(); PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, maVatTu);
+            try (ResultSet rs = stmt.executeQuery()) {
+                if (!rs.next()) throw new SQLException("Không tìm thấy vật tư " + maVatTu + ".");
+                java.math.BigDecimal price = rs.getBigDecimal("giaNhap");
+                if (price == null || price.signum() <= 0)
+                    throw new SQLException("Vật tư " + maVatTu + " chưa có giá nhập lớn hơn 0.");
+                return price;
+            }
+        }
+    }
+
     /** Cộng tồn vật tư/thiết bị sau khi phiếu nhập kho được xác nhận. */
     public boolean increaseInventory(String maVatTu, int soLuongNhap) throws SQLException {
         if (soLuongNhap <= 0) throw new IllegalArgumentException("Số lượng nhập phải lớn hơn 0.");
@@ -38,13 +53,13 @@ public class VatTuDAO {
         String sql = "INSERT INTO VatTu (maVatTu, tenVatTu, donViTinh, soLuongTon, ngaySuDung) VALUES (?, ?, ?, ?, ?)";
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
-            stmt.setString(1, vt.getMaVatTu());
+            stmt.setString(1, vt.getMaVatTuValue());
             stmt.setString(2, vt.getTenVatTu());
             stmt.setString(3, vt.getDonViTinh());
             stmt.setInt(4, vt.getSoLuongTon() != null ? vt.getSoLuongTon() : 0);
             stmt.setDate(5, (Date) vt.getNgaySuDung());
             boolean saved = stmt.executeUpdate() > 0;
-            if (saved) NhatKyKiemToan.event("CREATE", "Vật tư " + vt.getMaVatTu());
+            if (saved) NhatKyKiemToan.event("CREATE", "Vật tư " + vt.getMaVatTuValue());
             return saved;
         }
     }
@@ -57,9 +72,9 @@ public class VatTuDAO {
             stmt.setString(2, vt.getDonViTinh());
             stmt.setInt(3, vt.getSoLuongTon() != null ? vt.getSoLuongTon() : 0);
             stmt.setDate(4, (Date) vt.getNgaySuDung());
-            stmt.setString(5, vt.getMaVatTu());
+            stmt.setString(5, vt.getMaVatTuValue());
             boolean updated = stmt.executeUpdate() > 0;
-            if (updated) NhatKyKiemToan.event("UPDATE", "Vật tư " + vt.getMaVatTu());
+            if (updated) NhatKyKiemToan.event("UPDATE", "Vật tư " + vt.getMaVatTuValue());
             return updated;
         }
     }
@@ -127,7 +142,7 @@ public class VatTuDAO {
 
     private VatTu mapVatTu(ResultSet rs) throws SQLException {
         VatTu vt = new VatTu();
-        vt.setMaVatTu(rs.getString("maVatTu"));
+        vt.setMaVatTuValue(rs.getString("maVatTu"));
         vt.setTenVatTu(rs.getString("tenVatTu"));
         vt.setDonViTinh(rs.getString("donViTinh"));
         vt.setSoLuongTon(rs.getInt("soLuongTon"));

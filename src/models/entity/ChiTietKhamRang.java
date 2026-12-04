@@ -17,12 +17,12 @@ public class ChiTietKhamRang {
     }
 
     // Constructor đầy đủ
-    public ChiTietKhamRang(int maChiTietKham, String maBenhAn,
+    public ChiTietKhamRang(int maChiTietKham, HoSoBenhAn maBenhAn,
             int maRang, String tinhTrang, String mucDo,
             String trieuChung, String chanDoan, String ghiChu) {
 
         this.maChiTietKham = maChiTietKham;
-        setMaBenhAn(maBenhAn);
+        this.benhAn = maBenhAn;
         this.maRang = maRang;
         this.tinhTrang = tinhTrang;
         this.mucDo = mucDo;
@@ -32,11 +32,11 @@ public class ChiTietKhamRang {
     }
 
     // Constructor thêm mới
-    public ChiTietKhamRang(String maBenhAn, int maRang,
+    public ChiTietKhamRang(HoSoBenhAn maBenhAn, int maRang,
             String tinhTrang, String mucDo,
             String trieuChung, String chanDoan, String ghiChu) {
 
-        setMaBenhAn(maBenhAn);
+        this.benhAn = maBenhAn;
         this.maRang = maRang;
         this.tinhTrang = tinhTrang;
         this.mucDo = mucDo;
@@ -53,9 +53,11 @@ public class ChiTietKhamRang {
         this.maChiTietKham = maChiTietKham;
     }
 
-    public String getMaBenhAn() { return benhAn == null ? null : benhAn.getMaBenhAn(); }
+    public HoSoBenhAn getMaBenhAn() { return benhAn; }
+    public String getMaBenhAnValue() { return benhAn == null ? null : benhAn.getMaBenhAn(); }
 
-    public void setMaBenhAn(String maBenhAn) {
+    public void setMaBenhAn(HoSoBenhAn maBenhAn) { this.benhAn = maBenhAn; }
+    public void setMaBenhAnValue(String maBenhAn) {
         if (maBenhAn == null) { this.benhAn = null; return; }
         if (this.benhAn == null) this.benhAn = new HoSoBenhAn();
         this.benhAn.setMaBenhAn(maBenhAn);
@@ -113,13 +115,6 @@ public class ChiTietKhamRang {
 
     @Override
     public String toString() {
-        return "ChiTietKhamRang{" +
-                "maChiTietKham=" + maChiTietKham +
-                ", maBenhAn='" + getMaBenhAn() + '\'' +
-                ", maRang=" + maRang +
-                ", tinhTrang='" + tinhTrang + '\'' +
-                ", mucDo='" + mucDo + '\'' +
-                ", chanDoan='" + chanDoan + '\'' +
-                '}';
+        return "ChiTietKhamRang{" + "maChiTietKham=" + maChiTietKham + ", benhAn=" + benhAn + ", maRang=" + maRang + ", tinhTrang='" + tinhTrang + '\'' + ", mucDo='" + mucDo + '\'' + ", chanDoan='" + chanDoan + '\'' + '}';
     }
 }

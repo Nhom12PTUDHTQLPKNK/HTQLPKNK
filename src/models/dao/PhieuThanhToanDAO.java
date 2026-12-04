@@ -15,9 +15,9 @@ public class PhieuThanhToanDAO {
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setString(1, ptt.getMaPhieu());
-            stmt.setString(2, ptt.getMaHoaDon());
-            stmt.setString(3, ptt.getMaKhachHang());
-            stmt.setString(4, ptt.getMaNhanVien());
+            stmt.setString(2, ptt.getMaHoaDonValue());
+            stmt.setString(3, ptt.getMaKhachHangValue());
+            stmt.setString(4, ptt.getMaNhanVienValue());
             stmt.setDate(5, ptt.getNgayThanhToan() != null ? new java.sql.Date(ptt.getNgayThanhToan().getTime()) : null);
             stmt.setString(6, ptt.getHinhThucThanhToan());
             stmt.setDouble(7, ptt.getDaThanhToan() != null ? ptt.getDaThanhToan() : 0.0);
@@ -41,9 +41,9 @@ public class PhieuThanhToanDAO {
             while (rs.next()) {
                 PhieuThanhToan ptt = new PhieuThanhToan();
                 ptt.setMaPhieu(rs.getString("maPhieu"));
-                ptt.setMaHoaDon(rs.getString("maHoaDon"));
-                ptt.setMaKhachHang(rs.getString("maKhachHang"));
-                ptt.setMaNhanVien(rs.getString("maNhanVien"));
+                ptt.setMaHoaDon(new models.entity.HoaDon(rs.getString("maHoaDon")));
+                ptt.setMaKhachHang(new models.entity.KhachHang(rs.getString("maKhachHang")));
+                ptt.setMaNhanVien(new models.entity.NhanVien(rs.getString("maNhanVien")));
                 ptt.setNgayThanhToan(rs.getDate("ngayThanhToan"));
                 ptt.setHinhThucThanhToan(rs.getString("hinhThucThanhToan"));
                 ptt.setDaThanhToan(rs.getDouble("daThanhToan"));

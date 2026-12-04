@@ -399,7 +399,7 @@ public class ManHinhDanhMucVatTu extends JPanel {
 
         filteredSupplies.clear();
         for (VatTu item : allSupplies) {
-            String hay = (safe(item.getMaVatTu()) + " " + safe(item.getTenVatTu()) + " " + safe(item.getDonViTinh())).toLowerCase(Locale.ROOT);
+            String hay = (safe(item.getMaVatTuValue()) + " " + safe(item.getTenVatTu()) + " " + safe(item.getDonViTinh())).toLowerCase(Locale.ROOT);
             if (keyword.isEmpty() || hay.contains(keyword)) {
                 filteredSupplies.add(item);
             }
@@ -409,7 +409,7 @@ public class ManHinhDanhMucVatTu extends JPanel {
         for (VatTu item : filteredSupplies) {
             int stock = item.getSoLuongTon();
             model.addRow(new Object[]{
-                    item.getMaVatTu(),
+                    item.getMaVatTuValue(),
                     item.getTenVatTu(),
                     item.getDonViTinh(),
                     stock,
@@ -434,7 +434,7 @@ public class ManHinhDanhMucVatTu extends JPanel {
 
     private void fillFormFromSupply(VatTu item) {
         isEditingExisting = true;
-        tfCode.setText(safe(item.getMaVatTu()));
+        tfCode.setText(safe(item.getMaVatTuValue()));
         tfName.setText(safe(item.getTenVatTu()));
         tfUnit.setText(safe(item.getDonViTinh()));
         tfStock.setText(String.valueOf(item.getSoLuongTon()));
@@ -496,7 +496,7 @@ public class ManHinhDanhMucVatTu extends JPanel {
         boolean updateMode = isEditingExisting && existing != null;
 
         VatTu target = updateMode ? existing : new VatTu();
-        target.setMaVatTu(code);
+        target.setMaVatTuValue(code);
         target.setTenVatTu(name);
         target.setDonViTinh(unit);
         target.setSoLuongTon(stock);
@@ -541,8 +541,8 @@ public class ManHinhDanhMucVatTu extends JPanel {
         int maxNum = 0;
         Pattern pattern = Pattern.compile("^([A-Za-z]+?)(\\d+)$");
         for (VatTu item : allSupplies) {
-            if (item == null || item.getMaVatTu() == null) continue;
-            Matcher m = pattern.matcher(item.getMaVatTu().trim());
+            if (item == null || item.getMaVatTuValue() == null) continue;
+            Matcher m = pattern.matcher(item.getMaVatTuValue().trim());
             if (m.matches()) {
                 prefix = m.group(1).toUpperCase(Locale.ROOT);
                 width = Math.max(width, m.group(2).length());
@@ -554,7 +554,7 @@ public class ManHinhDanhMucVatTu extends JPanel {
 
     private VatTu findSupplyByCode(String code) {
         for (VatTu item : allSupplies) {
-            if (safe(item.getMaVatTu()).equals(code)) {
+            if (safe(item.getMaVatTuValue()).equals(code)) {
                 return item;
             }
         }

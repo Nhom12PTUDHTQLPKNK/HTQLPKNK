@@ -1317,9 +1317,15 @@ public class ManHinhXuLyKhamBenh extends JPanel {
         JPanel header = new JPanel(new BorderLayout());
         header.setOpaque(false);
         header.add(createTitle("Chỉ định điều trị"), BorderLayout.WEST);
+        JPanel indicationActions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
+        indicationActions.setOpaque(false);
+        JButton btnManageMaterials = createButton("Vật tư chỉ định", BLUE);
+        btnManageMaterials.addActionListener(e -> manageSelectedIndicationMaterials());
         JButton btnAdd = createButton("+ Thêm chỉ định", PINK);
         btnAdd.addActionListener(e -> addIndication());
-        header.add(btnAdd, BorderLayout.EAST);
+        indicationActions.add(btnManageMaterials);
+        indicationActions.add(btnAdd);
+        header.add(indicationActions, BorderLayout.EAST);
         indicationPanel.add(header, BorderLayout.NORTH);
 
         String[] indicationColumns = {"STT", "Dịch vụ / Chỉ định", "Số lượng", "Đơn vị", "Ghi chú", "Xóa", "Mã chỉ định"};
@@ -1469,7 +1475,7 @@ public class ManHinhXuLyKhamBenh extends JPanel {
             HoSoBenhAnDAO hoSoDAO = new HoSoBenhAnDAO();
             boolean exists = false;
             for (HoSoBenhAn hs : hoSoDAO.getAll()) {
-                if (hs.getMaBenhAn().equalsIgnoreCase(maBenhAn)) {
+                if (hs.getMaBenhAnValue().equalsIgnoreCase(maBenhAn)) {
                     exists = true;
                     break;
                 }
@@ -1490,9 +1496,10 @@ public class ManHinhXuLyKhamBenh extends JPanel {
                 }
 
                 HoSoBenhAn newHs = new HoSoBenhAn();
-                newHs.setMaBenhAn(maBenhAn);
-                newHs.setMaKhachHang(maKhachHang != null ? maKhachHang : maLichHen);
-                newHs.setMaNhanVien(maNhanVien);
+                newHs.setMaBenhAnValue(maBenhAn);
+                String maKhachHangLienKet = maKhachHang != null ? maKhachHang : maLichHen;
+                newHs.setMaKhachHang(maKhachHangLienKet == null ? null : new models.entity.KhachHang(maKhachHangLienKet));
+                newHs.setMaNhanVien(maNhanVien == null ? null : new models.entity.NhanVien(maNhanVien));
                 newHs.setNgayKham(new java.util.Date());
                 newHs.setTrangThai("Đang khám");
                 hoSoDAO.insert(newHs);
@@ -1673,7 +1680,7 @@ public class ManHinhXuLyKhamBenh extends JPanel {
             String maBenhAn = maLichHen;
 
             for (HoSoBenhAn hs : hoSoDAO.getAll()) {
-                if (hs.getMaBenhAn().equalsIgnoreCase(maBenhAn)) {
+                if (hs.getMaBenhAnValue().equalsIgnoreCase(maBenhAn)) {
                     hs.setTrangThai("Hoàn thành");
                     break;
                 }
@@ -1886,8 +1893,8 @@ public class ManHinhXuLyKhamBenh extends JPanel {
 
                     ChiTietChiDinhDAO chiDinhDAO = new ChiTietChiDinhDAO();
                     ChiTietChiDinh ctd = new ChiTietChiDinh();
-                    ctd.setMaBenhAn(maLichHen);
-                    ctd.setMaDichVu(selected.maDV);
+                    ctd.setMaBenhAn(new models.entity.HoSoBenhAn(maLichHen));
+                    ctd.setMaDichVu(new models.entity.DichVu(selected.maDV));
                     if (selectedTooth != null && !isTeethCleaningService(selected)) {
                         ctd.setMaRang(selectedTooth.code);
                     }
@@ -1941,7 +1948,7 @@ public class ManHinhXuLyKhamBenh extends JPanel {
         if (available.isEmpty()) return;
 
         JDialog dialog = new JDialog(SwingUtilities.getWindowAncestor(this), "Vật tư dùng cho chỉ định", Dialog.ModalityType.APPLICATION_MODAL);
-        dialog.setSize(640, 390);
+        dialog.setSize(860, 440);
         dialog.setLocationRelativeTo(this);
         dialog.setLayout(new BorderLayout(8, 8));
         JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 8));
@@ -1955,19 +1962,27 @@ public class ManHinhXuLyKhamBenh extends JPanel {
         top.add(cbMaterial);
         top.add(new JLabel("Số lượng:"));
         top.add(txtQty);
-        top.add(add);
 
         DefaultTableModel model = new DefaultTableModel(new Object[]{"Mã", "Tên vật tư", "Số lượng", "ĐVT", "Đơn giá", "Thành tiền"}, 0) {
             @Override public boolean isCellEditable(int row, int column) { return false; }
         };
         JTable table = new JTable(model);
         styleTable(table);
-        List<VatTuSuDung> usages = new ArrayList<>();
+        List<VatTuSuDung> usages;
+        try {
+            usages = new ArrayList<>(dao.getUsage(maChiDinh));
+            reloadMaterialUsageRows(model, usages);
+        } catch (SQLException ex) {
+            JOptionPane.showMessageDialog(this, "Không tải được vật tư đã gắn với chỉ định: " + ex.getMessage(), "Lỗi", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
         add.addActionListener(e -> {
             VatTuLuaChon item = (VatTuLuaChon) cbMaterial.getSelectedItem();
             try {
                 int qty = Integer.parseInt(txtQty.getText().trim());
                 if (item == null || qty < 1) throw new NumberFormatException();
+                if (item.donGia == null || item.donGia.signum() <= 0)
+                    throw new IllegalArgumentException("Vật tư chưa được cấu hình giá bán.");
                 int oldQty = 0, found = -1;
                 for (int i = 0; i < usages.size(); i++) {
                     if (usages.get(i).vatTu.maVatTu.equals(item.maVatTu)) {
@@ -2001,6 +2016,7 @@ public class ManHinhXuLyKhamBenh extends JPanel {
         JButton skip = createButton("Không dùng thêm", PINK);
         JPanel footer = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         footer.add(skip);
+        footer.add(add);
         footer.add(save);
         skip.addActionListener(e -> dialog.dispose());
         save.addActionListener(e -> {
@@ -2015,6 +2031,23 @@ public class ManHinhXuLyKhamBenh extends JPanel {
         dialog.add(center, BorderLayout.CENTER);
         dialog.add(footer, BorderLayout.SOUTH);
         dialog.setVisible(true);
+    }
+
+    private void manageSelectedIndicationMaterials() {
+        int selectedRow = tblIndication == null ? -1 : tblIndication.getSelectedRow();
+        if (selectedRow < 0) {
+            JOptionPane.showMessageDialog(this, "Hãy chọn một chỉ định trước khi thêm vật tư.",
+                    "Chưa chọn chỉ định", JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+        int modelRow = tblIndication.convertRowIndexToModel(selectedRow);
+        Object value = indicationModel.getValueAt(modelRow, 6);
+        if (!(value instanceof Number) || ((Number) value).intValue() <= 0) {
+            JOptionPane.showMessageDialog(this, "Chỉ định này chưa được lưu nên chưa thể gắn vật tư.",
+                    "Chỉ định chưa lưu", JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+        showMaterialUsageDialog(((Number) value).intValue());
     }
 
     private static void reloadMaterialUsageRows(DefaultTableModel model, List<VatTuSuDung> usages) {
@@ -2929,8 +2962,8 @@ public class ManHinhXuLyKhamBenh extends JPanel {
             try {
                 ensureHoSoBenhAnExists(currentSelectedMaLichHen, currentSelectedMaLichHen);
                 ChiTietChiDinh ctd = new ChiTietChiDinh();
-                ctd.setMaBenhAn(currentSelectedMaLichHen);
-                ctd.setMaDichVu(selected.maDV);
+                ctd.setMaBenhAn(new models.entity.HoSoBenhAn(currentSelectedMaLichHen));
+                ctd.setMaDichVu(new models.entity.DichVu(selected.maDV));
                 ctd.setMaRang(rangStr.isEmpty() ? null : Integer.valueOf(rangStr));
                 ctd.setSoLuong(qty);
                 ctd.setDonVi(selected.donVi);

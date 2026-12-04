@@ -14,14 +14,14 @@ public class HoaDonDAO {
         String sql = "INSERT INTO HoaDon (maHoaDon, maBenhAn, maKhachHang, maNhanVien, maKhuyenMai, ngayLap) VALUES (?, ?, ?, ?, ?, ?)";
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
-            stmt.setString(1, hd.getMaHoaDon());
-            stmt.setString(2, hd.getMaBenhAn());
-            stmt.setString(3, hd.getMaKhachHang());
-            stmt.setString(4, hd.getMaNhanVien());
-            stmt.setString(5, hd.getMaKhuyenMai());
+            stmt.setString(1, hd.getMaHoaDonValue());
+            stmt.setString(2, hd.getMaBenhAnValue());
+            stmt.setString(3, hd.getMaKhachHangValue());
+            stmt.setString(4, hd.getMaNhanVienValue());
+            stmt.setString(5, hd.getMaKhuyenMaiValue());
             stmt.setDate(6, hd.getNgayLap() != null ? new java.sql.Date(hd.getNgayLap().getTime()) : null);
             boolean saved = stmt.executeUpdate() > 0;
-            if (saved) NhatKyKiemToan.event("CREATE", "Hóa đơn " + hd.getMaHoaDon());
+            if (saved) NhatKyKiemToan.event("CREATE", "Hóa đơn " + hd.getMaHoaDonValue());
             return saved;
         }
     }
@@ -30,14 +30,14 @@ public class HoaDonDAO {
         String sql = "UPDATE HoaDon SET maBenhAn = ?, maKhachHang = ?, maNhanVien = ?, maKhuyenMai = ?, ngayLap = ? WHERE maHoaDon = ?";
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
-            stmt.setString(1, hd.getMaBenhAn());
-            stmt.setString(2, hd.getMaKhachHang());
-            stmt.setString(3, hd.getMaNhanVien());
-            stmt.setString(4, hd.getMaKhuyenMai());
+            stmt.setString(1, hd.getMaBenhAnValue());
+            stmt.setString(2, hd.getMaKhachHangValue());
+            stmt.setString(3, hd.getMaNhanVienValue());
+            stmt.setString(4, hd.getMaKhuyenMaiValue());
             stmt.setDate(5, hd.getNgayLap() != null ? new java.sql.Date(hd.getNgayLap().getTime()) : null);
-            stmt.setString(6, hd.getMaHoaDon());
+            stmt.setString(6, hd.getMaHoaDonValue());
             boolean updated = stmt.executeUpdate() > 0;
-            if (updated) NhatKyKiemToan.event("UPDATE", "Hóa đơn " + hd.getMaHoaDon());
+            if (updated) NhatKyKiemToan.event("UPDATE", "Hóa đơn " + hd.getMaHoaDonValue());
             return updated;
         }
     }
@@ -90,11 +90,11 @@ public class HoaDonDAO {
 
     private HoaDon mapHoaDon(ResultSet rs) throws SQLException {
         HoaDon hd = new HoaDon();
-        hd.setMaHoaDon(rs.getString("maHoaDon"));
-        hd.setMaBenhAn(rs.getString("maBenhAn"));
-        hd.setMaKhachHang(rs.getString("maKhachHang"));
-        hd.setMaNhanVien(rs.getString("maNhanVien"));
-        hd.setMaKhuyenMai(rs.getString("maKhuyenMai"));
+        hd.setMaHoaDonValue(rs.getString("maHoaDon"));
+        hd.setMaBenhAn(new models.entity.HoSoBenhAn(rs.getString("maBenhAn")));
+        hd.setMaKhachHang(new models.entity.KhachHang(rs.getString("maKhachHang")));
+        hd.setMaNhanVien(new models.entity.NhanVien(rs.getString("maNhanVien")));
+        hd.setMaKhuyenMai(new models.entity.KhuyenMai(rs.getString("maKhuyenMai")));
         hd.setNgayLap(rs.getDate("ngayLap"));
         return hd;
     }

@@ -14,14 +14,14 @@ public class KhuyenMaiDAO {
         String sql = "INSERT INTO KhuyenMai (maKhuyenMai, tenKhuyenMai, giaTriGiam, ngayBatDau, ngayKetThuc, trangThai) VALUES (?, ?, ?, ?, ?, ?)";
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
-            stmt.setString(1, km.getMaKhuyenMai());
+            stmt.setString(1, km.getMaKhuyenMaiValue());
             stmt.setString(2, km.getTenKhuyenMai());
             stmt.setDouble(3, km.getGiaTriGiam());
             stmt.setDate(4, (Date) km.getNgayBatDau());
             stmt.setDate(5, (Date) km.getNgayKetThuc());
             stmt.setBoolean(6, km.getTrangThai() != null ? km.getTrangThai() : true);
             boolean saved = stmt.executeUpdate() > 0;
-            if (saved) NhatKyKiemToan.event("CREATE", "Khuyến mãi " + km.getMaKhuyenMai());
+            if (saved) NhatKyKiemToan.event("CREATE", "Khuyến mãi " + km.getMaKhuyenMaiValue());
             return saved;
         }
     }
@@ -35,9 +35,9 @@ public class KhuyenMaiDAO {
             stmt.setDate(3, (Date) km.getNgayBatDau());
             stmt.setDate(4, (Date) km.getNgayKetThuc());
             stmt.setBoolean(5, km.getTrangThai() != null ? km.getTrangThai() : true);
-            stmt.setString(6, km.getMaKhuyenMai());
+            stmt.setString(6, km.getMaKhuyenMaiValue());
             boolean updated = stmt.executeUpdate() > 0;
-            if (updated) NhatKyKiemToan.event("UPDATE", "Khuyến mãi " + km.getMaKhuyenMai());
+            if (updated) NhatKyKiemToan.event("UPDATE", "Khuyến mãi " + km.getMaKhuyenMaiValue());
             return updated;
         }
     }
@@ -89,7 +89,7 @@ public class KhuyenMaiDAO {
 
     private KhuyenMai mapKhuyenMai(ResultSet rs) throws SQLException {
         KhuyenMai km = new KhuyenMai();
-        km.setMaKhuyenMai(rs.getString("maKhuyenMai"));
+        km.setMaKhuyenMaiValue(rs.getString("maKhuyenMai"));
         km.setTenKhuyenMai(rs.getString("tenKhuyenMai"));
         km.setGiaTriGiam(rs.getDouble("giaTriGiam"));
         km.setNgayBatDau(rs.getDate("ngayBatDau"));

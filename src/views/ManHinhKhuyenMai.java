@@ -438,7 +438,7 @@ public class ManHinhKhuyenMai extends JPanel {
         topBox.setOpaque(false);
 
         JLabel lblIdName = new JLabel(
-                "<html><b>" + km.getMaKhuyenMai()
+                "<html><b>" + km.getMaKhuyenMaiValue()
                         + "</b> - " + km.getTenKhuyenMai() + "</html>"
         );
         lblIdName.setFont(new Font("Segoe UI", Font.PLAIN, 16));
@@ -519,10 +519,10 @@ public class ManHinhKhuyenMai extends JPanel {
         int maxNumber = 0;
         if (allPromotionsList != null) {
             for (KhuyenMai km : allPromotionsList) {
-                if (km == null || km.getMaKhuyenMai() == null) {
+                if (km == null || km.getMaKhuyenMaiValue() == null) {
                     continue;
                 }
-                String code = km.getMaKhuyenMai().trim().toUpperCase();
+                String code = km.getMaKhuyenMaiValue().trim().toUpperCase();
                 if (code.startsWith("KM")) {
                     String digits = code.substring(2).replaceAll("\\D", "");
                     if (!digits.isEmpty()) {
@@ -586,7 +586,7 @@ public class ManHinhKhuyenMai extends JPanel {
 
         List<KhuyenMai> filtered = allPromotionsList.stream()
                 .filter(km ->
-                        (km.getMaKhuyenMai() != null && km.getMaKhuyenMai().toLowerCase().contains(keyword))
+                        (km.getMaKhuyenMaiValue() != null && km.getMaKhuyenMaiValue().toLowerCase().contains(keyword))
                                 || (km.getTenKhuyenMai() != null && km.getTenKhuyenMai().toLowerCase().contains(keyword))
                 )
                 .collect(Collectors.toList());
@@ -628,7 +628,7 @@ public class ManHinhKhuyenMai extends JPanel {
             }
 
             KhuyenMai promotion = new KhuyenMai();
-            promotion.setMaKhuyenMai(id);
+            promotion.setMaKhuyenMaiValue(id);
             promotion.setTenKhuyenMai(name);
             promotion.setGiaTriGiam(discount);
             promotion.setNgayBatDau(java.sql.Date.valueOf(from));
@@ -725,7 +725,7 @@ public class ManHinhKhuyenMai extends JPanel {
 
     private void loadSelection(KhuyenMai km) {
         editing = true;
-        txtId.setText(km.getMaKhuyenMai());
+        txtId.setText(km.getMaKhuyenMaiValue());
         txtId.setEditable(false);
         txtId.setEnabled(false);
 

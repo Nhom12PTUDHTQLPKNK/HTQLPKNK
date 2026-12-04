@@ -28,12 +28,32 @@ public class ChiTietChiDinhVatTuDAO {
 
     public List<VatTuLuaChon> getVatTuCoTheSuDung() throws SQLException {
         List<VatTuLuaChon> rows=new ArrayList<>();
-        String sql="SELECT maVatTu,tenVatTu,donViTinh,ISNULL(soLuongTon,0) soLuongTon,ISNULL(giaBan,0) giaBan FROM dbo.VatTu ORDER BY tenVatTu";
+        String sql="SELECT maVatTu,tenVatTu,donViTinh,ISNULL(soLuongTon,0) soLuongTon,"
+                + "ROUND(ISNULL(giaBan,0)*1.05,0) giaThanhToan FROM dbo.VatTu ORDER BY tenVatTu";
         try(Connection c=DBConnection.getConnection();PreparedStatement p=c.prepareStatement(sql);ResultSet r=p.executeQuery()) {
             while(r.next()) rows.add(new VatTuLuaChon(r.getString("maVatTu"),r.getString("tenVatTu"),
-                    r.getString("donViTinh"),r.getInt("soLuongTon"),r.getBigDecimal("giaBan")));
+                    r.getString("donViTinh"),r.getInt("soLuongTon"),r.getBigDecimal("giaThanhToan")));
         }
         return rows;
+    }
+
+    public List<VatTuSuDung> getUsage(int maChiDinh) throws SQLException {
+        List<VatTuSuDung> items = new ArrayList<>();
+        String sql = "SELECT v.maVatTu,v.tenVatTu,v.donViTinh,ISNULL(v.soLuongTon,0) soLuongTon,"
+                + "c.donGia,c.soLuong FROM dbo.ChiTietChiDinhVatTu c "
+                + "INNER JOIN dbo.VatTu v ON v.maVatTu=c.maVatTu "
+                + "WHERE c.maChiDinh=? ORDER BY v.tenVatTu";
+        try (Connection c = DBConnection.getConnection(); PreparedStatement p = c.prepareStatement(sql)) {
+            p.setInt(1, maChiDinh);
+            try (ResultSet r = p.executeQuery()) {
+                while (r.next()) {
+                    VatTuLuaChon vatTu = new VatTuLuaChon(r.getString("maVatTu"), r.getString("tenVatTu"),
+                            r.getString("donViTinh"), r.getInt("soLuongTon"), r.getBigDecimal("donGia"));
+                    items.add(new VatTuSuDung(vatTu, r.getInt("soLuong")));
+                }
+            }
+        }
+        return items;
     }
 
     public void replaceUsage(int maChiDinh, List<VatTuSuDung> items) throws SQLException {

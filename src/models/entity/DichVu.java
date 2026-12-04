@@ -20,6 +20,11 @@ public class DichVu {
     public DichVu() {
     }
 
+    // Constructor dùng khi chỉ cần tham chiếu dịch vụ theo mã
+    public DichVu(String maDichVu) {
+        this.maDichVu = maDichVu;
+    }
+
     // Constructor không có hình ảnh
     public DichVu(String maDichVu, String tenDichVu,
                   String loaiDieuTri, Double donGia,
@@ -53,6 +58,8 @@ public class DichVu {
         return maDichVu;
     }
 
+    public String getMaDichVuValue() { return maDichVu; }
+    public void setMaDichVuValue(String value) { this.maDichVu = value; }
     public void setMaDichVu(String maDichVu) {
         this.maDichVu = maDichVu;
     }

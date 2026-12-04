@@ -15,10 +15,10 @@ public class DonThuocDAO {
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setString(1, dt.getMaDonThuoc());
-            stmt.setString(2, dt.getMaBenhAn());
-            stmt.setString(3, dt.getMaNhanVien());
-            stmt.setString(4, dt.getMaKhachHang());
-            stmt.setString(5, dt.getMaThuoc());
+            stmt.setString(2, dt.getMaBenhAnValue());
+            stmt.setString(3, dt.getMaNhanVienValue());
+            stmt.setString(4, dt.getMaKhachHangValue());
+            stmt.setString(5, dt.getMaThuocValue());
             stmt.setString(6, dt.getTenThuoc());
             stmt.setDate(7, dt.getNgayKe() != null ? new java.sql.Date(dt.getNgayKe().getTime()) : null);
             stmt.setString(8, dt.getGhiChu());
@@ -40,10 +40,10 @@ public class DonThuocDAO {
                 while (rs.next()) {
                     DonThuoc dt = new DonThuoc(
                         rs.getString("maDonThuoc"),
-                        rs.getString("maBenhAn"),
-                        rs.getString("maNhanVien"),
-                        rs.getString("maKhachHang"),
-                        rs.getString("maThuoc"),
+                        new models.entity.HoSoBenhAn(rs.getString("maBenhAn")),
+                        new models.entity.NhanVien(rs.getString("maNhanVien")),
+                        new models.entity.KhachHang(rs.getString("maKhachHang")),
+                        new models.entity.Thuoc(rs.getString("maThuoc")),
                         rs.getString("tenThuoc"),
                         rs.getDate("ngayKe"),
                         rs.getString("ghiChu"),

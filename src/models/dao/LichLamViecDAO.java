@@ -38,7 +38,7 @@ public class LichLamViecDAO {
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setString(1, llv.getMaLichLamViec());
-            stmt.setString(2, llv.getMaNhanVien());
+            stmt.setString(2, llv.getMaNhanVienValue());
             stmt.setDate(3, llv.getNgayLamViec());
             stmt.setString(4, llv.getGioBatDau());
             stmt.setString(5, llv.getGioKetThuc());
@@ -54,7 +54,7 @@ public class LichLamViecDAO {
         String sql = "UPDATE LichLamViec SET maNhanVien = ?, ngayLamViec = ?, gioBatDau = ?, gioKetThuc = ?, trangThai = ? WHERE maLichLamViec = ?";
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
-            stmt.setString(1, llv.getMaNhanVien());
+            stmt.setString(1, llv.getMaNhanVienValue());
             stmt.setDate(2, llv.getNgayLamViec());
             stmt.setString(3, llv.getGioBatDau());
             stmt.setString(4, llv.getGioKetThuc());
@@ -114,7 +114,7 @@ public class LichLamViecDAO {
     private LichLamViec mapLichLamViec(ResultSet rs) throws SQLException {
         return new LichLamViec(
             rs.getString("maLichLamViec"),
-            rs.getString("maNhanVien"),
+            new models.entity.NhanVien(rs.getString("maNhanVien")),
             rs.getDate("ngayLamViec"),
             rs.getString("gioBatDau"),
             rs.getString("gioKetThuc"),

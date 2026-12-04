@@ -15,9 +15,9 @@ public class KeHoachDieuTriDAO {
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setString(1, khdt.getMaKeHoach());
-            stmt.setString(2, khdt.getMaBenhAn());
-            stmt.setString(3, khdt.getMaNhanVien());
-            stmt.setString(4, khdt.getMaDichVu());
+            stmt.setString(2, khdt.getMaBenhAnValue());
+            stmt.setString(3, khdt.getMaNhanVienValue());
+            stmt.setString(4, khdt.getMaDichVuValue());
             stmt.setDate(5, khdt.getNgayLap() != null ? new java.sql.Date(khdt.getNgayLap().getTime()) : null);
             stmt.setString(6, khdt.getGhiChu());
             stmt.setInt(7, khdt.getSoLankham() != null ? khdt.getSoLankham() : 0);
@@ -40,9 +40,9 @@ public class KeHoachDieuTriDAO {
                 while (rs.next()) {
                     KeHoachDieuTri k = new KeHoachDieuTri();
                     k.setMaKeHoach(rs.getString("maKeHoach"));
-                    k.setMaBenhAn(rs.getString("maBenhAn"));
-                    k.setMaNhanVien(rs.getString("maNhanVien"));
-                    k.setMaDichVu(rs.getString("maDichVu"));
+                    k.setMaBenhAn(new models.entity.HoSoBenhAn(rs.getString("maBenhAn")));
+                    k.setMaNhanVien(new models.entity.NhanVien(rs.getString("maNhanVien")));
+                    k.setMaDichVu(new models.entity.DichVu(rs.getString("maDichVu")));
                     k.setNgayLap(rs.getDate("ngayLap"));
                     k.setGhiChu(rs.getString("ghiChu"));
                     k.setSoLankham(rs.getInt("soLankham"));

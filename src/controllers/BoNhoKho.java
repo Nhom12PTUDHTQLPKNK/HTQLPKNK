@@ -235,7 +235,8 @@ public final class BoNhoKho {
 
     public synchronized GiaoDichKho create(LoaiGiaoDichKho type, String itemCode, String lotNo, LocalDate expiry,
                                    int qty, String reason, String user) {
-        return create(type,itemCode,lotNo,expiry,qty,reason,user,BigDecimal.ZERO);
+        return create(type,itemCode,lotNo,expiry,qty,reason,user,
+                type == LoaiGiaoDichKho.XUAT ? BigDecimal.ZERO : samplePurchasePrice(itemCode));
     }
 
     public synchronized GiaoDichKho create(LoaiGiaoDichKho type, String itemCode, String lotNo, LocalDate expiry,
@@ -245,7 +246,11 @@ public final class BoNhoKho {
         String lot = normLot(lotNo);
         String why = reason == null ? "" : reason.trim();
         if (qty < 1) throw bad("Số lượng phải ít nhất là 1.");
-        GiaoDichKho t = new GiaoDichKho(nextId(type), type, it.getCode(), lot, expiry, qty, why, nonEmpty(user), LocalDateTime.now(), donGiaNhap);
+        BigDecimal unitCost = donGiaNhap == null ? BigDecimal.ZERO : donGiaNhap;
+        if (type != LoaiGiaoDichKho.XUAT && unitCost.signum() <= 0)
+            throw bad("Giá nhập phải lớn hơn 0 đối với giao dịch nhập kho và điều chỉnh.");
+        if (type == LoaiGiaoDichKho.XUAT) unitCost = BigDecimal.ZERO;
+        GiaoDichKho t = new GiaoDichKho(nextId(type), type, it.getCode(), lot, expiry, qty, why, nonEmpty(user), LocalDateTime.now(), unitCost);
         validate(t);
         txns.add(t);
         fire();
@@ -515,12 +520,42 @@ public final class BoNhoKho {
     private void seedTxn(LoaiGiaoDichKho type, String code, String lot, LocalDate exp, int qty, String reason, int daysAgo, boolean confirmed) {
         LocalDateTime at = LocalDateTime.now().minusDays(daysAgo).withHour(9).withMinute(0).withSecond(0).withNano(0);
         if (daysAgo == 0) at = LocalDateTime.now().minusMinutes(30);
-        GiaoDichKho t = new GiaoDichKho(nextId(type), type, code, normLot(lot), exp, qty, reason, "Hệ thống", at, BigDecimal.ZERO);
+        BigDecimal unitCost = type == LoaiGiaoDichKho.XUAT ? BigDecimal.ZERO : samplePurchasePrice(code);
+        GiaoDichKho t = new GiaoDichKho(nextId(type), type, code, normLot(lot), exp, qty, reason, "Hệ thống", at, unitCost);
         txns.add(t);
         if (confirmed) {
             String k = key(code, t.getLotNo());
             if (exp != null && !lotExpiry.containsKey(k)) lotExpiry.put(k, exp);
             t.markConfirmed(at.plusMinutes(5), "Hệ thống");
+        }
+    }
+
+    /** Giá vốn tham khảo dương cho các mặt hàng mẫu không có bảng giá SQL riêng (thiết bị). */
+    public BigDecimal purchasePrice(String itemCode) {
+        return samplePurchasePrice(itemCode);
+    }
+
+    private static BigDecimal samplePurchasePrice(String itemCode) {
+        if (itemCode == null) return BigDecimal.ZERO;
+        switch (itemCode.trim().toUpperCase()) {
+            case "TH001": return new BigDecimal("700");
+            case "TH002": return new BigDecimal("200");
+            case "TH003": return new BigDecimal("8000");
+            case "TH004": return new BigDecimal("350");
+            case "TH005": return new BigDecimal("420");
+            case "TH006": return new BigDecimal("110000");
+            case "TH007": return new BigDecimal("35000");
+            case "TH008": return new BigDecimal("100");
+            case "TH009": return new BigDecimal("9000");
+            case "TH010": return new BigDecimal("22000");
+            case "VT001": return new BigDecimal("75000");
+            case "VT002": return new BigDecimal("35000");
+            case "VT003": return new BigDecimal("35500");
+            case "VT004": return new BigDecimal("400000");
+            case "VT005": return new BigDecimal("80000");
+            case "TB001": return new BigDecimal("2500000");
+            case "TB002": return new BigDecimal("1800000");
+            default: return BigDecimal.ZERO;
         }
     }
 }

@@ -23,7 +23,7 @@ public class ChiTietKhamRangDAO {
              PreparedStatement stmt = conn.prepareStatement(
                      sql, Statement.RETURN_GENERATED_KEYS)) {
 
-            stmt.setString(1, ct.getMaBenhAn());
+            stmt.setString(1, ct.getMaBenhAnValue());
             stmt.setInt(2, ct.getMaRang());
             stmt.setString(3, ct.getTinhTrang());
             stmt.setString(4, ct.getMucDo());
@@ -42,7 +42,7 @@ public class ChiTietKhamRangDAO {
 
                 NhatKyKiemToan.event("CREATE",
                         "Thêm thông tin khám răng " + ct.getMaRang()
-                        + " - Bệnh án " + ct.getMaBenhAn());
+                        + " - Bệnh án " + ct.getMaBenhAnValue());
             }
 
             return saved;
@@ -67,7 +67,7 @@ public class ChiTietKhamRangDAO {
             stmt.setString(5, ct.getChanDoan());
             stmt.setString(6, ct.getGhiChu());
             stmt.setInt(7, ct.getMaChiTietKham());
-            stmt.setString(8, ct.getMaBenhAn());
+            stmt.setString(8, ct.getMaBenhAnValue());
 
             boolean updated = stmt.executeUpdate() > 0;
 
@@ -175,7 +175,7 @@ public class ChiTietKhamRangDAO {
         ChiTietKhamRang ct = new ChiTietKhamRang();
 
         ct.setMaChiTietKham(rs.getInt("maChiTietKham"));
-        ct.setMaBenhAn(rs.getString("maBenhAn"));
+        ct.setMaBenhAn(new models.entity.HoSoBenhAn(rs.getString("maBenhAn")));
         ct.setMaRang(rs.getInt("maRang"));
         ct.setTinhTrang(rs.getString("tinhTrang"));
         ct.setMucDo(rs.getString("mucDo"));

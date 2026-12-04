@@ -17,8 +17,8 @@ public class ChiTietChiDinhDAO {
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
 
-            stmt.setString(1, ctd.getMaBenhAn());
-            stmt.setString(2, ctd.getMaDichVu());
+            stmt.setString(1, ctd.getMaBenhAnValue());
+            stmt.setString(2, ctd.getMaDichVuValue());
 
             if (ctd.getMaRang() != null) {
                 stmt.setInt(3, ctd.getMaRang());
@@ -40,8 +40,8 @@ public class ChiTietChiDinhDAO {
                 }
 
                 NhatKyKiemToan.event("CREATE",
-                        "Thêm chỉ định dịch vụ " + ctd.getMaDichVu()
-                        + " - Bệnh án " + ctd.getMaBenhAn());
+                        "Thêm chỉ định dịch vụ " + ctd.getMaDichVuValue()
+                        + " - Bệnh án " + ctd.getMaBenhAnValue());
             }
 
             return saved;
@@ -55,8 +55,8 @@ public class ChiTietChiDinhDAO {
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
 
-            stmt.setString(1, ctd.getMaBenhAn());
-            stmt.setString(2, ctd.getMaDichVu());
+            stmt.setString(1, ctd.getMaBenhAnValue());
+            stmt.setString(2, ctd.getMaDichVuValue());
 
             if (ctd.getMaRang() != null) {
                 stmt.setInt(3, ctd.getMaRang());
@@ -158,8 +158,8 @@ public class ChiTietChiDinhDAO {
         ChiTietChiDinh ctd = new ChiTietChiDinh();
 
         ctd.setMaChiDinh(rs.getInt("maChiDinh"));
-        ctd.setMaBenhAn(rs.getString("maBenhAn"));
-        ctd.setMaDichVu(rs.getString("maDichVu"));
+        ctd.setMaBenhAn(new models.entity.HoSoBenhAn(rs.getString("maBenhAn")));
+        ctd.setMaDichVu(new models.entity.DichVu(rs.getString("maDichVu")));
 
         int maRang = rs.getInt("maRang");
         ctd.setMaRang(rs.wasNull() ? null : maRang);

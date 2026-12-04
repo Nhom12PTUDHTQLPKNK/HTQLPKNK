@@ -21,7 +21,7 @@ public class DichVuDAO {
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
 
-            stmt.setString(1, dv.getMaDichVu());
+            stmt.setString(1, dv.getMaDichVuValue());
             stmt.setString(2, dv.getTenDichVu());
             stmt.setString(3, dv.getLoaiDieuTri());
 
@@ -44,7 +44,7 @@ public class DichVuDAO {
             boolean saved = stmt.executeUpdate() > 0;
 
             if (saved) {
-                NhatKyKiemToan.event("CREATE", "Dịch vụ " + dv.getMaDichVu());
+                NhatKyKiemToan.event("CREATE", "Dịch vụ " + dv.getMaDichVuValue());
             }
 
             return saved;
@@ -84,12 +84,12 @@ public class DichVuDAO {
                 stmt.setNull(6, Types.NVARCHAR);
             }
 
-            stmt.setString(7, dv.getMaDichVu());
+            stmt.setString(7, dv.getMaDichVuValue());
 
             boolean updated = stmt.executeUpdate() > 0;
 
             if (updated) {
-                NhatKyKiemToan.event("UPDATE", "Dịch vụ " + dv.getMaDichVu());
+                NhatKyKiemToan.event("UPDATE", "Dịch vụ " + dv.getMaDichVuValue());
             }
 
             return updated;
@@ -179,7 +179,7 @@ public class DichVuDAO {
 
         DichVu dv = new DichVu();
 
-        dv.setMaDichVu(rs.getString("maDichVu"));
+        dv.setMaDichVuValue(rs.getString("maDichVu"));
         dv.setTenDichVu(rs.getString("tenDichVu"));
         dv.setLoaiDieuTri(rs.getString("loaiDieuTri"));
 

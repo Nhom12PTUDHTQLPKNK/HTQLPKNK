@@ -1489,7 +1489,7 @@ public class ManHinhDanhMucThuoc extends JPanel {
 
         JTextField tfManuf = new JTextField(medicine != null ? medicine.manufacturer : "");
         JTextField tfCountry = new JTextField(medicine != null ? medicine.country : "");
-        JTextField tfPurchasePrice = new JTextField(medicine != null && medicine.purchasePrice != null ? medicine.purchasePrice.toPlainString() : "0");
+        JTextField tfPurchasePrice = new JTextField(medicine != null && medicine.purchasePrice != null ? medicine.purchasePrice.toPlainString() : "1000");
         JTextField tfSalePrice = new JTextField(medicine != null && medicine.salePrice != null ? medicine.salePrice.toPlainString() : "0");
 
         formPanel.add(new JLabel("Mã thuốc:"));
@@ -1593,9 +1593,9 @@ public class ManHinhDanhMucThuoc extends JPanel {
             try {
                 purchasePrice = new BigDecimal(tfPurchasePrice.getText().trim().replace(",", ""));
                 salePrice = new BigDecimal(tfSalePrice.getText().trim().replace(",", ""));
-                if (purchasePrice.signum() < 0 || salePrice.signum() < 0) throw new NumberFormatException();
+                if (purchasePrice.signum() <= 0 || salePrice.signum() < 0) throw new NumberFormatException();
             } catch (NumberFormatException ex) {
-                JOptionPane.showMessageDialog(dialog, "Giá nhập và giá bán phải là số không âm.", "Lỗi", JOptionPane.ERROR_MESSAGE);
+                JOptionPane.showMessageDialog(dialog, "Giá nhập phải lớn hơn 0; giá bán không được âm.", "Lỗi", JOptionPane.ERROR_MESSAGE);
                 return;
             }
 

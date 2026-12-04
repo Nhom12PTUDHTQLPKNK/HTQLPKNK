@@ -11,10 +11,11 @@ import java.util.List;
 public class ThuocDAO {
 
     public boolean insert(Thuoc t) throws SQLException {
+        requirePositivePurchasePrice(t);
         String sql = "INSERT INTO Thuoc (maThuoc, tenThuoc, hoatChatChinh, maNhomThuoc, maDangBaoChe, maDuongDung, nhaSanXuat, nuocSanXuat, quyCachDongGoi, moTa, hinhAnh, trangThai, GiaNhap, GiaBan) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
-            stmt.setString(1, t.getMaThuoc());
+            stmt.setString(1, t.getMaThuocValue());
             stmt.setString(2, t.getTenThuoc());
             stmt.setString(3, t.getHoatChatChinh());
             stmt.setString(4, t.getMaNhomThuoc());
@@ -26,15 +27,16 @@ public class ThuocDAO {
             stmt.setString(10, t.getMoTa());
             stmt.setString(11, t.getHinhAnh());
             stmt.setBoolean(12, t.getTrangThai() != null ? t.getTrangThai() : true);
-            stmt.setBigDecimal(13, t.getGiaNhap() != null ? t.getGiaNhap() : java.math.BigDecimal.ZERO);
+            stmt.setBigDecimal(13, t.getGiaNhap());
             stmt.setBigDecimal(14, t.getGiaBan() != null ? t.getGiaBan() : java.math.BigDecimal.ZERO);
             boolean saved = stmt.executeUpdate() > 0;
-            if (saved) NhatKyKiemToan.event("CREATE", "Thuốc " + t.getMaThuoc());
+            if (saved) NhatKyKiemToan.event("CREATE", "Thuốc " + t.getMaThuocValue());
             return saved;
         }
     }
 
     public boolean update(Thuoc t) throws SQLException {
+        requirePositivePurchasePrice(t);
         String sql = "UPDATE Thuoc SET tenThuoc = ?, hoatChatChinh = ?, maNhomThuoc = ?, maDangBaoChe = ?, maDuongDung = ?, nhaSanXuat = ?, nuocSanXuat = ?, quyCachDongGoi = ?, moTa = ?, hinhAnh = ?, trangThai = ?, GiaNhap = ?, GiaBan = ? WHERE maThuoc = ?";
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
@@ -49,13 +51,18 @@ public class ThuocDAO {
             stmt.setString(9, t.getMoTa());
             stmt.setString(10, t.getHinhAnh());
             stmt.setBoolean(11, t.getTrangThai() != null ? t.getTrangThai() : true);
-            stmt.setBigDecimal(12, t.getGiaNhap() != null ? t.getGiaNhap() : java.math.BigDecimal.ZERO);
+            stmt.setBigDecimal(12, t.getGiaNhap());
             stmt.setBigDecimal(13, t.getGiaBan() != null ? t.getGiaBan() : java.math.BigDecimal.ZERO);
-            stmt.setString(14, t.getMaThuoc());
+            stmt.setString(14, t.getMaThuocValue());
             boolean updated = stmt.executeUpdate() > 0;
-            if (updated) NhatKyKiemToan.event("UPDATE", "Thuốc " + t.getMaThuoc());
+            if (updated) NhatKyKiemToan.event("UPDATE", "Thuốc " + t.getMaThuocValue());
             return updated;
         }
+    }
+
+    private static void requirePositivePurchasePrice(Thuoc thuoc) throws SQLException {
+        if (thuoc == null || thuoc.getGiaNhap() == null || thuoc.getGiaNhap().signum() <= 0)
+            throw new SQLException("Giá nhập thuốc phải lớn hơn 0.");
     }
 
     public boolean delete(String maThuoc) throws SQLException {
@@ -106,7 +113,7 @@ public class ThuocDAO {
 
     private Thuoc mapThuoc(ResultSet rs) throws SQLException {
         Thuoc t = new Thuoc();
-        t.setMaThuoc(rs.getString("maThuoc"));
+        t.setMaThuocValue(rs.getString("maThuoc"));
         t.setTenThuoc(rs.getString("tenThuoc"));
         t.setGiaNhap(rs.getBigDecimal("GiaNhap"));
         t.setGiaBan(rs.getBigDecimal("GiaBan"));

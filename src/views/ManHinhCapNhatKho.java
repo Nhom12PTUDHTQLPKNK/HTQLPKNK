@@ -399,7 +399,7 @@ public class ManHinhCapNhatKho extends JPanel {
             if (selectedLot != null && item.getCode().equalsIgnoreCase(selectedLot.maThuoc)) inLot = selectedLot.soLuongTon;
         } else if (item.getCategory() == BoNhoKho.DanhMucKho.VAT_TU) {
             try {
-                for (models.entity.VatTu row : new VatTuDAO().getAllOrThrow()) if (item.getCode().equalsIgnoreCase(row.getMaVatTu())) {
+                for (models.entity.VatTu row : new VatTuDAO().getAllOrThrow()) if (item.getCode().equalsIgnoreCase(row.getMaVatTuValue())) {
                     total = row.getSoLuongTon() == null ? 0 : row.getSoLuongTon();
                     inLot = total;
                     break;
@@ -443,8 +443,16 @@ public class ManHinhCapNhatKho extends JPanel {
         try {
             if(item.getCategory()==BoNhoKho.DanhMucKho.THUOC && (lotText().isEmpty()||BoNhoKho.NO_LOT.equals(lotText())))
                 throw new IllegalArgumentException("Thuốc phải chọn lô hàng đã tạo trong Danh mục thuốc chuẩn > Lô hàng.");
-            BigDecimal unitCost=item.getCategory()==BoNhoKho.DanhMucKho.THUOC
-                    ? new LoThuocDAO().purchasePrice(item.getCode(),lotText()) : BigDecimal.ZERO;
+            BigDecimal unitCost;
+            if (selectedType() == LoaiGiaoDichKho.XUAT) {
+                unitCost = BigDecimal.ZERO;
+            } else if (item.getCategory() == BoNhoKho.DanhMucKho.THUOC) {
+                unitCost = new LoThuocDAO().purchasePrice(item.getCode(), lotText());
+            } else if (item.getCategory() == BoNhoKho.DanhMucKho.VAT_TU) {
+                unitCost = new VatTuDAO().getPurchasePrice(item.getCode());
+            } else {
+                unitCost = store.purchasePrice(item.getCode());
+            }
             GiaoDichKho t = store.create(selectedType(), item.getCode(), lotText(), expiry, qty, txtReason.getText(), currentUser, unitCost);
             NhatKyKiemToan.event("CREATE", "Tạo giao dịch kho " + t.getId() + " (" + t.getType().getLabel() + ") - "
                     + item.getCode() + ", SL " + t.getDelta() + ", lô " + t.getLotNo());
@@ -455,7 +463,7 @@ public class ManHinhCapNhatKho extends JPanel {
             BoCongCuGiaoDien.warn(this, ex.getMessage());
         } catch (java.sql.SQLException ex) {
             ex.printStackTrace();
-            BoCongCuGiaoDien.warn(this, "Không đọc được giá nhập của lô thuốc từ SQL Server. Vui lòng kiểm tra kết nối và thử lại.");
+            BoCongCuGiaoDien.warn(this, "Không đọc được giá nhập của thuốc/vật tư từ SQL Server. Kiểm tra giá trong danh mục kho rồi thử lại.");
         }
     }
 
@@ -606,7 +614,7 @@ public class ManHinhCapNhatKho extends JPanel {
             for (java.util.Map.Entry<String, String[]> entry : medicineInfo.entrySet())
                 catalog.add(new MatHang(entry.getKey(), entry.getValue()[0], BoNhoKho.DanhMucKho.THUOC, entry.getValue()[1], 0));
             for (models.entity.VatTu vt : new VatTuDAO().getAllOrThrow())
-                catalog.add(new MatHang(vt.getMaVatTu(), vt.getTenVatTu(), BoNhoKho.DanhMucKho.VAT_TU, vt.getDonViTinh(), 0));
+                catalog.add(new MatHang(vt.getMaVatTuValue(), vt.getTenVatTu(), BoNhoKho.DanhMucKho.VAT_TU, vt.getDonViTinh(), 0));
             store.replaceCatalog(catalog);
             refreshItemChoices();
             if(keep!=null)for(int i=0;i<cbItem.getItemCount();i++)if(cbItem.getItemAt(i).getCode().equals(keep)){cbItem.setSelectedIndex(i);break;}

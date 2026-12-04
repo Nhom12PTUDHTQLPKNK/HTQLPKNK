@@ -385,7 +385,7 @@ public class ManHinhNhanVien extends JPanel {
         tableModel.setRowCount(0);
         for (NhanVien n : rows) {
             tableModel.addRow(new Object[]{
-                    n.getMaNhanVien(),
+                    n.getMaNhanVienValue(),
                     n.getTenNhanVien(),
                     n.getChucVu(),
                     n.getTrinhDo(),
@@ -423,8 +423,8 @@ public class ManHinhNhanVien extends JPanel {
             List<NhanVien> all = dao.getAllNhanVien();
             if (all != null) {
                 for (NhanVien nv : all) {
-                    if (nv != null && nv.getMaNhanVien() != null) {
-                        maxNumber = Math.max(maxNumber, extractEmployeeNumber(nv.getMaNhanVien()));
+                    if (nv != null && nv.getMaNhanVienValue() != null) {
+                        maxNumber = Math.max(maxNumber, extractEmployeeNumber(nv.getMaNhanVienValue()));
                     }
                 }
             }
@@ -647,7 +647,7 @@ public class ManHinhNhanVien extends JPanel {
         try {
             TheNhanVien card = new TheNhanVien(
                     employee,
-                    DieuKhienMaQRNhanVien.createLoginQrImage(employee.getMaNhanVien())
+                    DieuKhienMaQRNhanVien.createLoginQrImage(employee.getMaNhanVienValue())
             );
             JPanel content = new JPanel(new BorderLayout(0, 14));
             content.setBorder(new EmptyBorder(16, 16, 8, 16));
@@ -735,7 +735,7 @@ public class ManHinhNhanVien extends JPanel {
             drawClipped(g, employee.getTenNhanVien(), 54, 151, 300);
             g.setColor(BLUE_DEEP);
             g.setFont(new Font("Segoe UI", Font.BOLD, 14));
-            g.drawString("Mã NV: " + safe(employee.getMaNhanVien()), 54, 184);
+            g.drawString("Mã NV: " + safe(employee.getMaNhanVienValue()), 54, 184);
             g.setColor(TEXT);
             g.setFont(new Font("Segoe UI", Font.PLAIN, 14));
             g.drawString("Chức vụ: " + safe(employee.getChucVu()), 54, 216);

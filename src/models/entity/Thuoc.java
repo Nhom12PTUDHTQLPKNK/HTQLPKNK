@@ -20,8 +20,11 @@ public class Thuoc {
     private java.math.BigDecimal giaBan;
 
     public Thuoc() {}
+    public Thuoc(String maThuoc) { this.maThuoc = maThuoc; }
 
     public String getMaThuoc() { return maThuoc; }
+    public String getMaThuocValue() { return maThuoc; }
+    public void setMaThuocValue(String value) { this.maThuoc = value; }
     public void setMaThuoc(String maThuoc) { this.maThuoc = maThuoc; }
 
     public String getTenThuoc() { return tenThuoc; }

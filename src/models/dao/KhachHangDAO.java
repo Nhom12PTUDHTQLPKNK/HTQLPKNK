@@ -14,7 +14,7 @@ public class KhachHangDAO {
         String sql = "INSERT INTO KhachHang (maKhachHang, tenKH, gioiTinh, diaChi, ngaySinh, sdt, tienSuBenh) VALUES (?, ?, ?, ?, ?, ?, ?)";
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
-            stmt.setString(1, kh.getMaKhachHang());
+            stmt.setString(1, kh.getMaKhachHangValue());
             stmt.setString(2, kh.getTenKH());
             stmt.setString(3, kh.getGioiTinh());
             stmt.setString(4, kh.getDiaChi());
@@ -22,7 +22,7 @@ public class KhachHangDAO {
             stmt.setString(6, kh.getSdt());
             stmt.setString(7, kh.getTienSuBenh());
             boolean saved = stmt.executeUpdate() > 0;
-            if (saved) NhatKyKiemToan.event("CREATE", "Khách hàng " + kh.getMaKhachHang());
+            if (saved) NhatKyKiemToan.event("CREATE", "Khách hàng " + kh.getMaKhachHangValue());
             return saved;
         }
     }
@@ -37,9 +37,9 @@ public class KhachHangDAO {
             stmt.setDate(4, (Date) kh.getNgaySinh());
             stmt.setString(5, kh.getSdt());
             stmt.setString(6, kh.getTienSuBenh());
-            stmt.setString(7, kh.getMaKhachHang());
+            stmt.setString(7, kh.getMaKhachHangValue());
             boolean updated = stmt.executeUpdate() > 0;
-            if (updated) NhatKyKiemToan.event("UPDATE", "Khách hàng " + kh.getMaKhachHang());
+            if (updated) NhatKyKiemToan.event("UPDATE", "Khách hàng " + kh.getMaKhachHangValue());
             return updated;
         }
     }

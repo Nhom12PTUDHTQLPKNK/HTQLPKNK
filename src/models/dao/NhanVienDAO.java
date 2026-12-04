@@ -17,7 +17,7 @@ public class NhanVienDAO {
         String sql = "INSERT INTO NhanVien (maNhanVien, tenNhanVien, ngaySinh, sdt, chucVu, lichLamViec, trinhDo, mucLuong, hinhAnh) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
-            stmt.setString(1, nv.getMaNhanVien());
+            stmt.setString(1, nv.getMaNhanVienValue());
             stmt.setString(2, nv.getTenNhanVien());
             stmt.setDate(3, (Date) nv.getNgaySinh());
             stmt.setString(4, nv.getSdt());
@@ -27,7 +27,7 @@ public class NhanVienDAO {
             stmt.setDouble(8, nv.getMucLuong() != null ? nv.getMucLuong() : 0.0);
             stmt.setString(9, nv.getHinhAnh());
             boolean saved = stmt.executeUpdate() > 0;
-            if (saved) NhatKyKiemToan.event("CREATE", "Nhân viên " + nv.getMaNhanVien());
+            if (saved) NhatKyKiemToan.event("CREATE", "Nhân viên " + nv.getMaNhanVienValue());
             return saved;
         }
     }
@@ -35,7 +35,7 @@ public class NhanVienDAO {
     public boolean update(NhanVien nv) throws SQLException {
         if ("admin".equalsIgnoreCase(nv.getChucVu() == null ? "" : nv.getChucVu().trim()))
             throw new SQLException("Không thể gán chức vụ Admin cho nhân viên.");
-        if (isFixedAdminEmployee(nv.getMaNhanVien())) throw new SQLException("Nhân sự gắn với tài khoản Admin được bảo vệ và không thể chỉnh sửa.");
+        if (isFixedAdminEmployee(nv.getMaNhanVienValue())) throw new SQLException("Nhân sự gắn với tài khoản Admin được bảo vệ và không thể chỉnh sửa.");
         String sql = "UPDATE NhanVien SET tenNhanVien = ?, ngaySinh = ?, sdt = ?, chucVu = ?, lichLamViec = ?, trinhDo = ?, mucLuong = ?, hinhAnh = ? WHERE maNhanVien = ?";
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
@@ -47,9 +47,9 @@ public class NhanVienDAO {
             stmt.setString(6, nv.getTrinhDo());
             stmt.setDouble(7, nv.getMucLuong() != null ? nv.getMucLuong() : 0.0);
             stmt.setString(8, nv.getHinhAnh());
-            stmt.setString(9, nv.getMaNhanVien());
+            stmt.setString(9, nv.getMaNhanVienValue());
             boolean updated = stmt.executeUpdate() > 0;
-            if (updated) NhatKyKiemToan.event("UPDATE", "Nhân viên " + nv.getMaNhanVien());
+            if (updated) NhatKyKiemToan.event("UPDATE", "Nhân viên " + nv.getMaNhanVienValue());
             return updated;
         }
     }
