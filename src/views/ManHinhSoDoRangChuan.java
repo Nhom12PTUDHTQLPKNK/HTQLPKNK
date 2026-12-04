@@ -115,8 +115,8 @@ public class ManHinhSoDoRangChuan extends JPanel {
                 BorderFactory.createLineBorder(BORDER),
                 new EmptyBorder(4, 10, 4, 10)));
 
-        JButton chartButton = createWorkspaceTabButton("Sơ đồ răng");
-        JButton conditionButton = createWorkspaceTabButton("Tình trạng răng");
+        JButton chartButton = createWorkspaceTabButton("Sơ đồ răng (" + ManHinhMenuChinh.getShortcutText(ManHinhMenuChinh.VIEW_DENTAL_CHART) + ")");
+        JButton conditionButton = createWorkspaceTabButton("Tình trạng răng (" + ManHinhMenuChinh.getShortcutText(ManHinhMenuChinh.VIEW_TOOTH_CONDITIONS) + ")");
         chartButton.addActionListener(e -> {
             pages.show(pagePanel, "DENTAL_CHART_VIEW");
             setWorkspaceMenuActive(chartButton, conditionButton);
@@ -125,6 +125,10 @@ public class ManHinhSoDoRangChuan extends JPanel {
             pages.show(pagePanel, "TOOTH_CONDITIONS");
             setWorkspaceMenuActive(conditionButton, chartButton);
         });
+        bindWorkspaceShortcut(pagePanel, pages, chartButton, conditionButton,
+                ManHinhMenuChinh.VIEW_DENTAL_CHART, "DENTAL_CHART_VIEW");
+        bindWorkspaceShortcut(pagePanel, pages, conditionButton, chartButton,
+                ManHinhMenuChinh.VIEW_TOOTH_CONDITIONS, "TOOTH_CONDITIONS");
         menu.add(chartButton);
         menu.add(conditionButton);
         menuWrapper.add(menu, BorderLayout.CENTER);
@@ -133,6 +137,20 @@ public class ManHinhSoDoRangChuan extends JPanel {
         workspace.add(pagePanel, BorderLayout.CENTER);
         setWorkspaceMenuActive(chartButton, conditionButton);
         return workspace;
+    }
+
+    private void bindWorkspaceShortcut(JPanel pagePanel, CardLayout pages, JButton button, JButton otherButton,
+                                       String shortcutId, String pageName) {
+        KeyStroke shortcut = ManHinhMenuChinh.getShortcutForCard(shortcutId);
+        if (shortcut == null) return;
+        String actionKey = "show." + pageName;
+        pagePanel.getInputMap(JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT).put(shortcut, actionKey);
+        pagePanel.getActionMap().put(actionKey, new AbstractAction() {
+            @Override public void actionPerformed(java.awt.event.ActionEvent e) {
+                pages.show(pagePanel, pageName);
+                setWorkspaceMenuActive(button, otherButton);
+            }
+        });
     }
 
     private JButton createWorkspaceTabButton(String text) {
@@ -211,8 +229,8 @@ public class ManHinhSoDoRangChuan extends JPanel {
                     return;
                 }
 
-                int width1 = (int) (totalWidth * 0.30);
-                int width2 = (int) (totalWidth * 0.30);
+                int width1 = (int) (totalWidth * 0.36);
+                int width2 = (int) (totalWidth * 0.27);
                 int width3 = totalWidth - width1 - width2;
 
                 int x = insets.left;
@@ -562,7 +580,7 @@ public class ManHinhSoDoRangChuan extends JPanel {
         card.add(header, BorderLayout.NORTH);
 
         imagePanel = new ManHinhAnhRang();
-        imagePanel.setPreferredSize(new Dimension(420, 560));
+        imagePanel.setPreferredSize(new Dimension(504, 672));
         imagePanel.setMinimumSize(new Dimension(250, 300));
 
         card.add(imagePanel, BorderLayout.CENTER);
@@ -624,7 +642,7 @@ public class ManHinhSoDoRangChuan extends JPanel {
                     double scale = Math.min(
                             (double) getWidth() / iw,
                             (double) getHeight() / ih
-                    );
+                    ) * 1.2;
 
                     imgW = (int) (iw * scale);
                     imgH = (int) (ih * scale);

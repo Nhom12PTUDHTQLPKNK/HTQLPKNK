@@ -54,7 +54,10 @@ public class ManHinhMenuChinh extends JFrame {
     public static final String CARD_EMPLOYEES = "EMPLOYEES";
     public static final String CARD_MEDICAL_RECORDS = "MEDICAL_RECORDS";
     public static final String CARD_DENTAL_CHART = "DENTAL_CHART";
+    public static final String VIEW_TOOTH_CONDITIONS = "DENTAL_CONDITIONS";
     public static final String CARD_MEDICINES = "MEDICINES";
+    public static final String VIEW_MEDICINE_CATALOG = "MEDICINE_CATALOG_VIEW";
+    public static final String VIEW_DENTAL_CHART = "DENTAL_CHART_VIEW";
     public static final String CARD_SUPPLIES = "SUPPLIES";
     public static final String CARD_MEDICINE_GROUPS = "MEDICINE_GROUPS";
     public static final String CARD_MEDICINE_FORMS = "MEDICINE_FORMS";
@@ -793,9 +796,78 @@ public class ManHinhMenuChinh extends JFrame {
         return item;
     }
 
+    public static KeyStroke getShortcutForCard(String cardName) {
+        int keyCode;
+        int modifiers = 0;
+        switch (cardName) {
+            case CARD_DASHBOARD: keyCode = KeyEvent.VK_F5; break;
+            case CARD_CHANGE_PASS: keyCode = KeyEvent.VK_M; modifiers = ActionEvent.CTRL_MASK; break;
+            case CARD_LOGS: keyCode = KeyEvent.VK_L; modifiers = ActionEvent.ALT_MASK; break;
+            case CARD_ROLE_PERMISSION: keyCode = KeyEvent.VK_U; modifiers = ActionEvent.CTRL_MASK | ActionEvent.SHIFT_MASK; break;
+            case CARD_HELP: keyCode = KeyEvent.VK_F1; modifiers = ActionEvent.SHIFT_MASK; break;
+            case CARD_SERVICES: keyCode = KeyEvent.VK_D; modifiers = ActionEvent.CTRL_MASK; break;
+            case CARD_PROMOTIONS: keyCode = KeyEvent.VK_O; modifiers = ActionEvent.CTRL_MASK; break;
+            case CARD_CUSTOMERS: keyCode = KeyEvent.VK_K; modifiers = ActionEvent.CTRL_MASK; break;
+            case CARD_EMPLOYEES: keyCode = KeyEvent.VK_E; modifiers = ActionEvent.CTRL_MASK; break;
+            case CARD_MEDICAL_RECORDS: keyCode = KeyEvent.VK_T; modifiers = ActionEvent.CTRL_MASK; break;
+            case CARD_MEDICINES: keyCode = KeyEvent.VK_M; modifiers = ActionEvent.CTRL_MASK | ActionEvent.SHIFT_MASK; break;
+            case VIEW_MEDICINE_CATALOG: keyCode = KeyEvent.VK_M; modifiers = ActionEvent.CTRL_MASK | ActionEvent.ALT_MASK; break;
+            case VIEW_DENTAL_CHART: keyCode = KeyEvent.VK_D; modifiers = ActionEvent.CTRL_MASK | ActionEvent.ALT_MASK; break;
+            case CARD_JOB_TITLES: modifiers = ActionEvent.CTRL_MASK | ActionEvent.SHIFT_MASK; keyCode = KeyEvent.VK_J; break;
+            case CARD_DENTAL_CHART: keyCode = KeyEvent.VK_D; modifiers = ActionEvent.CTRL_MASK | ActionEvent.SHIFT_MASK; break;
+            case VIEW_TOOTH_CONDITIONS: keyCode = KeyEvent.VK_R; modifiers = ActionEvent.CTRL_MASK | ActionEvent.ALT_MASK; break;
+            case CARD_SUPPLIES: keyCode = KeyEvent.VK_V; modifiers = ActionEvent.CTRL_MASK | ActionEvent.SHIFT_MASK; break;
+            case CARD_SERVICE_TYPES: keyCode = KeyEvent.VK_Y; modifiers = ActionEvent.CTRL_MASK | ActionEvent.SHIFT_MASK; break;
+            case CARD_INVENTORY_UPDATE: keyCode = KeyEvent.VK_H; modifiers = ActionEvent.CTRL_MASK; break;
+            case CARD_PERSONNEL_UPDATE: keyCode = KeyEvent.VK_U; modifiers = ActionEvent.CTRL_MASK; break;
+            case CARD_BOOKING: keyCode = KeyEvent.VK_B; modifiers = ActionEvent.CTRL_MASK; break;
+            case CARD_APPOINTMENT_UPDATE: keyCode = KeyEvent.VK_N; modifiers = ActionEvent.CTRL_MASK; break;
+            case CARD_SALES_INVOICE: keyCode = KeyEvent.VK_F4; break;
+            case CARD_WORK_SHIFT: keyCode = KeyEvent.VK_F5; modifiers = ActionEvent.CTRL_MASK | ActionEvent.SHIFT_MASK; break;
+            case CARD_EXAMINATION: keyCode = KeyEvent.VK_F1; break;
+            case CARD_TREATMENT_PLAN: keyCode = KeyEvent.VK_P; modifiers = ActionEvent.CTRL_MASK | ActionEvent.SHIFT_MASK; break;
+            case CARD_PRESCRIPTION: keyCode = KeyEvent.VK_F3; break;
+            case CARD_PROMO_PROCESS: keyCode = KeyEvent.VK_O; modifiers = ActionEvent.CTRL_MASK | ActionEvent.SHIFT_MASK; break;
+            case CARD_SEARCH_CUSTOMER: keyCode = KeyEvent.VK_F6; break;
+            case CARD_SEARCH_APPOINTMENT: keyCode = KeyEvent.VK_F7; break;
+            case CARD_SEARCH_PROMO: keyCode = KeyEvent.VK_F8; break;
+            case CARD_SEARCH_SHIFT: keyCode = KeyEvent.VK_F9; break;
+            case CARD_SEARCH_INVENTORY: keyCode = KeyEvent.VK_F10; break;
+            case CARD_SEARCH_INVOICE: keyCode = KeyEvent.VK_F11; break;
+            case CARD_REPORT_REVENUE: keyCode = KeyEvent.VK_R; modifiers = ActionEvent.CTRL_MASK | ActionEvent.SHIFT_MASK; break;
+            case CARD_REPORT_SERVICE: keyCode = KeyEvent.VK_E; modifiers = ActionEvent.CTRL_MASK | ActionEvent.SHIFT_MASK; break;
+            case CARD_REPORT_WAREHOUSE: keyCode = KeyEvent.VK_A; modifiers = ActionEvent.CTRL_MASK | ActionEvent.SHIFT_MASK; break;
+            case CARD_MEDICINE_GROUPS: keyCode = KeyEvent.VK_G; modifiers = ActionEvent.CTRL_MASK | ActionEvent.ALT_MASK; break;
+            case CARD_MEDICINE_FORMS: keyCode = KeyEvent.VK_F; modifiers = ActionEvent.CTRL_MASK | ActionEvent.ALT_MASK; break;
+            case CARD_MEDICINE_ROUTES: keyCode = KeyEvent.VK_U; modifiers = ActionEvent.CTRL_MASK | ActionEvent.ALT_MASK; break;
+            case CARD_MEDICINE_LOTS: keyCode = KeyEvent.VK_L; modifiers = ActionEvent.CTRL_MASK | ActionEvent.ALT_MASK; break;
+            default: return null;
+        }
+        return KeyStroke.getKeyStroke(keyCode, modifiers);
+    }
+
+    public static String getShortcutText(String cardName) {
+        KeyStroke shortcut = getShortcutForCard(cardName);
+        if (shortcut == null) return "";
+        int modifiers = shortcut.getModifiers();
+        StringBuilder text = new StringBuilder();
+        if ((modifiers & (ActionEvent.CTRL_MASK | java.awt.event.InputEvent.CTRL_DOWN_MASK)) != 0) text.append("Ctrl + ");
+        if ((modifiers & (ActionEvent.ALT_MASK | java.awt.event.InputEvent.ALT_DOWN_MASK)) != 0) text.append("Alt + ");
+        if ((modifiers & (ActionEvent.SHIFT_MASK | java.awt.event.InputEvent.SHIFT_DOWN_MASK)) != 0) text.append("Shift + ");
+        text.append(KeyEvent.getKeyText(shortcut.getKeyCode()));
+        return text.toString();
+    }
+
     private void addItem(JMenu menu, String text, String iconPath, String cardName, int keyCode, int modifiers) {
         if (!KiemSoatTruyCap.canAccessCard(cardName)) return;
         JMenuItem item = createStyledItem(text, iconPath, keyCode, modifiers);
+        if (keyCode == 0) {
+            KeyStroke shortcut = getShortcutForCard(cardName);
+            if (shortcut != null) {
+                item.setAccelerator(shortcut);
+                item.setToolTipText("Phím tắt: " + getShortcutText(cardName));
+            }
+        }
         item.addActionListener(e -> showView(cardName));
         menu.add(item);
     }

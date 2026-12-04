@@ -185,7 +185,7 @@ public class ManHinhXuLyLichHen extends JPanel {
     }
 
     private JPanel createStatisticsPanel() {
-        JPanel panel = new JPanel(new GridLayout(1, 3, 18, 0));
+        JPanel panel = new JPanel(new GridLayout(1, 3, 14, 0));
         panel.setOpaque(false);
 
         JPanel pendingCard = createStatisticCard(
@@ -221,12 +221,12 @@ public class ManHinhXuLyLichHen extends JPanel {
     private JPanel createStatisticCard(String title, String number, String description,
                                        Color textColor, Color bgColor, Color borderColor, String image) {
         KhungVienBoGoc card = new KhungVienBoGoc(18, bgColor, borderColor);
-        card.setLayout(new BorderLayout(20, 0));
-        card.setBorder(new EmptyBorder(22, 26, 22, 26));
-        card.setPreferredSize(new Dimension(200, 150));
+        card.setLayout(new BorderLayout(16, 0));
+        card.setBorder(new EmptyBorder(18, 21, 18, 21));
+        card.setPreferredSize(new Dimension(200, 120));
 
         // Icon to hơn, không còn ô nền vuông
-        JLabel iconLabel = new JLabel(icon(image, 64, 64));
+        JLabel iconLabel = new JLabel(icon(image, 51, 51));
 
         JPanel iconWrap = new JPanel(new GridBagLayout());
         iconWrap.setOpaque(false);
@@ -237,15 +237,15 @@ public class ManHinhXuLyLichHen extends JPanel {
         textPanel.setLayout(new BoxLayout(textPanel, BoxLayout.Y_AXIS));
 
         JLabel lblTitle = new JLabel(title);
-        lblTitle.setFont(new Font("Segoe UI", Font.BOLD, 16));
+        lblTitle.setFont(new Font("Segoe UI", Font.BOLD, 13));
         lblTitle.setForeground(textColor);
 
         JLabel lblNumber = new JLabel(number);
-        lblNumber.setFont(new Font("Segoe UI", Font.BOLD, 44));
+        lblNumber.setFont(new Font("Segoe UI", Font.BOLD, 35));
         lblNumber.setForeground(textColor);
 
         JLabel lblDescription = new JLabel(description);
-        lblDescription.setFont(new Font("Segoe UI", Font.PLAIN, 15));
+        lblDescription.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         lblDescription.setForeground(textColor);
 
         textPanel.add(lblTitle);
@@ -508,8 +508,8 @@ public class ManHinhXuLyLichHen extends JPanel {
 
     private JPanel createBookingFormPanel() {
         KhungVienBoGoc panel = new KhungVienBoGoc(18, CARD_BG);
-        panel.setLayout(new BorderLayout(0, 18));
-        panel.setBorder(new EmptyBorder(22, 22, 22, 22));
+        panel.setLayout(new BorderLayout(0, 8));
+        panel.setBorder(new EmptyBorder(14, 14, 14, 14));
         panel.setPreferredSize(new Dimension(490, 0));
 
         JPanel heading = new JPanel();
@@ -517,15 +517,15 @@ public class ManHinhXuLyLichHen extends JPanel {
         heading.setLayout(new BoxLayout(heading, BoxLayout.Y_AXIS));
 
         JLabel title = new JLabel("Thông tin lịch hẹn");
-        title.setFont(new Font("Segoe UI", Font.BOLD, 21));
+        title.setFont(new Font("Segoe UI", Font.BOLD, 17));
         title.setForeground(TEXT_DARK);
 
         JLabel subtitle = new JLabel("Chi tiết khách hàng và thao tác");
-        subtitle.setFont(new Font("Segoe UI", Font.PLAIN, 14));
+        subtitle.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         subtitle.setForeground(TEXT_GRAY);
 
         heading.add(title);
-        heading.add(Box.createVerticalStrut(6));
+        heading.add(Box.createVerticalStrut(4));
         heading.add(subtitle);
 
         detailLayout = new CardLayout();
@@ -544,16 +544,33 @@ public class ManHinhXuLyLichHen extends JPanel {
         detailScroll.setVerticalScrollBarPolicy(JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED);
         detailScroll.getVerticalScrollBar().setUnitIncrement(18);
 
-        JPanel buttonPanel = new JPanel(new GridLayout(0, 2, 10, 10));
+        JPanel buttonPanel = new JPanel(new BorderLayout(0, 4));
         buttonPanel.setOpaque(false);
+        JPanel actionGrid = new JPanel(new GridLayout(2, 2, 6, 5));
+        actionGrid.setOpaque(false);
+        actionGrid.setPreferredSize(new Dimension(0, 57));
+        actionGrid.setMinimumSize(new Dimension(0, 57));
+        actionGrid.setMaximumSize(new Dimension(Integer.MAX_VALUE, 57));
 
         btnActionPrimary = createButton("Xác nhận lịch hẹn", GREEN_ACCENT);
         btnActionEdit = createButton("Sửa lịch hẹn", ORANGE_ACCENT);
         btnActionCancel = createButton("Hủy lịch hẹn", RED_ACCENT);
         btnClear = createButton("Làm mới lựa chọn", BLUE_PRIMARY);
-
+        actionGrid.add(btnActionPrimary);
+        actionGrid.add(btnActionEdit);
+        actionGrid.add(btnActionCancel);
+        actionGrid.add(btnClear);
         // Nút chuyển lịch đã xác nhận về chờ xác nhận
         btnReturnPending = createButton("Chuyển về chờ xác nhận", ORANGE_ACCENT);
+        for (JButton button : new JButton[]{btnActionPrimary, btnActionEdit, btnActionCancel, btnClear}) {
+            button.setFont(new Font("Segoe UI", Font.BOLD, 11));
+            Dimension compactButtonSize = new Dimension(110, 26);
+            button.setPreferredSize(compactButtonSize);
+            button.setMinimumSize(compactButtonSize);
+            button.setMaximumSize(compactButtonSize);
+        }
+        btnReturnPending.setFont(new Font("Segoe UI", Font.BOLD, 11));
+        btnReturnPending.setPreferredSize(new Dimension(220, 26));
 
         btnActionPrimary.addActionListener(e -> performFlowAction());
         btnActionEdit.addActionListener(e -> performEdit());
@@ -561,11 +578,8 @@ public class ManHinhXuLyLichHen extends JPanel {
         btnClear.addActionListener(e -> clearForm());
         btnReturnPending.addActionListener(e -> performReturnToPending());
 
-        buttonPanel.add(btnActionPrimary);
-        buttonPanel.add(btnActionEdit);
-        buttonPanel.add(btnActionCancel);
-        buttonPanel.add(btnClear);
-        buttonPanel.add(btnReturnPending);
+        buttonPanel.add(actionGrid, BorderLayout.CENTER);
+        buttonPanel.add(btnReturnPending, BorderLayout.SOUTH);
 
         panel.add(heading, BorderLayout.NORTH);
         panel.add(detailScroll, BorderLayout.CENTER);
@@ -584,23 +598,23 @@ public class ManHinhXuLyLichHen extends JPanel {
         content.setOpaque(false);
         content.setLayout(new BoxLayout(content, BoxLayout.Y_AXIS));
 
-        JLabel logo = new JLabel(icon("logo1.png", 220, 220));
+        JLabel logo = new JLabel(icon("logo1.png", 150, 150));
         logo.setAlignmentX(Component.CENTER_ALIGNMENT);
 
         JLabel title = new JLabel("Chưa chọn lịch hẹn");
-        title.setFont(new Font("Segoe UI", Font.BOLD, 19));
+        title.setFont(new Font("Segoe UI", Font.BOLD, 16));
         title.setForeground(TEXT_DARK);
         title.setAlignmentX(Component.CENTER_ALIGNMENT);
 
         JLabel subtitle = new JLabel("Vui lòng chọn một lịch hẹn");
-        subtitle.setFont(new Font("Segoe UI", Font.PLAIN, 14));
+        subtitle.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         subtitle.setForeground(TEXT_GRAY);
         subtitle.setAlignmentX(Component.CENTER_ALIGNMENT);
 
         content.add(logo);
-        content.add(Box.createVerticalStrut(15));
-        content.add(title);
         content.add(Box.createVerticalStrut(8));
+        content.add(title);
+        content.add(Box.createVerticalStrut(4));
         content.add(subtitle);
 
         panel.add(content);
@@ -618,20 +632,20 @@ public class ManHinhXuLyLichHen extends JPanel {
         customerCard.setBackground(new Color(248, 250, 254));
         customerCard.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(BORDER_LIGHT),
-                new EmptyBorder(18, 18, 18, 18)
+                new EmptyBorder(10, 10, 10, 10)
         ));
 
         JLabel customerTitle = new JLabel("THÔNG TIN KHÁCH HÀNG");
-        customerTitle.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        customerTitle.setFont(new Font("Segoe UI", Font.BOLD, 12));
         customerTitle.setForeground(BLUE_PRIMARY);
 
         lblDetailName = new JLabel("Chưa chọn lịch hẹn");
-        lblDetailName.setFont(new Font("Segoe UI", Font.BOLD, 19));
+        lblDetailName.setFont(new Font("Segoe UI", Font.BOLD, 14));
         lblDetailName.setForeground(TEXT_DARK);
         lblDetailName.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         lblDetailPhone = new JLabel("---");
-        lblDetailPhone.setFont(new Font("Segoe UI", Font.PLAIN, 15));
+        lblDetailPhone.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         lblDetailPhone.setForeground(TEXT_GRAY);
         lblDetailPhone.setIconTextGap(8);
         lblDetailPhone.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -639,9 +653,9 @@ public class ManHinhXuLyLichHen extends JPanel {
         customerTitle.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         customerCard.add(customerTitle);
-        customerCard.add(Box.createVerticalStrut(16));
+        customerCard.add(Box.createVerticalStrut(6));
         customerCard.add(lblDetailName);
-        customerCard.add(Box.createVerticalStrut(12));
+        customerCard.add(Box.createVerticalStrut(5));
         customerCard.add(lblDetailPhone);
 
         JPanel appointmentCard = new JPanel();
@@ -649,16 +663,16 @@ public class ManHinhXuLyLichHen extends JPanel {
         appointmentCard.setBackground(new Color(248, 250, 254));
         appointmentCard.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(BORDER_LIGHT),
-                new EmptyBorder(18, 18, 18, 18)
+                new EmptyBorder(10, 10, 10, 10)
         ));
 
         JLabel appointmentTitle = new JLabel("CHI TIẾT LỊCH HẸN");
-        appointmentTitle.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        appointmentTitle.setFont(new Font("Segoe UI", Font.BOLD, 12));
         appointmentTitle.setForeground(BLUE_PRIMARY);
         appointmentTitle.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         appointmentCard.add(appointmentTitle);
-        appointmentCard.add(Box.createVerticalStrut(18));
+        appointmentCard.add(Box.createVerticalStrut(5));
 
         lblDetailDate = addDetailRow(appointmentCard, "Ngày / Giờ hẹn", "---");
         lblDetailService = addDetailRow(appointmentCard, "Dịch vụ", "---");
@@ -669,7 +683,7 @@ public class ManHinhXuLyLichHen extends JPanel {
         appointmentCard.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         panel.add(customerCard);
-        panel.add(Box.createVerticalStrut(15));
+        panel.add(Box.createVerticalStrut(6));
         panel.add(appointmentCard);
 
         return panel;
@@ -682,21 +696,21 @@ public class ManHinhXuLyLichHen extends JPanel {
         row.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         JLabel lblKey = new JLabel(labelText);
-        lblKey.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        lblKey.setFont(new Font("Segoe UI", Font.PLAIN, 10));
         lblKey.setForeground(TEXT_GRAY);
         lblKey.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         JLabel lblVal = new JLabel(htmlText(val, 300));
-        lblVal.setFont(new Font("Segoe UI", Font.BOLD, 15));
+        lblVal.setFont(new Font("Segoe UI", Font.BOLD, 12));
         lblVal.setForeground(TEXT_DARK);
         lblVal.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         row.add(lblKey);
-        row.add(Box.createVerticalStrut(5));
+        row.add(Box.createVerticalStrut(2));
         row.add(lblVal);
 
         panel.add(row);
-        panel.add(Box.createVerticalStrut(14));
+        panel.add(Box.createVerticalStrut(4));
 
         return lblVal;
     }

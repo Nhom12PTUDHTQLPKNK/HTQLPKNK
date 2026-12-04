@@ -110,22 +110,35 @@ public class ManHinhDanhMucThuoc extends JPanel {
         ));
 
         String[][] items = {
-            {"Danh mục thuốc chuẩn", "MEDICINE_CATALOG"},
-            {"Nhóm thuốc", "MEDICINE_GROUPS"},
-            {"Dạng bào chế", "MEDICINE_FORMS"},
-            {"Cách sử dụng", "MEDICINE_ROUTES"},
-            {"Lô hàng", "MEDICINE_LOTS"}
+            {"Danh mục thuốc", "MEDICINE_CATALOG", ManHinhMenuChinh.VIEW_MEDICINE_CATALOG},
+            {"Nhóm thuốc", "MEDICINE_GROUPS", ManHinhMenuChinh.CARD_MEDICINE_GROUPS},
+            {"Dạng bào chế", "MEDICINE_FORMS", ManHinhMenuChinh.CARD_MEDICINE_FORMS},
+            {"Cách sử dụng", "MEDICINE_ROUTES", ManHinhMenuChinh.CARD_MEDICINE_ROUTES},
+            {"Lô hàng", "MEDICINE_LOTS", ManHinhMenuChinh.CARD_MEDICINE_LOTS}
         };
 
         Map<String, JButton> buttons = new LinkedHashMap<>();
         for (String[] item : items) {
-            JButton button = createWorkspaceTabButton(item[0]);
+            String shortcutText = ManHinhMenuChinh.getShortcutText(item[2]);
+            JButton button = createWorkspaceTabButton(item[0] + " (" + shortcutText + ")");
             button.addActionListener(e -> {
                 pages.show(pagePanel, item[1]);
                 setWorkspaceMenuActive(buttons, button);
             });
             buttons.put(item[1], button);
             menu.add(button);
+
+            KeyStroke shortcut = ManHinhMenuChinh.getShortcutForCard(item[2]);
+            if (shortcut != null) {
+                String actionKey = "show." + item[1];
+                pagePanel.getInputMap(JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT).put(shortcut, actionKey);
+                pagePanel.getActionMap().put(actionKey, new AbstractAction() {
+                    @Override public void actionPerformed(java.awt.event.ActionEvent e) {
+                        pages.show(pagePanel, item[1]);
+                        setWorkspaceMenuActive(buttons, button);
+                    }
+                });
+            }
         }
 
         menuWrapper.add(menu, BorderLayout.CENTER);

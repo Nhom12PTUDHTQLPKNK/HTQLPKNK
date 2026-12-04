@@ -1,5 +1,6 @@
 package views;
 
+import controllers.KiemSoatTruyCap;
 import controllers.XuatBangPDF;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
@@ -23,41 +24,63 @@ public class ManHinhTroGiup extends JPanel {
         add(title, BorderLayout.NORTH);
 
         String[] columns = {"Chức năng", "Phím tắt nhanh"};
-        Object[][] data = {
-            {"Bảng điều khiển", "F5"},
-            {"Đổi mật khẩu", "Ctrl + M"},
-            {"Nhật ký hoạt động", "Alt + L"},
-            {"Phân quyền và tài khoản", "Ctrl + Shift + U"},
-            {"Trợ giúp", "Shift + F1"},
-            {"Dịch vụ nha khoa", "Ctrl + D"},
-            {"Chương trình khuyến mãi", "Ctrl + O"},
-            {"Khách hàng / Bệnh nhân", "Ctrl + K"},
-            {"Nhân viên", "Ctrl + E"},
-            {"Hồ sơ bệnh án", "Ctrl + T"},
-            {"Sơ đồ răng chuẩn", "Ctrl + Shift + D"},
-            {"Danh mục thuốc chuẩn", "Ctrl + Shift + M"},
-            {"Cập nhật kho vật tư, thiết bị", "Ctrl + H"},
-            {"Cập nhật nhân sự và tài khoản", "Ctrl + U"},
-            {"Đặt lịch hẹn", "Ctrl + B"},
-            {"Quản lý / xác nhận lịch hẹn", "Ctrl + N"},
-            {"Khám bệnh và chỉ định", "F1"},
-            {"Bán hàng và hóa đơn", "F4"},
-            {"Kê đơn thuốc điện tử", "F3"},
-            {"Phân ca lịch làm việc", "Ctrl + Shift + F5"},
-            {"Tra cứu khách hàng, điểm tích lũy", "F6"},
-            {"Tra cứu lịch hẹn", "F7"},
-            {"Tra cứu khuyến mãi", "F8"},
-            {"Tra cứu lịch làm việc", "F9"},
-            {"Tra cứu tồn kho, thuốc", "F10"},
-            {"Tra cứu hóa đơn, phiếu thu", "F11"},
-            {"Doanh thu, chi phí và công nợ", "Ctrl + Shift + R"},
-            {"Thống kê dịch vụ và hiệu suất nha sĩ", "Ctrl + Shift + E"},
-            {"Thống kê xuất nhập tồn kho", "Ctrl + Shift + A"}
+        String[][] entries = {
+            {"Bảng điều khiển", ManHinhMenuChinh.CARD_DASHBOARD},
+            {"Đổi mật khẩu", ManHinhMenuChinh.CARD_CHANGE_PASS},
+            {"Nhật ký hoạt động", ManHinhMenuChinh.CARD_LOGS},
+            {"Phân quyền và tài khoản", ManHinhMenuChinh.CARD_ROLE_PERMISSION},
+            {"Trợ giúp", ManHinhMenuChinh.CARD_HELP},
+            {"Chức vụ và quyền", ManHinhMenuChinh.CARD_JOB_TITLES},
+            {"Dịch vụ nha khoa", ManHinhMenuChinh.CARD_SERVICES},
+            {"Chương trình khuyến mãi", ManHinhMenuChinh.CARD_PROMOTIONS},
+            {"Khách hàng / Bệnh nhân", ManHinhMenuChinh.CARD_CUSTOMERS},
+            {"Nhân viên", ManHinhMenuChinh.CARD_EMPLOYEES},
+            {"Hồ sơ bệnh án", ManHinhMenuChinh.CARD_MEDICAL_RECORDS},
+            {"Sơ đồ răng", ManHinhMenuChinh.CARD_DENTAL_CHART},
+            {"Xem sơ đồ răng", ManHinhMenuChinh.VIEW_DENTAL_CHART},
+            {"Tình trạng răng", ManHinhMenuChinh.VIEW_TOOTH_CONDITIONS},
+            {"Danh mục thuốc chuẩn", ManHinhMenuChinh.CARD_MEDICINES},
+            {"Danh sách thuốc", ManHinhMenuChinh.VIEW_MEDICINE_CATALOG},
+            {"Nhóm thuốc", ManHinhMenuChinh.CARD_MEDICINE_GROUPS},
+            {"Dạng bào chế", ManHinhMenuChinh.CARD_MEDICINE_FORMS},
+            {"Cách sử dụng", ManHinhMenuChinh.CARD_MEDICINE_ROUTES},
+            {"Lô thuốc", ManHinhMenuChinh.CARD_MEDICINE_LOTS},
+            {"Danh mục vật tư", ManHinhMenuChinh.CARD_SUPPLIES},
+            {"Loại điều trị", ManHinhMenuChinh.CARD_SERVICE_TYPES},
+            {"Cập nhật kho vật tư, thiết bị", ManHinhMenuChinh.CARD_INVENTORY_UPDATE},
+            {"Cập nhật nhân sự và tài khoản", ManHinhMenuChinh.CARD_PERSONNEL_UPDATE},
+            {"Đặt lịch hẹn", ManHinhMenuChinh.CARD_BOOKING},
+            {"Quản lý / xác nhận lịch hẹn", ManHinhMenuChinh.CARD_APPOINTMENT_UPDATE},
+            {"Khám bệnh và chỉ định", ManHinhMenuChinh.CARD_EXAMINATION},
+            {"Lập kế hoạch điều trị", ManHinhMenuChinh.CARD_TREATMENT_PLAN},
+            {"Bán hàng và hóa đơn", ManHinhMenuChinh.CARD_SALES_INVOICE},
+            {"Kê đơn thuốc điện tử", ManHinhMenuChinh.CARD_PRESCRIPTION},
+            {"Phân ca lịch làm việc", ManHinhMenuChinh.CARD_WORK_SHIFT},
+            {"Xử lý khuyến mãi", ManHinhMenuChinh.CARD_PROMO_PROCESS},
+            {"Tra cứu khách hàng, điểm tích lũy", ManHinhMenuChinh.CARD_SEARCH_CUSTOMER},
+            {"Tra cứu lịch hẹn", ManHinhMenuChinh.CARD_SEARCH_APPOINTMENT},
+            {"Tra cứu khuyến mãi", ManHinhMenuChinh.CARD_SEARCH_PROMO},
+            {"Tra cứu lịch làm việc", ManHinhMenuChinh.CARD_SEARCH_SHIFT},
+            {"Tra cứu tồn kho, thuốc", ManHinhMenuChinh.CARD_SEARCH_INVENTORY},
+            {"Tra cứu hóa đơn, phiếu thu", ManHinhMenuChinh.CARD_SEARCH_INVOICE},
+            {"Doanh thu, chi phí và công nợ", ManHinhMenuChinh.CARD_REPORT_REVENUE},
+            {"Thống kê dịch vụ và hiệu suất nha sĩ", ManHinhMenuChinh.CARD_REPORT_SERVICE},
+            {"Thống kê xuất nhập tồn kho", ManHinhMenuChinh.CARD_REPORT_WAREHOUSE}
         };
 
-        DefaultTableModel tableModel = new DefaultTableModel(data, columns) {
+        DefaultTableModel tableModel = new DefaultTableModel(columns, 0) {
             @Override public boolean isCellEditable(int row, int column) { return false; }
         };
+        for (String[] entry : entries) {
+            String permissionCard = ManHinhMenuChinh.VIEW_TOOTH_CONDITIONS.equals(entry[1])
+                    || ManHinhMenuChinh.VIEW_DENTAL_CHART.equals(entry[1])
+                    ? ManHinhMenuChinh.CARD_DENTAL_CHART
+                    : ManHinhMenuChinh.VIEW_MEDICINE_CATALOG.equals(entry[1])
+                    ? ManHinhMenuChinh.CARD_MEDICINES : entry[1];
+            if (KiemSoatTruyCap.canAccessCard(permissionCard)) {
+                tableModel.addRow(new Object[]{entry[0], ManHinhMenuChinh.getShortcutText(entry[1])});
+            }
+        }
         JTable table = new JTable(tableModel);
         XuatBangPDF.install(table, "Hướng dẫn phím tắt");
         table.setRowHeight(44);
