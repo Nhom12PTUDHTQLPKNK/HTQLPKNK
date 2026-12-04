@@ -7,10 +7,10 @@ import java.util.Date;
  */
 public class HoaDon {
     private String maHoaDon;
-    private String maBenhAn;
-    private String maKhachHang;
-    private String maNhanVien;
-    private String maKhuyenMai;
+    private HoSoBenhAn benhAn;
+    private KhachHang khachHang;
+    private NhanVien nhanVien;
+    private KhuyenMai khuyenMai;
     private Date ngayLap;
 
     public HoaDon() {}
@@ -18,17 +18,41 @@ public class HoaDon {
     public String getMaHoaDon() { return maHoaDon; }
     public void setMaHoaDon(String maHoaDon) { this.maHoaDon = maHoaDon; }
 
-    public String getMaBenhAn() { return maBenhAn; }
-    public void setMaBenhAn(String maBenhAn) { this.maBenhAn = maBenhAn; }
+    public String getMaBenhAn() { return benhAn == null ? null : benhAn.getMaBenhAn(); }
+    public void setMaBenhAn(String maBenhAn) {
+        if (maBenhAn == null) { this.benhAn = null; return; }
+        if (this.benhAn == null) this.benhAn = new HoSoBenhAn();
+        this.benhAn.setMaBenhAn(maBenhAn);
+    }
+    public HoSoBenhAn getBenhAn() { return benhAn; }
+    public void setBenhAn(HoSoBenhAn benhAn) { this.benhAn = benhAn; }
 
-    public String getMaKhachHang() { return maKhachHang; }
-    public void setMaKhachHang(String maKhachHang) { this.maKhachHang = maKhachHang; }
+    public String getMaKhachHang() { return khachHang == null ? null : khachHang.getMaKhachHang(); }
+    public void setMaKhachHang(String maKhachHang) {
+        if (maKhachHang == null) { this.khachHang = null; return; }
+        if (this.khachHang == null) this.khachHang = new KhachHang();
+        this.khachHang.setMaKhachHang(maKhachHang);
+    }
+    public KhachHang getKhachHang() { return khachHang; }
+    public void setKhachHang(KhachHang khachHang) { this.khachHang = khachHang; }
 
-    public String getMaNhanVien() { return maNhanVien; }
-    public void setMaNhanVien(String maNhanVien) { this.maNhanVien = maNhanVien; }
+    public String getMaNhanVien() { return nhanVien == null ? null : nhanVien.getMaNhanVien(); }
+    public void setMaNhanVien(String maNhanVien) {
+        if (maNhanVien == null) { this.nhanVien = null; return; }
+        if (this.nhanVien == null) this.nhanVien = new NhanVien();
+        this.nhanVien.setMaNhanVien(maNhanVien);
+    }
+    public NhanVien getNhanVien() { return nhanVien; }
+    public void setNhanVien(NhanVien nhanVien) { this.nhanVien = nhanVien; }
 
-    public String getMaKhuyenMai() { return maKhuyenMai; }
-    public void setMaKhuyenMai(String maKhuyenMai) { this.maKhuyenMai = maKhuyenMai; }
+    public String getMaKhuyenMai() { return khuyenMai == null ? null : khuyenMai.getMaKhuyenMai(); }
+    public void setMaKhuyenMai(String maKhuyenMai) {
+        if (maKhuyenMai == null) { this.khuyenMai = null; return; }
+        if (this.khuyenMai == null) this.khuyenMai = new KhuyenMai();
+        this.khuyenMai.setMaKhuyenMai(maKhuyenMai);
+    }
+    public KhuyenMai getKhuyenMai() { return khuyenMai; }
+    public void setKhuyenMai(KhuyenMai khuyenMai) { this.khuyenMai = khuyenMai; }
 
     public Date getNgayLap() { return ngayLap; }
     public void setNgayLap(Date ngayLap) { this.ngayLap = ngayLap; }
@@ -37,7 +61,7 @@ public class HoaDon {
     public String toString() {
         return "HoaDon{" +
                 "maHoaDon='" + maHoaDon + '\'' +
-                ", maKhachHang='" + maKhachHang + '\'' +
+                ", maKhachHang='" + getMaKhachHang() + '\'' +
                 ", ngayLap=" + ngayLap +
                 '}';
     }

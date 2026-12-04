@@ -65,14 +65,14 @@ public class ManHinhXuLyBanHang extends JPanel {
             protected void paintComponent(Graphics g) {
                 Graphics2D g2 = (Graphics2D) g.create();
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                
-                Color pinkPastel = new Color(255, 232, 243); 
-                Color bluePastel = new Color(219, 234, 254); 
-                
+
+                Color pinkPastel = new Color(255, 232, 243);
+                Color bluePastel = new Color(219, 234, 254);
+
                 GradientPaint gradient = new GradientPaint(0, 0, pinkPastel, getWidth(), 0, bluePastel);
                 g2.setPaint(gradient);
                 g2.fillRoundRect(0, 0, getWidth(), getHeight(), 16, 16);
-                
+
                 g2.setColor(BORDER_LIGHT);
                 g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 16, 16);
                 g2.dispose();
@@ -87,10 +87,10 @@ public class ManHinhXuLyBanHang extends JPanel {
         JPanel titleBox = new JPanel();
         titleBox.setLayout(new BoxLayout(titleBox, BoxLayout.Y_AXIS));
         titleBox.setOpaque(false);
-        
+
         ImageIcon logoIcon = null;
         try {
-            java.net.URL imgUrl = getClass().getResource("/img/logo5.png"); 
+            java.net.URL imgUrl = getClass().getResource("/img/logo5.png");
             if (imgUrl != null) {
                 Image scaledImg = new ImageIcon(imgUrl).getImage().getScaledInstance(45, 45, Image.SCALE_SMOOTH);
                 logoIcon = new ImageIcon(scaledImg);
@@ -313,7 +313,7 @@ public class ManHinhXuLyBanHang extends JPanel {
 
         JLabel lblSearchIcon = new JLabel();
         try {
-            java.net.URL imgUrl = getClass().getResource("/img/search_icon.png"); 
+            java.net.URL imgUrl = getClass().getResource("/img/kinhlup.png");
             if (imgUrl != null) {
                 Image scaledImg = new ImageIcon(imgUrl).getImage().getScaledInstance(16, 16, Image.SCALE_SMOOTH);
                 lblSearchIcon.setIcon(new ImageIcon(scaledImg));
@@ -710,7 +710,7 @@ public class ManHinhXuLyBanHang extends JPanel {
                 if (tenKH == null) tenKH = "Khách lẻ";
                 Date ngayLap = rs.getDate("ngayLap");
                 String dateStr = ngayLap != null ? new java.text.SimpleDateFormat("dd/MM/yyyy").format(ngayLap) : LocalDate.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
-                
+
                 double tongTien = rs.getDouble("tongTien"); // Lấy tổng tiền thực tế của bệnh án tương ứng
                 totalRev += tongTien;
 
@@ -871,7 +871,7 @@ public class ManHinhXuLyBanHang extends JPanel {
             JOptionPane.showMessageDialog(this, String.format("Đã lập hóa đơn và ghi nhận thanh toán.\nHóa đơn điều trị: %,.0f đ\nHóa đơn thuốc: %,.0f đ\nTổng tiền: %,.0f đ\nGiảm hạng: %,.0f đ\nGiảm voucher: %,.0f đ\nCộng điểm dự kiến: %d điểm",
                     (double)tienDieuTri,(double)tienThuoc,
                     (double) subtotal, (double) memberDiscount, (double) voucherDiscount, (int) (subtotal / 50000)));
-            
+
             clearForm();
             loadInvoiceDataFromDatabase();
             loadPatientMedicalRecords();

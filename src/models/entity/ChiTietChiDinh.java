@@ -4,8 +4,8 @@ package models.entity;
 public class ChiTietChiDinh {
 
     private int maChiDinh;
-    private String maBenhAn;
-    private String maDichVu;
+    private HoSoBenhAn benhAn;
+    private DichVu dichVu;
     private Integer maRang;
     private int soLuong;
     private String donVi;
@@ -21,8 +21,8 @@ public class ChiTietChiDinh {
             int soLuong, String donVi, String ghiChu) {
 
         this.maChiDinh = maChiDinh;
-        this.maBenhAn = maBenhAn;
-        this.maDichVu = maDichVu;
+        setMaBenhAn(maBenhAn);
+        setMaDichVu(maDichVu);
         this.maRang = maRang;
         this.soLuong = soLuong;
         this.donVi = donVi;
@@ -34,8 +34,8 @@ public class ChiTietChiDinh {
             Integer maRang, int soLuong,
             String donVi, String ghiChu) {
 
-        this.maBenhAn = maBenhAn;
-        this.maDichVu = maDichVu;
+        setMaBenhAn(maBenhAn);
+        setMaDichVu(maDichVu);
         this.maRang = maRang;
         this.soLuong = soLuong;
         this.donVi = donVi;
@@ -50,21 +50,25 @@ public class ChiTietChiDinh {
         this.maChiDinh = maChiDinh;
     }
 
-    public String getMaBenhAn() {
-        return maBenhAn;
-    }
+    public String getMaBenhAn() { return benhAn == null ? null : benhAn.getMaBenhAn(); }
 
     public void setMaBenhAn(String maBenhAn) {
-        this.maBenhAn = maBenhAn;
+        if (maBenhAn == null) { this.benhAn = null; return; }
+        if (this.benhAn == null) this.benhAn = new HoSoBenhAn();
+        this.benhAn.setMaBenhAn(maBenhAn);
     }
+    public HoSoBenhAn getBenhAn() { return benhAn; }
+    public void setBenhAn(HoSoBenhAn benhAn) { this.benhAn = benhAn; }
 
-    public String getMaDichVu() {
-        return maDichVu;
-    }
+    public String getMaDichVu() { return dichVu == null ? null : dichVu.getMaDichVu(); }
 
     public void setMaDichVu(String maDichVu) {
-        this.maDichVu = maDichVu;
+        if (maDichVu == null) { this.dichVu = null; return; }
+        if (this.dichVu == null) this.dichVu = new DichVu();
+        this.dichVu.setMaDichVu(maDichVu);
     }
+    public DichVu getDichVu() { return dichVu; }
+    public void setDichVu(DichVu dichVu) { this.dichVu = dichVu; }
 
     public Integer getMaRang() {
         return maRang;
@@ -102,8 +106,8 @@ public class ChiTietChiDinh {
     public String toString() {
         return "ChiTietChiDinh{" +
                 "maChiDinh=" + maChiDinh +
-                ", maBenhAn='" + maBenhAn + '\'' +
-                ", maDichVu='" + maDichVu + '\'' +
+                ", maBenhAn='" + getMaBenhAn() + '\'' +
+                ", maDichVu='" + getMaDichVu() + '\'' +
                 ", maRang=" + maRang +
                 ", soLuong=" + soLuong +
                 ", donVi='" + donVi + '\'' +

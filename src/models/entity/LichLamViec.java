@@ -7,7 +7,7 @@ import java.sql.Date;
  */
 public class LichLamViec {
     private String maLichLamViec;
-    private String maNhanVien;
+    private NhanVien nhanVien;
     private Date ngayLamViec;
     private String gioBatDau;
     private String gioKetThuc;
@@ -17,7 +17,7 @@ public class LichLamViec {
 
     public LichLamViec(String maLichLamViec, String maNhanVien, Date ngayLamViec, String gioBatDau, String gioKetThuc, String trangThai) {
         this.maLichLamViec = maLichLamViec;
-        this.maNhanVien = maNhanVien;
+        setMaNhanVien(maNhanVien);
         this.ngayLamViec = ngayLamViec;
         this.gioBatDau = gioBatDau;
         this.gioKetThuc = gioKetThuc;
@@ -27,8 +27,14 @@ public class LichLamViec {
     public String getMaLichLamViec() { return maLichLamViec; }
     public void setMaLichLamViec(String maLichLamViec) { this.maLichLamViec = maLichLamViec; }
 
-    public String getMaNhanVien() { return maNhanVien; }
-    public void setMaNhanVien(String maNhanVien) { this.maNhanVien = maNhanVien; }
+    public String getMaNhanVien() { return nhanVien == null ? null : nhanVien.getMaNhanVien(); }
+    public void setMaNhanVien(String maNhanVien) {
+        if (maNhanVien == null) { this.nhanVien = null; return; }
+        if (this.nhanVien == null) this.nhanVien = new NhanVien();
+        this.nhanVien.setMaNhanVien(maNhanVien);
+    }
+    public NhanVien getNhanVien() { return nhanVien; }
+    public void setNhanVien(NhanVien nhanVien) { this.nhanVien = nhanVien; }
 
     public Date getNgayLamViec() { return ngayLamViec; }
     public void setNgayLamViec(Date ngayLamViec) { this.ngayLamViec = ngayLamViec; }
@@ -46,7 +52,7 @@ public class LichLamViec {
     public String toString() {
         return "LichLamViec{" +
                 "maLichLamViec='" + maLichLamViec + '\'' +
-                ", maNhanVien='" + maNhanVien + '\'' +
+                ", maNhanVien='" + getMaNhanVien() + '\'' +
                 ", ngayLamViec=" + ngayLamViec +
                 ", gioBatDau='" + gioBatDau + '\'' +
                 ", gioKetThuc='" + gioKetThuc + '\'' +

@@ -41,14 +41,41 @@ public class init {
     }
 
     private static void applySqlResource(Statement stmt, String resourceName) throws Exception {
-        InputStream inputStream = init.class.getResourceAsStream(resourceName);
+        // Các script thành phần đã được gộp vào một file; tên cũ được dùng để
+        // chọn đúng phần nội dung tương ứng trong file tổng.
+        String mergedResource = "phongkhamnhakhoainit.sql";
+        InputStream inputStream = init.class.getResourceAsStream(mergedResource);
         if (inputStream == null) {
-            throw new IllegalArgumentException("Không tìm thấy file SQL: " + resourceName);
+            inputStream = init.class.getResourceAsStream("/sql/" + mergedResource);
         }
-        String sqlScript;
+        if (inputStream == null) {
+            throw new IllegalArgumentException("Không tìm thấy file SQL tổng: " + mergedResource);
+        }
+
+        String mergedScript;
         try (BufferedReader reader = new BufferedReader(new InputStreamReader(inputStream, StandardCharsets.UTF_8))) {
-            sqlScript = reader.lines().collect(Collectors.joining("\n"));
+            mergedScript = reader.lines().collect(Collectors.joining("\n"));
         }
+
+        String requestedFile = resourceName == null ? "" : resourceName.replace('\\', '/');
+        requestedFile = requestedFile.substring(requestedFile.lastIndexOf('/') + 1);
+        String sqlScript = mergedScript;
+        if (!mergedResource.equalsIgnoreCase(requestedFile)) {
+            String marker = "-- GỘP TỪ FILE: " + requestedFile;
+            int sectionStart = mergedScript.indexOf(marker);
+            if (sectionStart < 0) {
+                throw new IllegalArgumentException("Không tìm thấy phần SQL " + requestedFile
+                        + " trong file tổng " + mergedResource);
+            }
+            sectionStart = mergedScript.indexOf('\n', sectionStart);
+            if (sectionStart < 0) sectionStart = mergedScript.length();
+            else sectionStart++;
+
+            int nextSection = mergedScript.indexOf("-- GỘP TỪ FILE:", sectionStart);
+            sqlScript = mergedScript.substring(sectionStart,
+                    nextSection < 0 ? mergedScript.length() : nextSection);
+        }
+
         for (String sql : sqlScript.split("(?i)\\bGO\\b")) {
             String trimmedSql = sql.trim();
             if (!trimmedSql.isEmpty()) stmt.execute(trimmedSql);

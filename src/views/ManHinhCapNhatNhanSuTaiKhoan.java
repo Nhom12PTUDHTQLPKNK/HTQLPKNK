@@ -253,12 +253,10 @@ public class ManHinhCapNhatNhanSuTaiKhoan extends JPanel {
         // icon kính lúp bên trái
         JLabel lblSearchIcon = new JLabel();
         try {
-            java.net.URL imgUrl = getClass().getResource("/img/search_icon.png");
+            java.net.URL imgUrl = getClass().getResource("/img/kinhlup.png");
             if (imgUrl != null) {
                 Image scaledImg = new ImageIcon(imgUrl).getImage().getScaledInstance(18, 18, Image.SCALE_SMOOTH);
                 lblSearchIcon.setIcon(new ImageIcon(scaledImg));
-            } else {
-                System.out.println("CẢNH BÁO: Không tìm thấy file ảnh kính lúp tại /img/search_icon.png");
             }
         } catch (Exception e) {
             e.printStackTrace();

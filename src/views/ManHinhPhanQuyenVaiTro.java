@@ -47,16 +47,16 @@ public class ManHinhPhanQuyenVaiTro extends JPanel {
             protected void paintComponent(Graphics g) {
                 Graphics2D g2 = (Graphics2D) g.create();
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                
+
                 // Định nghĩa màu hồng pastel và xanh pastel
-                Color pinkPastel = new Color(255, 232, 243); 
-                Color bluePastel = new Color(219, 234, 254); 
-                
+                Color pinkPastel = new Color(255, 232, 243);
+                Color bluePastel = new Color(219, 234, 254);
+
                 // Hiệu ứng trải màu từ trái sang phải
                 GradientPaint gradient = new GradientPaint(0, 0, pinkPastel, getWidth(), 0, bluePastel);
                 g2.setPaint(gradient);
                 g2.fillRoundRect(0, 0, getWidth(), getHeight(), 16, 16);
-                
+
                 // Viền card
                 g2.setColor(BORDER_LIGHT);
                 g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 16, 16);
@@ -72,11 +72,11 @@ public class ManHinhPhanQuyenVaiTro extends JPanel {
         JPanel titleBox = new JPanel();
         titleBox.setLayout(new BoxLayout(titleBox, BoxLayout.Y_AXIS));
         titleBox.setOpaque(false);
-        
+
         // Tải và thu nhỏ logo cho cân đối (Ví dụ: 45x45 pixel)
         ImageIcon logoIcon = null;
         try {
-            java.net.URL imgUrl = getClass().getResource("/img/logo5.png"); 
+            java.net.URL imgUrl = getClass().getResource("/img/logo5.png");
             if (imgUrl != null) {
                 Image scaledImg = new ImageIcon(imgUrl).getImage().getScaledInstance(45, 45, Image.SCALE_SMOOTH);
                 logoIcon = new ImageIcon(scaledImg);
@@ -91,7 +91,7 @@ public class ManHinhPhanQuyenVaiTro extends JPanel {
         lblTitle.setFont(new Font("Segoe UI", Font.BOLD, 25));
         lblTitle.setForeground(TEXT_DARK);
 
-        
+
         if (logoIcon != null) {
             lblTitle.setIcon(logoIcon);
             lblTitle.setIconTextGap(14); // Khoảng cách giữa ảnh và chữ tiêu đề
@@ -107,7 +107,7 @@ public class ManHinhPhanQuyenVaiTro extends JPanel {
         headerWestWrapper.add(titleBox, gbc);
 
         headerCard.add(headerWestWrapper, BorderLayout.CENTER);
-        
+
         add(headerCard, BorderLayout.NORTH);
 
         // 2. CONTAINER CHÍNH
@@ -126,10 +126,10 @@ public class ManHinhPhanQuyenVaiTro extends JPanel {
 
         // TheThongTin 1: Ảnh tổng tài khoản (Ví dụ: /img/total.png)
         statsRow.add(createStatCard("TỔNG TÀI KHOẢN HỆ THỐNG", lblTotalAccounts, BLUE_PRIMARY, new Color(232, 242, 255), "/img/ok.png"));
-        
+
         // TheThongTin 2: Ảnh đang hoạt động (Ví dụ: /img/active.png)
         statsRow.add(createStatCard("ĐANG HOẠT ĐỘNG", lblActiveAccounts, GREEN_ACCENT, new Color(238, 247, 238), "/img/yes.png"));
-        
+
         // TheThongTin 3: Ảnh đã khóa (Ví dụ: /img/locked.png)
         statsRow.add(createStatCard("ĐÃ KHÓA", lblLockedAccounts, RED_ACCENT, new Color(254, 242, 242), "/img/no.png"));
 
@@ -163,13 +163,10 @@ public class ManHinhPhanQuyenVaiTro extends JPanel {
         // 1. Tải và gắn icon kính lúp vào bên trái (WEST)
         JLabel lblSearchIcon = new JLabel();
         try {
-            // HÃY ĐẢM BẢO TÊN FILE TRÙNG KHỚP VỚI FILE TRONG THƯ MỤC IMG CỦA BẠN (VD: search_icon.png)
-            java.net.URL imgUrl = getClass().getResource("/img/search_icon.png"); 
+            java.net.URL imgUrl = getClass().getResource("/img/kinhlup.png");
             if (imgUrl != null) {
                 Image scaledImg = new ImageIcon(imgUrl).getImage().getScaledInstance(18, 18, Image.SCALE_SMOOTH);
                 lblSearchIcon.setIcon(new ImageIcon(scaledImg));
-            } else {
-                System.out.println("CẢNH BÁO: Không tìm thấy file ảnh kính lúp tại /img/search_icon.png");
             }
         } catch (Exception e) {
             e.printStackTrace();
@@ -228,9 +225,9 @@ public class ManHinhPhanQuyenVaiTro extends JPanel {
         toolbar.add(searchGroup, BorderLayout.WEST);
 
         contentCard.add(toolbar, BorderLayout.NORTH);
-        
 
-        
+
+
 
         contentCard.add(toolbar, BorderLayout.NORTH);
 
@@ -314,7 +311,7 @@ public class ManHinhPhanQuyenVaiTro extends JPanel {
     // DIALOG THÊM / SỬA TÀI KHOẢN
     // =========================================================================
     private void showAccountDialog(String staffId, String staffName, String username, String role, String status, String salaryStr, boolean isNew) {
-        JDialog dialog = new JDialog((Frame) SwingUtilities.getWindowAncestor(this), 
+        JDialog dialog = new JDialog((Frame) SwingUtilities.getWindowAncestor(this),
                 isNew ? "Thêm Nhân Sự & Tài Khoản Mới" : "Chỉnh Sửa Thông Tin Nhân Sự & Tài Khoản", true);
         dialog.setSize(460, 500);
         dialog.setLocationRelativeTo(this);
@@ -445,7 +442,7 @@ public class ManHinhPhanQuyenVaiTro extends JPanel {
         card.add(textPanel, BorderLayout.CENTER);
         return card;
     }
-    
+
     private JPanel createCardContainer() {
         JPanel panel = new JPanel() {
             @Override
@@ -578,7 +575,7 @@ public class ManHinhPhanQuyenVaiTro extends JPanel {
 
         header.setDefaultRenderer(headerRenderer);
     }
-        
+
     private static class BoVeHuyHieuTrangThai extends DefaultTableCellRenderer {
 
         @Override
@@ -673,7 +670,7 @@ public Component getTableCellRendererComponent(
     return this;
 }
 }
-    
+
 
     private static class BoSuaNutThaoTac extends DefaultCellEditor {
         private final JPanel panel = new JPanel(new FlowLayout(FlowLayout.CENTER, 6, 0));
@@ -701,8 +698,8 @@ public Component getTableCellRendererComponent(
 
             btnLock.addActionListener(e -> {
                 fireEditingStopped();
-                int confirm = JOptionPane.showConfirmDialog(panel, 
-                        "Bạn có chắc muốn thay đổi trạng thái tài khoản của nhân viên: " + currentStaffName + "?", 
+                int confirm = JOptionPane.showConfirmDialog(panel,
+                        "Bạn có chắc muốn thay đổi trạng thái tài khoản của nhân viên: " + currentStaffName + "?",
                         "Xác nhận", JOptionPane.YES_NO_OPTION);
                 if (confirm == JOptionPane.YES_OPTION) {
                     try {

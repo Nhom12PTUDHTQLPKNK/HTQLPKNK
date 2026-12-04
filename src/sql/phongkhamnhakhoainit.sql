@@ -974,3 +974,597 @@ GO
 
 
  
+
+
+-- ============================================================================
+-- GỘP TỪ FILE: danhmuc_combobox.sql
+-- ============================================================================
+USE QuanLyPhongKhamNhaKhoa;
+GO
+
+IF OBJECT_ID(N'dbo.NHOMTHUOC', N'U') IS NULL
+    CREATE TABLE dbo.NHOMTHUOC (MaNhomThuoc VARCHAR(10) NOT NULL PRIMARY KEY, TenNhomThuoc NVARCHAR(100) NOT NULL UNIQUE, MoTa NVARCHAR(500) NULL);
+IF OBJECT_ID(N'dbo.DANGBAOCHE', N'U') IS NULL
+    CREATE TABLE dbo.DANGBAOCHE (MaDangBaoChe VARCHAR(10) NOT NULL PRIMARY KEY, TenDangBaoChe NVARCHAR(100) NOT NULL UNIQUE, MoTa NVARCHAR(255) NULL);
+IF OBJECT_ID(N'dbo.DUONGDUNG', N'U') IS NULL
+    CREATE TABLE dbo.DUONGDUNG (MaDuongDung VARCHAR(10) NOT NULL PRIMARY KEY, TenDuongDung NVARCHAR(100) NOT NULL UNIQUE, MoTa NVARCHAR(255) NULL);
+GO
+IF NOT EXISTS (SELECT 1 FROM dbo.NHOMTHUOC)
+    INSERT dbo.NHOMTHUOC VALUES ('NT001', N'Kháng sinh', N''), ('NT002', N'Giảm đau - Hạ sốt', N''), ('NT003', N'Kháng viêm', N''), ('NT004', N'Sát khuẩn', N''), ('NT005', N'Gây tê nha khoa', N''), ('NT006', N'Corticosteroid', N'');
+IF NOT EXISTS (SELECT 1 FROM dbo.DANGBAOCHE)
+    INSERT dbo.DANGBAOCHE VALUES ('DBC001', N'Viên nén', N''), ('DBC002', N'Viên nang', N''), ('DBC003', N'Dung dịch', N''), ('DBC004', N'Gel bôi', N''), ('DBC005', N'Ống tiêm', N''), ('DBC006', N'Viên sủi', N'');
+IF NOT EXISTS (SELECT 1 FROM dbo.DUONGDUNG)
+    INSERT dbo.DUONGDUNG VALUES ('DD001', N'Đường uống', N''), ('DD002', N'Súc miệng', N''), ('DD003', N'Dùng ngoài', N''), ('DD004', N'Tiêm', N''), ('DD005', N'Bôi tại chỗ', N'');
+GO
+
+IF OBJECT_ID(N'dbo.DanhMucLoaiDieuTri', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.DanhMucLoaiDieuTri (
+        maLoaiDieuTri VARCHAR(10) NOT NULL PRIMARY KEY,
+        tenLoaiDieuTri NVARCHAR(80) NOT NULL UNIQUE,
+        moTa NVARCHAR(255) NULL,
+        trangThai BIT NOT NULL CONSTRAINT DF_DanhMucLoaiDieuTri_trangThai DEFAULT 1
+    );
+END;
+GO
+IF NOT EXISTS (SELECT 1 FROM dbo.DanhMucLoaiDieuTri)
+    INSERT dbo.DanhMucLoaiDieuTri (maLoaiDieuTri, tenLoaiDieuTri) VALUES
+    ('LDT001', N'Nha khoa tổng quát'), ('LDT002', N'Thẩm mỹ'), ('LDT003', N'Chỉnh nha'),
+    ('LDT004', N'Tiểu phẫu'), ('LDT005', N'Phục hình sứ');
+GO
+
+IF OBJECT_ID(N'dbo.DanhMucGioiTinh', N'U') IS NOT NULL
+    DROP TABLE dbo.DanhMucGioiTinh;
+GO
+
+-- ============================================================================
+-- GỘP TỪ FILE: danhmucchucvu.sql
+-- ============================================================================
+USE QuanLyPhongKhamNhaKhoa;
+GO
+
+IF OBJECT_ID(N'dbo.ChucVu', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.ChucVu (
+        tenChucVu NVARCHAR(50) NOT NULL PRIMARY KEY,
+        moTa NVARCHAR(255) NULL,
+        trangThai BIT NOT NULL CONSTRAINT DF_ChucVu_trangThai DEFAULT 1
+    );
+END;
+GO
+
+MERGE dbo.ChucVu AS target
+USING (VALUES
+    (N'Nha sĩ trưởng'), (N'Nha sĩ'), (N'Y tá'), (N'Lễ tân'), (N'Quản lý'), (N'Admin')
+) AS source(tenChucVu)
+ON target.tenChucVu = source.tenChucVu
+WHEN NOT MATCHED THEN INSERT (tenChucVu) VALUES (source.tenChucVu);
+GO
+
+INSERT INTO dbo.ChucVu (tenChucVu)
+SELECT DISTINCT nv.chucVu
+FROM dbo.NhanVien nv
+WHERE nv.chucVu IS NOT NULL AND LTRIM(RTRIM(nv.chucVu)) <> N''
+  AND NOT EXISTS (SELECT 1 FROM dbo.ChucVu cv WHERE cv.tenChucVu = nv.chucVu);
+GO
+
+INSERT INTO dbo.ChucVu (tenChucVu)
+SELECT DISTINCT tk.quyen
+FROM dbo.TaiKhoan tk
+WHERE tk.quyen IS NOT NULL AND LTRIM(RTRIM(tk.quyen)) <> N''
+  AND NOT EXISTS (SELECT 1 FROM dbo.ChucVu cv WHERE cv.tenChucVu = tk.quyen);
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name = N'FK_NhanVien_ChucVu')
+    ALTER TABLE dbo.NhanVien ADD CONSTRAINT FK_NhanVien_ChucVu
+        FOREIGN KEY (chucVu) REFERENCES dbo.ChucVu(tenChucVu);
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name = N'FK_TaiKhoan_ChucVu')
+    ALTER TABLE dbo.TaiKhoan ADD CONSTRAINT FK_TaiKhoan_ChucVu
+        FOREIGN KEY (quyen) REFERENCES dbo.ChucVu(tenChucVu);
+GO
+
+IF COL_LENGTH(N'dbo.NhanVien', N'hinhAnh') IS NULL
+    ALTER TABLE dbo.NhanVien ADD hinhAnh NVARCHAR(1000) NULL;
+GO
+IF COL_LENGTH(N'dbo.HoaDon', N'loaiHoaDon') IS NULL
+    ALTER TABLE dbo.HoaDon ADD loaiHoaDon NVARCHAR(40) NOT NULL
+        CONSTRAINT DF_HoaDon_loaiHoaDon DEFAULT N'Hóa đơn khám chữa bệnh';
+GO
+
+-- ============================================================================
+-- GỘP TỪ FILE: danhmucthuoc.sql
+-- ============================================================================
+USE QuanLyPhongKhamNhaKhoa;
+GO
+
+IF OBJECT_ID(N'dbo.NHOMTHUOC', N'U') IS NULL
+    CREATE TABLE dbo.NHOMTHUOC (
+        MaNhomThuoc VARCHAR(10) NOT NULL PRIMARY KEY,
+        TenNhomThuoc NVARCHAR(100) NOT NULL UNIQUE,
+        MoTa NVARCHAR(500) NULL
+    );
+GO
+IF OBJECT_ID(N'dbo.DANGBAOCHE', N'U') IS NULL
+    CREATE TABLE dbo.DANGBAOCHE (
+        MaDangBaoChe VARCHAR(10) NOT NULL PRIMARY KEY,
+        TenDangBaoChe NVARCHAR(100) NOT NULL UNIQUE,
+        MoTa NVARCHAR(255) NULL
+    );
+GO
+IF OBJECT_ID(N'dbo.DUONGDUNG', N'U') IS NULL
+    CREATE TABLE dbo.DUONGDUNG (
+        MaDuongDung VARCHAR(10) NOT NULL PRIMARY KEY,
+        TenDuongDung NVARCHAR(100) NOT NULL UNIQUE,
+        MoTa NVARCHAR(255) NULL
+    );
+GO
+
+IF OBJECT_ID(N'dbo.THUOC', N'U') IS NULL
+    CREATE TABLE dbo.THUOC (
+        MaThuoc VARCHAR(20) NOT NULL PRIMARY KEY,
+        TenThuoc NVARCHAR(200) NOT NULL,
+        HoatChatChinh NVARCHAR(200) NOT NULL,
+        MaNhomThuoc VARCHAR(10) NOT NULL,
+        MaDangBaoChe VARCHAR(10) NOT NULL,
+        MaDuongDung VARCHAR(10) NOT NULL,
+        NhaSanXuat NVARCHAR(150) NULL,
+        NuocSanXuat NVARCHAR(100) NULL,
+        GiaNhap DECIMAL(18,2) NOT NULL CONSTRAINT DF_THUOC_GiaNhap DEFAULT 0,
+        GiaBan DECIMAL(18,2) NOT NULL CONSTRAINT DF_THUOC_GiaBan DEFAULT 0,
+        QuyCachDongGoi NVARCHAR(150) NULL,
+        MoTa NVARCHAR(1000) NULL,
+        HinhAnh NVARCHAR(500) NULL,
+        TrangThai BIT NOT NULL CONSTRAINT DF_THUOC_TrangThai DEFAULT 1,
+        CONSTRAINT FK_THUOC_NHOMTHUOC FOREIGN KEY (MaNhomThuoc) REFERENCES dbo.NHOMTHUOC(MaNhomThuoc),
+        CONSTRAINT FK_THUOC_DANGBAOCHE FOREIGN KEY (MaDangBaoChe) REFERENCES dbo.DANGBAOCHE(MaDangBaoChe),
+        CONSTRAINT FK_THUOC_DUONGDUNG FOREIGN KEY (MaDuongDung) REFERENCES dbo.DUONGDUNG(MaDuongDung)
+    );
+GO
+
+IF COL_LENGTH('dbo.THUOC', 'GiaNhap') IS NULL
+    ALTER TABLE dbo.THUOC ADD GiaNhap DECIMAL(18,2) NOT NULL CONSTRAINT DF_THUOC_GiaNhap DEFAULT 0;
+GO
+
+IF COL_LENGTH('dbo.THUOC', 'GiaBan') IS NULL
+    ALTER TABLE dbo.THUOC ADD GiaBan DECIMAL(18,2) NOT NULL CONSTRAINT DF_THUOC_GiaBan DEFAULT 0;
+GO
+
+IF NOT EXISTS (SELECT 1 FROM dbo.NHOMTHUOC WHERE MaNhomThuoc='NT001') INSERT dbo.NHOMTHUOC VALUES ('NT001', N'Kháng sinh', N'');
+IF NOT EXISTS (SELECT 1 FROM dbo.NHOMTHUOC WHERE MaNhomThuoc='NT002') INSERT dbo.NHOMTHUOC VALUES ('NT002', N'Giảm đau - Hạ sốt', N'');
+IF NOT EXISTS (SELECT 1 FROM dbo.NHOMTHUOC WHERE MaNhomThuoc='NT003') INSERT dbo.NHOMTHUOC VALUES ('NT003', N'Kháng viêm', N'');
+IF NOT EXISTS (SELECT 1 FROM dbo.NHOMTHUOC WHERE MaNhomThuoc='NT004') INSERT dbo.NHOMTHUOC VALUES ('NT004', N'Sát khuẩn', N'');
+IF NOT EXISTS (SELECT 1 FROM dbo.NHOMTHUOC WHERE MaNhomThuoc='NT005') INSERT dbo.NHOMTHUOC VALUES ('NT005', N'Gây tê nha khoa', N'');
+IF NOT EXISTS (SELECT 1 FROM dbo.NHOMTHUOC WHERE MaNhomThuoc='NT006') INSERT dbo.NHOMTHUOC VALUES ('NT006', N'Corticosteroid', N'');
+GO
+
+IF NOT EXISTS (SELECT 1 FROM dbo.DANGBAOCHE WHERE MaDangBaoChe='DBC001') INSERT dbo.DANGBAOCHE VALUES ('DBC001', N'Viên nén', N'');
+IF NOT EXISTS (SELECT 1 FROM dbo.DANGBAOCHE WHERE MaDangBaoChe='DBC002') INSERT dbo.DANGBAOCHE VALUES ('DBC002', N'Viên nang', N'');
+IF NOT EXISTS (SELECT 1 FROM dbo.DANGBAOCHE WHERE MaDangBaoChe='DBC003') INSERT dbo.DANGBAOCHE VALUES ('DBC003', N'Dung dịch', N'');
+IF NOT EXISTS (SELECT 1 FROM dbo.DANGBAOCHE WHERE MaDangBaoChe='DBC004') INSERT dbo.DANGBAOCHE VALUES ('DBC004', N'Gel bôi', N'');
+IF NOT EXISTS (SELECT 1 FROM dbo.DANGBAOCHE WHERE MaDangBaoChe='DBC005') INSERT dbo.DANGBAOCHE VALUES ('DBC005', N'Ống tiêm', N'');
+IF NOT EXISTS (SELECT 1 FROM dbo.DANGBAOCHE WHERE MaDangBaoChe='DBC006') INSERT dbo.DANGBAOCHE VALUES ('DBC006', N'Viên sủi', N'');
+GO
+
+IF NOT EXISTS (SELECT 1 FROM dbo.DUONGDUNG WHERE MaDuongDung='DD001') INSERT dbo.DUONGDUNG VALUES ('DD001', N'Đường uống', N'');
+IF NOT EXISTS (SELECT 1 FROM dbo.DUONGDUNG WHERE MaDuongDung='DD002') INSERT dbo.DUONGDUNG VALUES ('DD002', N'Súc miệng', N'');
+IF NOT EXISTS (SELECT 1 FROM dbo.DUONGDUNG WHERE MaDuongDung='DD003') INSERT dbo.DUONGDUNG VALUES ('DD003', N'Dùng ngoài', N'');
+IF NOT EXISTS (SELECT 1 FROM dbo.DUONGDUNG WHERE MaDuongDung='DD004') INSERT dbo.DUONGDUNG VALUES ('DD004', N'Tiêm', N'');
+IF NOT EXISTS (SELECT 1 FROM dbo.DUONGDUNG WHERE MaDuongDung='DD005') INSERT dbo.DUONGDUNG VALUES ('DD005', N'Bôi tại chỗ', N'');
+GO
+
+-- ============================================================================
+-- GỘP TỪ FILE: migration_chuc_vu_quyen.sql
+-- ============================================================================
+USE QuanLyPhongKhamNhaKhoa;
+GO
+
+IF OBJECT_ID(N'dbo.ChucVu', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.ChucVu (
+        tenChucVu NVARCHAR(50) NOT NULL CONSTRAINT PK_ChucVu PRIMARY KEY,
+        moTa NVARCHAR(255) NULL,
+        trangThai BIT NOT NULL CONSTRAINT DF_ChucVu_trangThai DEFAULT 1
+    );
+END;
+GO
+
+MERGE dbo.ChucVu AS target
+USING (VALUES (N'Nha sĩ trưởng'),(N'Nha sĩ'),(N'Y tá'),(N'Lễ tân'),(N'Quản lý'),(N'Admin')) source(tenChucVu)
+ON target.tenChucVu=source.tenChucVu
+WHEN NOT MATCHED THEN INSERT(tenChucVu) VALUES(source.tenChucVu);
+GO
+
+INSERT INTO dbo.ChucVu(tenChucVu)
+SELECT DISTINCT roleName.tenChucVu
+FROM (
+    SELECT chucVu AS tenChucVu FROM dbo.NhanVien WHERE chucVu IS NOT NULL AND LTRIM(RTRIM(chucVu))<>N''
+    UNION
+    SELECT quyen FROM dbo.TaiKhoan WHERE quyen IS NOT NULL AND LTRIM(RTRIM(quyen))<>N''
+) roleName
+WHERE NOT EXISTS(SELECT 1 FROM dbo.ChucVu cv WHERE cv.tenChucVu=roleName.tenChucVu);
+GO
+
+-- Chỉ tài khoản admin cố định được giữ chức vụ Admin.
+IF (SELECT COUNT(*) FROM dbo.TaiKhoan WHERE LOWER(tenDN)='admin') > 1
+    THROW 50002, N'Cơ sở dữ liệu có nhiều tài khoản tên admin khác kiểu chữ; cần hợp nhất trước khi áp dụng.', 1;
+UPDATE dbo.TaiKhoan SET tenDN='admin'
+WHERE LOWER(tenDN)='admin' AND tenDN COLLATE Latin1_General_100_BIN2 <> 'admin';
+UPDATE dbo.NhanVien SET chucVu=N'Lễ tân'
+WHERE UPPER(LTRIM(RTRIM(ISNULL(chucVu,N''))))=N'ADMIN';
+UPDATE dbo.TaiKhoan SET quyen=N'Lễ tân'
+WHERE UPPER(LTRIM(RTRIM(ISNULL(quyen,N''))))=N'ADMIN' AND LOWER(tenDN)<>'admin';
+UPDATE dbo.TaiKhoan SET quyen=N'Admin' WHERE LOWER(tenDN)='admin';
+GO
+
+IF NOT EXISTS (SELECT 1 FROM dbo.TaiKhoan WHERE LOWER(tenDN)='admin')
+    THROW 50001, N'Cần có tài khoản admin cố định trước khi áp dụng phân quyền chức vụ.', 1;
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name=N'FK_NhanVien_ChucVu')
+    ALTER TABLE dbo.NhanVien ADD CONSTRAINT FK_NhanVien_ChucVu
+        FOREIGN KEY(chucVu) REFERENCES dbo.ChucVu(tenChucVu);
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name=N'CK_NhanVien_NotAdminRole')
+    ALTER TABLE dbo.NhanVien WITH CHECK ADD CONSTRAINT CK_NhanVien_NotAdminRole
+        CHECK (chucVu IS NULL OR UPPER(LTRIM(RTRIM(chucVu)))<>'ADMIN');
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name=N'FK_TaiKhoan_ChucVu')
+    ALTER TABLE dbo.TaiKhoan ADD CONSTRAINT FK_TaiKhoan_ChucVu
+        FOREIGN KEY(quyen) REFERENCES dbo.ChucVu(tenChucVu);
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name=N'CK_TaiKhoan_AdminRole')
+    ALTER TABLE dbo.TaiKhoan WITH CHECK ADD CONSTRAINT CK_TaiKhoan_AdminRole
+        CHECK ((LOWER(tenDN)='admin' AND tenDN COLLATE Latin1_General_100_BIN2='admin'
+                    AND quyen IS NOT NULL AND UPPER(LTRIM(RTRIM(quyen)))='ADMIN') OR
+               (LOWER(tenDN)<>'admin' AND (quyen IS NULL OR UPPER(LTRIM(RTRIM(quyen)))<>'ADMIN')));
+GO
+
+IF OBJECT_ID(N'dbo.ChucVuQuyen', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.ChucVuQuyen (
+        tenChucVu NVARCHAR(50) NOT NULL,
+        maQuyen NVARCHAR(40) NOT NULL,
+        CONSTRAINT PK_ChucVuQuyen PRIMARY KEY (tenChucVu, maQuyen),
+        CONSTRAINT FK_ChucVuQuyen_ChucVu FOREIGN KEY (tenChucVu)
+            REFERENCES dbo.ChucVu(tenChucVu) ON UPDATE CASCADE ON DELETE CASCADE
+    );
+END;
+GO
+
+INSERT INTO dbo.ChucVuQuyen(tenChucVu, maQuyen)
+SELECT p.tenChucVu, p.maQuyen
+FROM (VALUES
+    (N'Nha sĩ trưởng',N'D_BA'),(N'Nha sĩ trưởng',N'D_GOI'),(N'Nha sĩ trưởng',N'D_KM'),(N'Nha sĩ trưởng',N'D_LLV'),(N'Nha sĩ trưởng',N'D_NV'),(N'Nha sĩ trưởng',N'BOOK'),(N'Nha sĩ trưởng',N'S_KH'),(N'Nha sĩ trưởng',N'S_KM'),(N'Nha sĩ trưởng',N'S_KHO'),(N'Nha sĩ trưởng',N'ST_DV'),
+    (N'Nha sĩ',N'D_BA'),(N'Nha sĩ',N'D_GOI'),(N'Nha sĩ',N'D_KM'),(N'Nha sĩ',N'D_LLV'),(N'Nha sĩ',N'BOOK'),(N'Nha sĩ',N'S_KH'),(N'Nha sĩ',N'S_KM'),(N'Nha sĩ',N'S_KHO'),
+    (N'Lễ tân',N'D_GOI'),(N'Lễ tân',N'D_KM'),(N'Lễ tân',N'D_LLV'),(N'Lễ tân',N'BOOK'),(N'Lễ tân',N'PAY'),(N'Lễ tân',N'S_KH'),(N'Lễ tân',N'S_KM'),(N'Lễ tân',N'ST_DT'),(N'Lễ tân',N'ST_KH'),
+    (N'Y tá',N'D_BA'),(N'Y tá',N'D_KHO'),(N'Y tá',N'D_LLV'),(N'Y tá',N'S_KH'),(N'Y tá',N'S_KHO'),
+    (N'Quản lý',N'HOME'),(N'Quản lý',N'ACCOUNT'),(N'Quản lý',N'HELP'),(N'Quản lý',N'D_BA'),(N'Quản lý',N'D_GOI'),(N'Quản lý',N'D_KM'),(N'Quản lý',N'D_LLV'),(N'Quản lý',N'D_KHO'),(N'Quản lý',N'D_NV'),(N'Quản lý',N'BOOK'),(N'Quản lý',N'PAY'),(N'Quản lý',N'S_KH'),(N'Quản lý',N'S_KM'),(N'Quản lý',N'S_KHO'),(N'Quản lý',N'ST_DT'),(N'Quản lý',N'ST_KH'),(N'Quản lý',N'ST_DV'),(N'Quản lý',N'ST_KHO'),
+    (N'Admin',N'HOME'),(N'Admin',N'ACCOUNT'),(N'Admin',N'HELP'),(N'Admin',N'D_BA'),(N'Admin',N'D_GOI'),(N'Admin',N'D_KM'),(N'Admin',N'D_LLV'),(N'Admin',N'D_KHO'),(N'Admin',N'D_NV'),(N'Admin',N'BOOK'),(N'Admin',N'PAY'),(N'Admin',N'S_KH'),(N'Admin',N'S_KM'),(N'Admin',N'S_KHO'),(N'Admin',N'ST_DT'),(N'Admin',N'ST_KH'),(N'Admin',N'ST_DV'),(N'Admin',N'ST_KHO')
+) p(tenChucVu,maQuyen)
+WHERE EXISTS (SELECT 1 FROM dbo.ChucVu cv WHERE cv.tenChucVu=p.tenChucVu)
+  AND NOT EXISTS (SELECT 1 FROM dbo.ChucVuQuyen q WHERE q.tenChucVu=p.tenChucVu AND q.maQuyen=p.maQuyen);
+GO
+
+-- ============================================================================
+-- GỘP TỪ FILE: migration_gia_thuoc_vattu.sql
+-- ============================================================================
+USE QuanLyPhongKhamNhaKhoa;
+GO
+
+IF COL_LENGTH('dbo.THUOC', 'GiaNhap') IS NULL
+    ALTER TABLE dbo.THUOC
+    ADD GiaNhap DECIMAL(18,2) NOT NULL
+        CONSTRAINT DF_THUOC_GiaNhap DEFAULT 0;
+GO
+
+IF COL_LENGTH('dbo.THUOC', 'GiaBan') IS NULL
+    ALTER TABLE dbo.THUOC ADD GiaBan DECIMAL(18,2) NOT NULL CONSTRAINT DF_THUOC_GiaBan DEFAULT 0;
+GO
+
+IF OBJECT_ID(N'dbo.LoThuoc', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.LoThuoc (
+        MaThuoc VARCHAR(20) NOT NULL,
+        SoLo NVARCHAR(50) NOT NULL,
+        HanSuDung DATE NULL,
+        SoLuongTon INT NOT NULL CONSTRAINT DF_LoThuoc_SoLuongTon DEFAULT 0,
+        DonViTinh NVARCHAR(100) NOT NULL CONSTRAINT DF_LoThuoc_DonViTinh DEFAULT N'Đơn vị',
+        GiaNhap DECIMAL(18,2) NOT NULL CONSTRAINT DF_LoThuoc_GiaNhap DEFAULT 0,
+        GiaBan DECIMAL(18,2) NOT NULL CONSTRAINT DF_LoThuoc_GiaBan DEFAULT 0,
+        NhaCungCap NVARCHAR(200) NULL,
+        GhiChu NVARCHAR(500) NULL,
+        NgayTao DATETIME2 NOT NULL CONSTRAINT DF_LoThuoc_NgayTao DEFAULT SYSDATETIME(),
+        CONSTRAINT PK_LoThuoc PRIMARY KEY (MaThuoc, SoLo),
+        CONSTRAINT FK_LoThuoc_THUOC FOREIGN KEY (MaThuoc) REFERENCES dbo.THUOC(MaThuoc),
+        CONSTRAINT CK_LoThuoc_Gia CHECK (SoLuongTon >= 0 AND GiaNhap >= 0 AND GiaBan >= 0)
+    );
+END;
+GO
+
+-- Cho phép chỉ định lấy cao răng không gắn với một răng cụ thể trên CSDL đã có.
+IF OBJECT_ID(N'dbo.ChiTietChiDinh', N'U') IS NOT NULL
+   AND COL_LENGTH(N'dbo.ChiTietChiDinh', N'maRang') IS NOT NULL
+BEGIN
+    ALTER TABLE dbo.ChiTietChiDinh ALTER COLUMN maRang INT NULL;
+END;
+GO
+
+IF OBJECT_ID(N'dbo.ChiTietChiDinhVatTu', N'U') IS NULL
+   AND OBJECT_ID(N'dbo.ChiTietChiDinh', N'U') IS NOT NULL
+   AND OBJECT_ID(N'dbo.VatTu', N'U') IS NOT NULL
+BEGIN
+    CREATE TABLE dbo.ChiTietChiDinhVatTu (
+        maChiDinh INT NOT NULL,
+        maVatTu VARCHAR(20) NOT NULL,
+        soLuong INT NOT NULL,
+        donGia DECIMAL(18,2) NOT NULL,
+        CONSTRAINT PK_ChiTietChiDinhVatTu PRIMARY KEY (maChiDinh, maVatTu),
+        CONSTRAINT FK_ChiTietChiDinhVatTu_ChiDinh FOREIGN KEY (maChiDinh) REFERENCES dbo.ChiTietChiDinh(maChiDinh) ON DELETE CASCADE,
+        CONSTRAINT FK_ChiTietChiDinhVatTu_VatTu FOREIGN KEY (maVatTu) REFERENCES dbo.VatTu(maVatTu),
+        CONSTRAINT CK_ChiTietChiDinhVatTu_SoLuong CHECK (soLuong > 0 AND donGia >= 0)
+    );
+END;
+GO
+
+IF OBJECT_ID(N'dbo.ChiTietHoaDonDichVu', N'U') IS NULL
+   AND OBJECT_ID(N'dbo.HoaDon', N'U') IS NOT NULL
+   AND OBJECT_ID(N'dbo.DichVu', N'U') IS NOT NULL
+BEGIN
+    CREATE TABLE dbo.ChiTietHoaDonDichVu (
+        maHoaDon VARCHAR(20) NOT NULL,
+        maDichVu VARCHAR(20) NOT NULL,
+        soLuong INT NOT NULL,
+        donGia DECIMAL(18,2) NOT NULL,
+        CONSTRAINT PK_ChiTietHoaDonDichVu PRIMARY KEY (maHoaDon,maDichVu),
+        CONSTRAINT FK_ChiTietHoaDonDichVu_HoaDon FOREIGN KEY (maHoaDon) REFERENCES dbo.HoaDon(maHoaDon),
+        CONSTRAINT FK_ChiTietHoaDonDichVu_DichVu FOREIGN KEY (maDichVu) REFERENCES dbo.DichVu(maDichVu),
+        CONSTRAINT CK_ChiTietHoaDonDichVu_SoLuong CHECK (soLuong>0 AND donGia>=0)
+    );
+END;
+GO
+
+
+-- Giá mẫu cho danh mục thuốc được đóng gói sẵn; chỉ lấp giá còn 0 để không ghi đè giá phòng khám đã nhập.
+UPDATE dbo.THUOC SET GiaNhap=CASE WHEN GiaNhap=0 THEN 700 ELSE GiaNhap END, GiaBan=1000 WHERE MaThuoc='TH001' AND GiaBan=0;
+UPDATE dbo.THUOC SET GiaNhap=CASE WHEN GiaNhap=0 THEN 200 ELSE GiaNhap END, GiaBan=300 WHERE MaThuoc='TH002' AND GiaBan=0;
+UPDATE dbo.THUOC SET GiaNhap=CASE WHEN GiaNhap=0 THEN 8000 ELSE GiaNhap END, GiaBan=11000 WHERE MaThuoc='TH003' AND GiaBan=0;
+UPDATE dbo.THUOC SET GiaNhap=CASE WHEN GiaNhap=0 THEN 350 ELSE GiaNhap END, GiaBan=500 WHERE MaThuoc='TH004' AND GiaBan=0;
+UPDATE dbo.THUOC SET GiaNhap=CASE WHEN GiaNhap=0 THEN 420 ELSE GiaNhap END, GiaBan=600 WHERE MaThuoc='TH005' AND GiaBan=0;
+UPDATE dbo.THUOC SET GiaNhap=CASE WHEN GiaNhap=0 THEN 110000 ELSE GiaNhap END, GiaBan=142000 WHERE MaThuoc='TH006' AND GiaBan=0;
+UPDATE dbo.THUOC SET GiaNhap=CASE WHEN GiaNhap=0 THEN 35000 ELSE GiaNhap END, GiaBan=45000 WHERE MaThuoc='TH007' AND GiaBan=0;
+UPDATE dbo.THUOC SET GiaNhap=CASE WHEN GiaNhap=0 THEN 100 ELSE GiaNhap END, GiaBan=150 WHERE MaThuoc='TH008' AND GiaBan=0;
+UPDATE dbo.THUOC SET GiaNhap=CASE WHEN GiaNhap=0 THEN 9000 ELSE GiaNhap END, GiaBan=12000 WHERE MaThuoc='TH009' AND GiaBan=0;
+UPDATE dbo.THUOC SET GiaNhap=CASE WHEN GiaNhap=0 THEN 22000 ELSE GiaNhap END, GiaBan=30000 WHERE MaThuoc='TH010' AND GiaBan=0;
+GO
+
+IF COL_LENGTH('dbo.VatTu', 'giaBan') IS NULL
+    ALTER TABLE dbo.VatTu
+    ADD giaBan DECIMAL(18,2) NOT NULL
+        CONSTRAINT DF_VatTu_giaBan DEFAULT 0;
+GO
+
+IF COL_LENGTH('dbo.VatTu', 'giaNhap') IS NULL
+    ALTER TABLE dbo.VatTu
+    ADD giaNhap DECIMAL(18,2) NOT NULL
+        CONSTRAINT DF_VatTu_giaNhap DEFAULT 0;
+GO
+
+IF OBJECT_ID(N'dbo.ChiTietHoaDonThuoc', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.ChiTietHoaDonThuoc (
+        maHoaDon VARCHAR(20) NOT NULL,
+        maThuoc VARCHAR(20) NOT NULL,
+        soLuong INT NOT NULL,
+        donGiaBan DECIMAL(18,2) NOT NULL,
+        donGiaNhap DECIMAL(18,2) NOT NULL,
+        CONSTRAINT PK_ChiTietHoaDonThuoc PRIMARY KEY (maHoaDon, maThuoc),
+        CONSTRAINT FK_ChiTietHoaDonThuoc_HoaDon FOREIGN KEY (maHoaDon) REFERENCES dbo.HoaDon(maHoaDon),
+        CONSTRAINT FK_ChiTietHoaDonThuoc_THUOC FOREIGN KEY (maThuoc) REFERENCES dbo.THUOC(MaThuoc)
+    );
+END;
+GO
+
+-- Đồng bộ một số lô mẫu đang có trong màn hình kho vào CSDL mới nâng cấp.
+IF NOT EXISTS (SELECT 1 FROM dbo.LoThuoc WHERE MaThuoc='TH001' AND SoLo=N'A101')
+    INSERT dbo.LoThuoc (MaThuoc,SoLo,HanSuDung,SoLuongTon,DonViTinh,GiaNhap,GiaBan,NhaCungCap,GhiChu)
+    SELECT 'TH001',N'A101',DATEADD(DAY,400,CAST(GETDATE() AS DATE)),1200,N'Viên',GiaNhap,GiaBan,N'Công ty Dược phẩm ABC',N'Lô mẫu' FROM dbo.THUOC WHERE MaThuoc='TH001';
+IF NOT EXISTS (SELECT 1 FROM dbo.LoThuoc WHERE MaThuoc='TH001' AND SoLo=N'A102')
+    INSERT dbo.LoThuoc (MaThuoc,SoLo,HanSuDung,SoLuongTon,DonViTinh,GiaNhap,GiaBan,NhaCungCap,GhiChu)
+    SELECT 'TH001',N'A102',DATEADD(DAY,20,CAST(GETDATE() AS DATE)),100,N'Viên',GiaNhap,GiaBan,N'Công ty Dược phẩm ABC',N'Lô mẫu' FROM dbo.THUOC WHERE MaThuoc='TH001';
+IF NOT EXISTS (SELECT 1 FROM dbo.LoThuoc WHERE MaThuoc='TH002' AND SoLo=N'MT2301')
+    INSERT dbo.LoThuoc (MaThuoc,SoLo,HanSuDung,SoLuongTon,DonViTinh,GiaNhap,GiaBan,NhaCungCap,GhiChu)
+    SELECT 'TH002',N'MT2301',DATEADD(DAY,300,CAST(GETDATE() AS DATE)),120,N'Viên',GiaNhap,GiaBan,N'Công ty Dược phẩm ABC',N'Lô mẫu' FROM dbo.THUOC WHERE MaThuoc='TH002';
+IF NOT EXISTS (SELECT 1 FROM dbo.LoThuoc WHERE MaThuoc='TH004' AND SoLo=N'PA0907')
+    INSERT dbo.LoThuoc (MaThuoc,SoLo,HanSuDung,SoLuongTon,DonViTinh,GiaNhap,GiaBan,NhaCungCap,GhiChu)
+    SELECT 'TH004',N'PA0907',DATEADD(DAY,-10,CAST(GETDATE() AS DATE)),40,N'Viên',GiaNhap,GiaBan,N'Công ty Dược phẩm XYZ',N'Lô mẫu hết hạn' FROM dbo.THUOC WHERE MaThuoc='TH004';
+IF NOT EXISTS (SELECT 1 FROM dbo.LoThuoc WHERE MaThuoc='TH004' AND SoLo=N'PA1105')
+    INSERT dbo.LoThuoc (MaThuoc,SoLo,HanSuDung,SoLuongTon,DonViTinh,GiaNhap,GiaBan,NhaCungCap,GhiChu)
+    SELECT 'TH004',N'PA1105',DATEADD(DAY,500,CAST(GETDATE() AS DATE)),500,N'Viên',GiaNhap,GiaBan,N'Công ty Dược phẩm XYZ',N'Lô mẫu' FROM dbo.THUOC WHERE MaThuoc='TH004';
+
+IF OBJECT_ID(N'dbo.TR_PhieuThanhToan_CongDiemKhachHang',N'TR') IS NOT NULL
+    DROP TRIGGER dbo.TR_PhieuThanhToan_CongDiemKhachHang;
+GO
+
+CREATE TRIGGER dbo.TR_PhieuThanhToan_CongDiemKhachHang
+ON dbo.PhieuThanhToan
+AFTER INSERT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    DECLARE @HoaDonDuocCong TABLE(maBenhAn VARCHAR(20),maKhachHang VARCHAR(20),tongTienTruocGiam DECIMAL(18,2));
+    ;WITH BenhAnLienQuan AS (
+        SELECT DISTINCT h.maBenhAn FROM inserted i JOIN dbo.HoaDon h ON h.maHoaDon=i.maHoaDon WHERE h.maBenhAn IS NOT NULL
+    ), TinhTrangHoaDon AS (
+        SELECT h.maHoaDon,h.maBenhAn,h.maKhachHang,h.tongThanhToan,h.tongTienTruocGiam,ISNULL(SUM(p.daThanhToan),0) daThu
+        FROM dbo.HoaDon h JOIN BenhAnLienQuan b ON b.maBenhAn=h.maBenhAn
+        LEFT JOIN dbo.PhieuThanhToan p ON p.maHoaDon=h.maHoaDon
+        GROUP BY h.maHoaDon,h.maBenhAn,h.maKhachHang,h.tongThanhToan,h.tongTienTruocGiam
+    ), BenhAnDaThanhToan AS (
+        SELECT maBenhAn FROM TinhTrangHoaDon GROUP BY maBenhAn
+        HAVING MIN(CASE WHEN daThu>=tongThanhToan THEN 1 ELSE 0 END)=1
+    )
+    UPDATE h SET diemDaCong=1
+    OUTPUT inserted.maBenhAn,inserted.maKhachHang,inserted.tongTienTruocGiam
+    INTO @HoaDonDuocCong(maBenhAn,maKhachHang,tongTienTruocGiam)
+    FROM dbo.HoaDon h WITH (UPDLOCK,ROWLOCK)
+    JOIN BenhAnDaThanhToan b ON b.maBenhAn=h.maBenhAn
+    WHERE h.diemDaCong=0;
+
+    IF EXISTS(SELECT 1 FROM @HoaDonDuocCong WHERE tongTienTruocGiam>0)
+    BEGIN
+        EXEC sys.sp_set_session_context @key=N'capNhatDiemTuThanhToan',@value=1;
+        UPDATE kh SET diemTichLuy=kh.diemTichLuy+d.diemCong
+        FROM dbo.KhachHang kh
+        JOIN (SELECT maKhachHang,CONVERT(INT,FLOOR(SUM(tongTienTruocGiam)/50000.0)) diemCong
+              FROM @HoaDonDuocCong GROUP BY maKhachHang) d ON d.maKhachHang=kh.maKhachHang;
+        EXEC sys.sp_set_session_context @key=N'capNhatDiemTuThanhToan',@value=NULL;
+    END
+END;
+GO
+
+-- ============================================================================
+-- GỘP TỪ FILE: migration_hang_thanh_vien_tich_diem.sql
+-- ============================================================================
+-- Nâng cấp CSDL hiện có, không xóa dữ liệu.
+USE QuanLyPhongKhamNhaKhoa;
+GO
+
+UPDATE dbo.KhachHang SET diemTichLuy = 0 WHERE diemTichLuy IS NULL OR diemTichLuy < 0;
+IF EXISTS (SELECT 1 FROM sys.columns WHERE object_id=OBJECT_ID(N'dbo.KhachHang') AND name=N'diemTichLuy' AND is_nullable=1)
+    ALTER TABLE dbo.KhachHang ALTER COLUMN diemTichLuy INT NOT NULL;
+IF NOT EXISTS (
+    SELECT 1 FROM sys.default_constraints
+    WHERE parent_object_id = OBJECT_ID(N'dbo.KhachHang')
+      AND parent_column_id = COLUMNPROPERTY(OBJECT_ID(N'dbo.KhachHang'), N'diemTichLuy', 'ColumnId')
+)
+    ALTER TABLE dbo.KhachHang ADD CONSTRAINT DF_KhachHang_diemTichLuy DEFAULT 0 FOR diemTichLuy;
+IF COL_LENGTH(N'dbo.KhachHang', N'hangThanhVien') IS NULL
+    ALTER TABLE dbo.KhachHang ADD hangThanhVien AS (CASE
+        WHEN diemTichLuy >= 200 THEN N'Vàng'
+        WHEN diemTichLuy >= 100 THEN N'Bạc'
+        WHEN diemTichLuy >= 50 THEN N'Đồng'
+        ELSE N'Thành viên'
+    END) PERSISTED;
+GO
+
+IF COL_LENGTH(N'dbo.HoaDon', N'tongTienTruocGiam') IS NULL
+    ALTER TABLE dbo.HoaDon ADD tongTienTruocGiam DECIMAL(18,2) NOT NULL CONSTRAINT DF_HoaDon_tongTienTruocGiam DEFAULT 0;
+IF COL_LENGTH(N'dbo.HoaDon', N'giamHangThanhVien') IS NULL
+    ALTER TABLE dbo.HoaDon ADD giamHangThanhVien DECIMAL(18,2) NOT NULL CONSTRAINT DF_HoaDon_giamHangThanhVien DEFAULT 0;
+IF COL_LENGTH(N'dbo.HoaDon', N'giamKhuyenMai') IS NULL
+    ALTER TABLE dbo.HoaDon ADD giamKhuyenMai DECIMAL(18,2) NOT NULL CONSTRAINT DF_HoaDon_giamKhuyenMai DEFAULT 0;
+IF COL_LENGTH(N'dbo.HoaDon', N'tongThanhToan') IS NULL
+    ALTER TABLE dbo.HoaDon ADD tongThanhToan DECIMAL(18,2) NOT NULL CONSTRAINT DF_HoaDon_tongThanhToan DEFAULT 0;
+IF COL_LENGTH(N'dbo.HoaDon', N'diemDaCong') IS NULL
+    ALTER TABLE dbo.HoaDon ADD diemDaCong BIT NOT NULL CONSTRAINT DF_HoaDon_diemDaCong DEFAULT 0;
+GO
+
+-- Không cộng bù hoặc cộng lặp cho các hóa đơn đã thanh toán trước khi nâng cấp.
+UPDATE h SET diemDaCong = 1
+FROM dbo.HoaDon h
+WHERE EXISTS (SELECT 1 FROM dbo.PhieuThanhToan p WHERE p.maHoaDon=h.maHoaDon AND p.daThanhToan>0);
+GO
+
+IF OBJECT_ID(N'dbo.TR_KhachHang_BaoVeDiemTichLuy', N'TR') IS NOT NULL
+    DROP TRIGGER dbo.TR_KhachHang_BaoVeDiemTichLuy;
+GO
+CREATE TRIGGER dbo.TR_KhachHang_BaoVeDiemTichLuy
+ON dbo.KhachHang
+AFTER UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF UPDATE(diemTichLuy)
+       AND ISNULL(TRY_CONVERT(INT, SESSION_CONTEXT(N'capNhatDiemTuThanhToan')), 0) <> 1
+       AND EXISTS (
+           SELECT 1 FROM inserted i
+           JOIN deleted d ON d.maKhachHang=i.maKhachHang
+           WHERE ISNULL(i.diemTichLuy,0)<>ISNULL(d.diemTichLuy,0)
+       )
+    BEGIN
+        ;THROW 51001, N'Điểm tích lũy chỉ được cộng tự động khi thanh toán hóa đơn.', 1;
+    END
+END;
+GO
+
+IF OBJECT_ID(N'dbo.TR_PhieuThanhToan_CongDiemKhachHang', N'TR') IS NOT NULL
+    DROP TRIGGER dbo.TR_PhieuThanhToan_CongDiemKhachHang;
+GO
+CREATE TRIGGER dbo.TR_PhieuThanhToan_CongDiemKhachHang
+ON dbo.PhieuThanhToan
+AFTER INSERT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    DECLARE @HoaDonDuocCong TABLE (
+        maHoaDon VARCHAR(20) PRIMARY KEY,
+        maKhachHang VARCHAR(20),
+        diemCong INT
+    );
+
+    ;WITH HoaDonDaThanhToan AS (
+        SELECT h.maHoaDon
+        FROM dbo.HoaDon h
+        JOIN (SELECT DISTINCT maHoaDon FROM inserted WHERE maHoaDon IS NOT NULL) i ON i.maHoaDon=h.maHoaDon
+        JOIN dbo.PhieuThanhToan p ON p.maHoaDon=h.maHoaDon
+        WHERE h.maKhachHang IS NOT NULL
+        GROUP BY h.maHoaDon, h.tongThanhToan
+        HAVING SUM(ISNULL(p.daThanhToan,0)) > 0
+           AND SUM(ISNULL(p.daThanhToan,0)) >= h.tongThanhToan
+    )
+    UPDATE h
+    SET diemDaCong=1
+    OUTPUT inserted.maHoaDon, inserted.maKhachHang,
+           CONVERT(INT, FLOOR(inserted.tongTienTruocGiam / 50000.0))
+    INTO @HoaDonDuocCong(maHoaDon,maKhachHang,diemCong)
+    FROM dbo.HoaDon h WITH (UPDLOCK, ROWLOCK)
+    JOIN HoaDonDaThanhToan d ON d.maHoaDon=h.maHoaDon
+    WHERE h.diemDaCong=0;
+
+    IF EXISTS (SELECT 1 FROM @HoaDonDuocCong WHERE diemCong>0)
+    BEGIN
+        EXEC sys.sp_set_session_context @key=N'capNhatDiemTuThanhToan', @value=1;
+        UPDATE kh
+        SET diemTichLuy=kh.diemTichLuy+d.diemCong
+        FROM dbo.KhachHang kh
+        JOIN (
+            SELECT maKhachHang,SUM(diemCong) AS diemCong
+            FROM @HoaDonDuocCong WHERE diemCong>0
+            GROUP BY maKhachHang
+        ) d ON d.maKhachHang=kh.maKhachHang;
+        EXEC sys.sp_set_session_context @key=N'capNhatDiemTuThanhToan', @value=NULL;
+    END
+END;
+GO
+
+-- ============================================================================
+-- GỘP TỪ FILE: migration_kham_khong_can_chon_rang.sql
+-- ============================================================================
+USE QuanLyPhongKhamNhaKhoa;
+GO
+
+-- Cho phép lưu tình trạng khám tổng quát không gắn với một răng cụ thể.
+ALTER TABLE dbo.ChiTietKhamRang ALTER COLUMN maRang INT NULL;
+GO
+
+IF OBJECT_ID(N'dbo.DanhMucTinhTrangRang', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.DanhMucTinhTrangRang (
+        maTinhTrang VARCHAR(10) NOT NULL PRIMARY KEY,
+        tenTinhTrang NVARCHAR(100) NOT NULL UNIQUE,
+        trangThai BIT NOT NULL CONSTRAINT DF_DanhMucTinhTrangRang_trangThai DEFAULT 1
+    );
+END;
+GO
+
+IF NOT EXISTS (SELECT 1 FROM dbo.DanhMucTinhTrangRang)
+    INSERT dbo.DanhMucTinhTrangRang (maTinhTrang, tenTinhTrang) VALUES
+    ('TTR001', N'Bình thường'), ('TTR002', N'Sâu răng'), ('TTR003', N'Viêm nướu'),
+    ('TTR004', N'Mẻ răng'), ('TTR005', N'Mất răng'), ('TTR006', N'Đã điều trị'),
+    ('TTR007', N'Viêm tủy'), ('TTR008', N'Mòn cổ răng'), ('TTR009', N'Răng khôn mọc lệch');
+GO

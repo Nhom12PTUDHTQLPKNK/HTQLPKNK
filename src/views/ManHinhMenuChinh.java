@@ -157,23 +157,6 @@ public class ManHinhMenuChinh extends JFrame {
         gbc.fill = GridBagConstraints.NONE;
         gbc.insets = new Insets(0, 10, 0, 10);
 
-        // Nút Thông báo[cite: 48, 52]
-        JButton btnNotification = new JButton();
-        ImageIcon bellIcon = loadIcon("/img/bell.png", 42, 42);
-        if (bellIcon != null) {
-            btnNotification.setIcon(bellIcon);
-        } else {
-            btnNotification.setText("🔔");
-        }
-        btnNotification.setContentAreaFilled(false);
-        btnNotification.setBorderPainted(false);
-        btnNotification.setFocusPainted(false);
-        btnNotification.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        btnNotification.setToolTipText("Thông báo");
-        btnNotification.addActionListener(e -> {
-            JOptionPane.showMessageDialog(this, "Không có thông báo mới.", "Thông báo", JOptionPane.INFORMATION_MESSAGE);
-        });
-
         // Popup Menu cho nhân viên[cite: 48, 52]
         JPopupMenu userMenu = new JPopupMenu();
         userMenu.setBackground(MENU_BG);
@@ -230,14 +213,10 @@ public class ManHinhMenuChinh extends JFrame {
         userBadge.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         userBadge.setBorder(new EmptyBorder(4, 4, 4, 4));
 
-        JLabel lblUserAvatar = new JLabel();
-        lblUserAvatar.setIcon(loadIcon("/img/staff.png", 27, 27));
-
-        JLabel lblUserName = new JLabel(displayName + " (" + userRole.toString() + ") ▾");
+        JLabel lblUserName = new JLabel(displayName + " (" + userRole.toString() + ")");
         lblUserName.setFont(new Font("Segoe UI", Font.BOLD, 13));
         lblUserName.setForeground(Color.WHITE);
 
-        userBadge.add(lblUserAvatar);
         userBadge.add(lblUserName);
 
         userBadge.addMouseListener(new java.awt.event.MouseAdapter() {
@@ -247,8 +226,7 @@ public class ManHinhMenuChinh extends JFrame {
             }
         });
 
-        gbc.gridx = 1; rightHeaderPanel.add(btnNotification, gbc);
-        gbc.gridx = 2; gbc.insets = new Insets(0, 0, 0, 0);
+        gbc.gridx = 1; gbc.insets = new Insets(0, 0, 0, 0);
         rightHeaderPanel.add(userBadge, gbc);
 
         headerBar.add(logoPanel, BorderLayout.WEST);
@@ -267,7 +245,7 @@ public class ManHinhMenuChinh extends JFrame {
         addComponentListener(new java.awt.event.ComponentAdapter() {
             @Override public void componentResized(java.awt.event.ComponentEvent e) {
                 adaptHeader(getWidth(), menuBar, headerBar, roleMenuContainer, logoPanel,
-                        lblLogoIcon, lblLogoText, lblSubLogo, btnNotification, lblUserAvatar, lblUserName);
+                        lblLogoIcon, lblLogoText, lblSubLogo, lblUserName);
             }
         });
 
@@ -698,7 +676,7 @@ public class ManHinhMenuChinh extends JFrame {
 
     private void adaptHeader(int width, JMenuBar menuBar, JPanel headerBar, JPanel centerContainer,
                              JPanel logoPanel, JLabel logoIcon, JLabel logoText, JLabel subLogo,
-                             JButton notification, JLabel userAvatar, JLabel userName) {
+                             JLabel userName) {
         double scale = Math.max(0.70, Math.min(1.15, width / 1400.0));
         int fontSize = Math.max(11, (int) Math.round(16 * scale));
         int menuIconSize = Math.max(15, (int) Math.round(22 * scale));
@@ -724,10 +702,6 @@ public class ManHinhMenuChinh extends JFrame {
                 Math.max(17, (int) Math.round(25 * scale))));
         subLogo.setFont(new Font("Segoe UI", Font.PLAIN,
                 Math.max(9, (int) Math.round(11 * scale))));
-        notification.setIcon(loadIcon("/img/bell.png", Math.max(30, (int) Math.round(42 * scale)),
-                Math.max(30, (int) Math.round(42 * scale))));
-        userAvatar.setIcon(loadIcon("/img/staff.png", Math.max(19, (int) Math.round(25 * scale)),
-                Math.max(19, (int) Math.round(25 * scale))));
         userName.setFont(new Font("Segoe UI", Font.BOLD,
                 Math.max(9, (int) Math.round(11 * scale))));
         int verticalInset = Math.max(8, (int) Math.round(20 * scale));

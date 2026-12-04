@@ -4,7 +4,7 @@ package models.entity;
 public class ChiTietKhamRang {
 
     private int maChiTietKham;
-    private String maBenhAn;
+    private HoSoBenhAn benhAn;
     private int maRang;
     private String tinhTrang;
     private String mucDo;
@@ -22,7 +22,7 @@ public class ChiTietKhamRang {
             String trieuChung, String chanDoan, String ghiChu) {
 
         this.maChiTietKham = maChiTietKham;
-        this.maBenhAn = maBenhAn;
+        setMaBenhAn(maBenhAn);
         this.maRang = maRang;
         this.tinhTrang = tinhTrang;
         this.mucDo = mucDo;
@@ -36,7 +36,7 @@ public class ChiTietKhamRang {
             String tinhTrang, String mucDo,
             String trieuChung, String chanDoan, String ghiChu) {
 
-        this.maBenhAn = maBenhAn;
+        setMaBenhAn(maBenhAn);
         this.maRang = maRang;
         this.tinhTrang = tinhTrang;
         this.mucDo = mucDo;
@@ -53,13 +53,15 @@ public class ChiTietKhamRang {
         this.maChiTietKham = maChiTietKham;
     }
 
-    public String getMaBenhAn() {
-        return maBenhAn;
-    }
+    public String getMaBenhAn() { return benhAn == null ? null : benhAn.getMaBenhAn(); }
 
     public void setMaBenhAn(String maBenhAn) {
-        this.maBenhAn = maBenhAn;
+        if (maBenhAn == null) { this.benhAn = null; return; }
+        if (this.benhAn == null) this.benhAn = new HoSoBenhAn();
+        this.benhAn.setMaBenhAn(maBenhAn);
     }
+    public HoSoBenhAn getBenhAn() { return benhAn; }
+    public void setBenhAn(HoSoBenhAn benhAn) { this.benhAn = benhAn; }
 
     public int getMaRang() {
         return maRang;
@@ -113,7 +115,7 @@ public class ChiTietKhamRang {
     public String toString() {
         return "ChiTietKhamRang{" +
                 "maChiTietKham=" + maChiTietKham +
-                ", maBenhAn='" + maBenhAn + '\'' +
+                ", maBenhAn='" + getMaBenhAn() + '\'' +
                 ", maRang=" + maRang +
                 ", tinhTrang='" + tinhTrang + '\'' +
                 ", mucDo='" + mucDo + '\'' +

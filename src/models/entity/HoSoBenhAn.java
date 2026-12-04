@@ -7,8 +7,8 @@ import java.util.Date;
  */
 public class HoSoBenhAn {
     private String maBenhAn;
-    private String maKhachHang;
-    private String maNhanVien;
+    private KhachHang khachHang;
+    private NhanVien nhanVien;
     private String tenNhanVien;
     private Date ngayKham;
     private String ketQuaKham;
@@ -19,8 +19,8 @@ public class HoSoBenhAn {
 
     public HoSoBenhAn(String maBenhAn, String maKhachHang, String maNhanVien, Date ngayKham, String ketQuaKham, String chuanDoan, String trangThai) {
         this.maBenhAn = maBenhAn;
-        this.maKhachHang = maKhachHang;
-        this.maNhanVien = maNhanVien;
+        setMaKhachHang(maKhachHang);
+        setMaNhanVien(maNhanVien);
         this.ngayKham = ngayKham;
         this.ketQuaKham = ketQuaKham;
         this.chuanDoan = chuanDoan;
@@ -30,11 +30,23 @@ public class HoSoBenhAn {
     public String getMaBenhAn() { return maBenhAn; }
     public void setMaBenhAn(String maBenhAn) { this.maBenhAn = maBenhAn; }
 
-    public String getMaKhachHang() { return maKhachHang; }
-    public void setMaKhachHang(String maKhachHang) { this.maKhachHang = maKhachHang; }
+    public String getMaKhachHang() { return khachHang == null ? null : khachHang.getMaKhachHang(); }
+    public void setMaKhachHang(String maKhachHang) {
+        if (maKhachHang == null) { this.khachHang = null; return; }
+        if (this.khachHang == null) this.khachHang = new KhachHang();
+        this.khachHang.setMaKhachHang(maKhachHang);
+    }
+    public KhachHang getKhachHang() { return khachHang; }
+    public void setKhachHang(KhachHang khachHang) { this.khachHang = khachHang; }
 
-    public String getMaNhanVien() { return maNhanVien; }
-    public void setMaNhanVien(String maNhanVien) { this.maNhanVien = maNhanVien; }
+    public String getMaNhanVien() { return nhanVien == null ? null : nhanVien.getMaNhanVien(); }
+    public void setMaNhanVien(String maNhanVien) {
+        if (maNhanVien == null) { this.nhanVien = null; return; }
+        if (this.nhanVien == null) this.nhanVien = new NhanVien();
+        this.nhanVien.setMaNhanVien(maNhanVien);
+    }
+    public NhanVien getNhanVien() { return nhanVien; }
+    public void setNhanVien(NhanVien nhanVien) { this.nhanVien = nhanVien; }
 
     public String getTenNhanVien() { return tenNhanVien; }
     public void setTenNhanVien(String tenNhanVien) { this.tenNhanVien = tenNhanVien; }
@@ -55,7 +67,7 @@ public class HoSoBenhAn {
     public String toString() {
         return "HoSoBenhAn{" +
                 "maBenhAn='" + maBenhAn + '\'' +
-                ", maKhachHang='" + maKhachHang + '\'' +
+                ", maKhachHang='" + getMaKhachHang() + '\'' +
                 ", ngayKham=" + ngayKham +
                 ", chuanDoan='" + chuanDoan + '\'' +
                 ", trangThai='" + trangThai + '\'' +
