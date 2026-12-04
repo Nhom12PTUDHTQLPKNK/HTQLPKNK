@@ -308,9 +308,9 @@ public class ManHinhDatLichHen extends JPanel {
 
         headerCard.setOpaque(false);
         headerCard.setLayout(new BorderLayout());
-        headerCard.setBorder(new EmptyBorder(15, 20, 15, 20));
-        headerCard.setPreferredSize(new Dimension(0, 110));
-        headerCard.setMinimumSize(new Dimension(0, 110));
+        headerCard.setBorder(new EmptyBorder(12, 20, 12, 20));
+        headerCard.setPreferredSize(new Dimension(0, 88));
+        headerCard.setMinimumSize(new Dimension(0, 88));
 
         JPanel leftPanel = new JPanel(
                 new FlowLayout(FlowLayout.LEFT, 15, 0)

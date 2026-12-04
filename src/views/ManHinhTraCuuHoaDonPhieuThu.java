@@ -266,8 +266,8 @@ public class ManHinhTraCuuHoaDonPhieuThu extends JPanel {
 
             headerPanel.setOpaque(false);
             headerPanel.setLayout(new BorderLayout(12, 0));
-            headerPanel.setBorder(new EmptyBorder(12, 18, 12, 18));
-            headerPanel.setPreferredSize(new Dimension(0, 88));
+            headerPanel.setBorder(new EmptyBorder(10, 18, 10, 18));
+            headerPanel.setPreferredSize(new Dimension(0, 70));
 
             JPanel leftPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 0));
             leftPanel.setOpaque(false);

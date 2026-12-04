@@ -95,6 +95,67 @@ public class ManHinhSoDoRangChuan extends JPanel {
         applyFilter();
     }
 
+    public JPanel createWorkspaceScreen() {
+        JPanel workspace = new JPanel(new BorderLayout(0, 10));
+        workspace.setBackground(BG);
+
+        CardLayout pages = new CardLayout();
+        JPanel pagePanel = new JPanel(pages);
+        pagePanel.setBackground(BG);
+        pagePanel.add(this, "DENTAL_CHART_VIEW");
+        pagePanel.add(ManHinhDanhMucThuoc.createToothConditionManagementScreen(), "TOOTH_CONDITIONS");
+
+        JPanel menuWrapper = new JPanel(new BorderLayout());
+        menuWrapper.setOpaque(false);
+        menuWrapper.setBorder(new EmptyBorder(10, 14, 0, 14));
+
+        JPanel menu = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 8));
+        menu.setBackground(Color.WHITE);
+        menu.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(BORDER),
+                new EmptyBorder(4, 10, 4, 10)));
+
+        JButton chartButton = createWorkspaceTabButton("Sơ đồ răng");
+        JButton conditionButton = createWorkspaceTabButton("Tình trạng răng");
+        chartButton.addActionListener(e -> {
+            pages.show(pagePanel, "DENTAL_CHART_VIEW");
+            setWorkspaceMenuActive(chartButton, conditionButton);
+        });
+        conditionButton.addActionListener(e -> {
+            pages.show(pagePanel, "TOOTH_CONDITIONS");
+            setWorkspaceMenuActive(conditionButton, chartButton);
+        });
+        menu.add(chartButton);
+        menu.add(conditionButton);
+        menuWrapper.add(menu, BorderLayout.CENTER);
+
+        workspace.add(menuWrapper, BorderLayout.NORTH);
+        workspace.add(pagePanel, BorderLayout.CENTER);
+        setWorkspaceMenuActive(chartButton, conditionButton);
+        return workspace;
+    }
+
+    private JButton createWorkspaceTabButton(String text) {
+        JButton button = new JButton(text);
+        button.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        button.setForeground(NAVY);
+        button.setBackground(Color.WHITE);
+        button.setFocusPainted(false);
+        button.setOpaque(true);
+        button.setBorderPainted(false);
+        button.setRolloverEnabled(true);
+        button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        button.setBorder(BorderFactory.createEmptyBorder(9, 14, 9, 14));
+        return button;
+    }
+
+    private void setWorkspaceMenuActive(JButton active, JButton inactive) {
+        active.setBackground(BLUE);
+        active.setForeground(Color.WHITE);
+        inactive.setBackground(Color.WHITE);
+        inactive.setForeground(NAVY);
+    }
+
     // ================= LOAD DỮ LIỆU TỪ SQL SERVER =================
     private void loadTeethFromDatabase() {
         teeth.clear();

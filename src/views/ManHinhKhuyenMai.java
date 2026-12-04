@@ -91,8 +91,8 @@ public class ManHinhKhuyenMai extends JPanel {
 
         headerCard.setOpaque(false);
         headerCard.setLayout(new BorderLayout());
-        headerCard.setBorder(new EmptyBorder(22, 28, 22, 28));
-        headerCard.setPreferredSize(new Dimension(0, 110));
+        headerCard.setBorder(new EmptyBorder(18, 28, 18, 28));
+        headerCard.setPreferredSize(new Dimension(0, 88));
 
         JPanel titleBox = new JPanel();
         titleBox.setOpaque(false);

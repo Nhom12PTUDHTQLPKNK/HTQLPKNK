@@ -95,8 +95,8 @@ public class ManHinhKhachHang extends JPanel {
 
         headerCard.setOpaque(false);
         headerCard.setLayout(new BorderLayout(10, 0));
-        headerCard.setBorder(new EmptyBorder(12, 20, 12, 20));
-        headerCard.setPreferredSize(new Dimension(0, 115));
+        headerCard.setBorder(new EmptyBorder(10, 20, 10, 20));
+        headerCard.setPreferredSize(new Dimension(0, 92));
 
         JPanel titleBox = new JPanel(new GridBagLayout());
         titleBox.setOpaque(false);

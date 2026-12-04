@@ -113,8 +113,8 @@ public class ManHinhMenuChinh extends JFrame {
         JPanel headerBar = new JPanel(new BorderLayout());
         headerBar.setOpaque(true);
         headerBar.setBackground(NAVY_BG);
-        headerBar.setBorder(new EmptyBorder(20, 25, 20, 25));
-        headerBar.setPreferredSize(new Dimension(0, 105));
+        headerBar.setBorder(new EmptyBorder(16, 20, 16, 20));
+        headerBar.setPreferredSize(new Dimension(0, 84));
 
         // Phần Logo bên trái[cite: 48, 52]
         JPanel logoPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
@@ -293,7 +293,7 @@ public class ManHinhMenuChinh extends JFrame {
         mainContentPanel.add(new ManHinhBaoCaoDichVuNhaSi(), CARD_REPORT_SERVICE);
         mainContentPanel.add(new ManHinhBaoCaoNhapXuatKho(), CARD_REPORT_WAREHOUSE);
 
-        mainContentPanel.add(new ManHinhSoDoRangChuan(), CARD_DENTAL_CHART);
+        mainContentPanel.add(new ManHinhSoDoRangChuan().createWorkspaceScreen(), CARD_DENTAL_CHART);
         ManHinhDanhMucThuoc medicineCatalogPanel = new ManHinhDanhMucThuoc();
         mainContentPanel.add(medicineCatalogPanel.createWorkspaceScreen(), CARD_MEDICINES);
         mainContentPanel.add(new ManHinhDanhMucVatTu(), CARD_SUPPLIES);
@@ -696,18 +696,18 @@ public class ManHinhMenuChinh extends JFrame {
             Object iconPath = menu.getClientProperty("sourceIconPath");
             if (iconPath instanceof String) menu.setIcon(loadIcon((String) iconPath, menuIconSize, menuIconSize));
         }
-        logoIcon.setIcon(loadIcon("/img/logo1.png", Math.max(48, (int) Math.round(68 * scale)),
-                Math.max(48, (int) Math.round(68 * scale))));
+        logoIcon.setIcon(loadIcon("/img/logo1.png", Math.max(40, (int) Math.round(54 * scale)),
+                Math.max(40, (int) Math.round(54 * scale))));
         logoText.setFont(new Font("Segoe UI", Font.BOLD,
-                Math.max(17, (int) Math.round(25 * scale))));
+                Math.max(16, (int) Math.round(20 * scale))));
         subLogo.setFont(new Font("Segoe UI", Font.PLAIN,
                 Math.max(9, (int) Math.round(11 * scale))));
         userName.setFont(new Font("Segoe UI", Font.BOLD,
                 Math.max(9, (int) Math.round(11 * scale))));
-        int verticalInset = Math.max(8, (int) Math.round(20 * scale));
-        int horizontalInset = Math.max(10, (int) Math.round(25 * scale));
+        int verticalInset = Math.max(6, (int) Math.round(16 * scale));
+        int horizontalInset = Math.max(8, (int) Math.round(20 * scale));
         headerBar.setBorder(new EmptyBorder(verticalInset, horizontalInset, verticalInset, horizontalInset));
-        headerBar.setPreferredSize(new Dimension(0, (int) Math.round(105 * scale)));
+        headerBar.setPreferredSize(new Dimension(0, (int) Math.round(84 * scale)));
         headerBar.revalidate();
         headerBar.repaint();
     }

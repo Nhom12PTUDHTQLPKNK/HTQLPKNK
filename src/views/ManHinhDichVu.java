@@ -117,8 +117,8 @@ public class ManHinhDichVu extends JPanel {
         };
 
         headerPanel.setOpaque(false);
-        headerPanel.setBorder(new EmptyBorder(20, 24, 20, 24));
-        headerPanel.setPreferredSize(new Dimension(0, 105));
+        headerPanel.setBorder(new EmptyBorder(16, 24, 16, 24));
+        headerPanel.setPreferredSize(new Dimension(0, 84));
 
         // ================= TIÊU ĐỀ =================
         JLabel lblTitle = new JLabel(

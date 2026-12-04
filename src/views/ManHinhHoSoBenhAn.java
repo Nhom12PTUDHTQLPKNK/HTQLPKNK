@@ -80,8 +80,8 @@ public class ManHinhHoSoBenhAn extends JPanel {
             }
         };
         head.setOpaque(false);
-        head.setBorder(new EmptyBorder(18, 22, 18, 22));
-        head.setPreferredSize(new Dimension(0, 96));
+        head.setBorder(new EmptyBorder(14, 22, 14, 22));
+        head.setPreferredSize(new Dimension(0, 77));
 
         JLabel lblTitle = lbl("Quản Lý Hồ Sơ Bệnh Án", F.deriveFont(Font.BOLD, 23f), TEXT);
         JLabel lblFolderIcon = new JLabel(icon("folder.png", 44, 44));

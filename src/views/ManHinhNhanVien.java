@@ -87,8 +87,8 @@ public class ManHinhNhanVien extends JPanel {
         };
 
         head.setOpaque(false);
-        head.setBorder(new EmptyBorder(20, 20, 20, 20));
-        head.setPreferredSize(new Dimension(0, 112));
+        head.setBorder(new EmptyBorder(16, 20, 16, 20));
+        head.setPreferredSize(new Dimension(0, 90));
 
         JPanel txt = new JPanel();
         txt.setOpaque(false);

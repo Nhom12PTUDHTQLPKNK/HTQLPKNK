@@ -67,8 +67,8 @@ public class ManHinhChucVu extends JPanel {
             }
         };
         header.setOpaque(false);
-        header.setBorder(new EmptyBorder(18, 22, 18, 22));
-        header.setPreferredSize(new Dimension(0, 114));
+        header.setBorder(new EmptyBorder(14, 22, 14, 22));
+        header.setPreferredSize(new Dimension(0, 91));
 
         JPanel titles = new JPanel();
         titles.setOpaque(false);

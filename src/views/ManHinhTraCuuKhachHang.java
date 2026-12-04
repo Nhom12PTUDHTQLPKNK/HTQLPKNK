@@ -75,10 +75,10 @@ public class ManHinhTraCuuKhachHang extends JPanel {
             }
         };
         head.setOpaque(false);
-        head.setBorder(new EmptyBorder(20, 20, 20, 20));
+        head.setBorder(new EmptyBorder(16, 20, 16, 20));
         head.setLayout(new BorderLayout());
-        head.setPreferredSize(new Dimension(0, 110));
-        head.setMaximumSize(new Dimension(Integer.MAX_VALUE, 110));
+        head.setPreferredSize(new Dimension(0, 88));
+        head.setMaximumSize(new Dimension(Integer.MAX_VALUE, 88));
 
         JPanel ttl = new JPanel();
         ttl.setOpaque(false);

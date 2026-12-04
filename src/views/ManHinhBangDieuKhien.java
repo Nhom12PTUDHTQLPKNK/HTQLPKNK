@@ -156,14 +156,14 @@ public class ManHinhBangDieuKhien extends JPanel {
      };
 
      // Kích thước banner
-     hero.setPreferredSize(new Dimension(1340, 300));
-     hero.setMinimumSize(new Dimension(0, 300));
-     hero.setMaximumSize(new Dimension(Integer.MAX_VALUE, 300));
+     hero.setPreferredSize(new Dimension(1340, 240));
+     hero.setMinimumSize(new Dimension(0, 240));
+     hero.setMaximumSize(new Dimension(Integer.MAX_VALUE, 240));
      hero.setOpaque(false);
 
      hero.setBorder(BorderFactory.createCompoundBorder(
          BorderFactory.createLineBorder(BORDER_LIGHT),
-         new EmptyBorder(16, 20, 16, 20)
+         new EmptyBorder(13, 16, 13, 16)
      ));
 
      GridBagConstraints c = new GridBagConstraints();
@@ -177,7 +177,7 @@ public class ManHinhBangDieuKhien extends JPanel {
      copy.setLayout(new BoxLayout(copy, BoxLayout.Y_AXIS));
 
      JLabel intro = new JLabel("Chào mừng trở lại với");
-     intro.setFont(new Font("Segoe UI", Font.BOLD, 33));
+     intro.setFont(new Font("Segoe UI", Font.BOLD, 26));
      intro.setForeground(TEXT_DARK);
 
      JLabel name = new JLabel(
@@ -185,19 +185,19 @@ public class ManHinhBangDieuKhien extends JPanel {
          + "<font color='#EF3F83'>DENTAL</font></b></html>"
      );
 
-     name.setFont(new Font("Segoe UI", Font.BOLD, 50));
+     name.setFont(new Font("Segoe UI", Font.BOLD, 40));
 
      JLabel tagline = new JLabel(
          "Hệ thống quản lý phòng khám chuyên nghiệp"
      );
-     tagline.setFont(new Font("Segoe UI", Font.BOLD, 20));
+     tagline.setFont(new Font("Segoe UI", Font.BOLD, 16));
      tagline.setForeground(new Color(60, 82, 119));
 
      JLabel desc = new JLabel(
          "<html>Quản lý lịch hẹn, doanh thu, hồ sơ bệnh án "
          + "và vận hành phòng khám một cách hiệu quả, an toàn.</html>"
      );
-     desc.setFont(new Font("Segoe UI", Font.PLAIN, 18));
+     desc.setFont(new Font("Segoe UI", Font.PLAIN, 14));
      desc.setForeground(MUTED);
 
      // Sắp xếp nội dung
@@ -241,8 +241,8 @@ public class ManHinhBangDieuKhien extends JPanel {
         };
 
         calendarPanel.setOpaque(false);
-        calendarPanel.setBorder(new EmptyBorder(15, 15, 15, 15));
-        calendarPanel.setPreferredSize(new Dimension(560, 260));
+        calendarPanel.setBorder(new EmptyBorder(12, 12, 12, 12));
+        calendarPanel.setPreferredSize(new Dimension(560, 208));
 
         JPanel rightContent = new JPanel(new GridBagLayout());
         rightContent.setOpaque(false);
@@ -255,13 +255,13 @@ public class ManHinhBangDieuKhien extends JPanel {
                 "<html><div style='white-space:nowrap;'>Xin Chào,"
                 + "<br><font color='#EF3F83'>Quản trị viên! 👋</font>"
                 + "</div></html>");
-        greetingLabel.setFont(new Font("Segoe UI", Font.BOLD, 30));
+        greetingLabel.setFont(new Font("Segoe UI", Font.BOLD, 24));
         greetingLabel.setForeground(TEXT_DARK);
 
         JLabel descLabel = new JLabel(
                 "<html>Hệ thống đang hoạt động ổn định"
                 + "<br>với cơ sở dữ liệu SQL Server.</html>");
-        descLabel.setFont(new Font("Segoe UI", Font.PLAIN, 16));
+        descLabel.setFont(new Font("Segoe UI", Font.PLAIN, 13));
         descLabel.setForeground(MUTED);
 
         welcomeSubPanel.add(greetingLabel);
@@ -277,11 +277,11 @@ public class ManHinhBangDieuKhien extends JPanel {
         dayLabelRef.setForeground(MUTED);
 
         dateLabelRef = new JLabel();
-        dateLabelRef.setFont(new Font("Segoe UI", Font.BOLD, 18));
+        dateLabelRef.setFont(new Font("Segoe UI", Font.BOLD, 14));
         dateLabelRef.setForeground(TEXT_DARK);
 
         timeLabelRef = new JLabel();
-        timeLabelRef.setFont(new Font("Segoe UI", Font.BOLD, 20));
+        timeLabelRef.setFont(new Font("Segoe UI", Font.BOLD, 16));
         timeLabelRef.setForeground(TEXT_DARK);
 
         JPanel dateCard = createCardWidget("▦", dayLabelRef, dateLabelRef);
@@ -319,7 +319,7 @@ public class ManHinhBangDieuKhien extends JPanel {
         // ================= THẺ THỐNG KÊ =================
         JPanel statsRow = new JPanel(new GridLayout(1, 4, 15, 0));
         statsRow.setOpaque(false);
-        statsRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 95));
+        statsRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 76));
 
         statsRow.add(createStatCard("Tổng bệnh nhân", "Đang tải...", "Tổng số khách hàng", BLUE, new Color(232, 242, 255)));
         statsRow.add(createStatCard("Lịch hẹn hôm nay", "Đang tải...", "Lịch hẹn trong ngày", PINK_ACCENT, new Color(254, 242, 246)));
@@ -327,8 +327,8 @@ public class ManHinhBangDieuKhien extends JPanel {
         statsRow.add(createStatCard("Cần chú ý", "Đang tải...", "Lịch hẹn chờ xác nhận", new Color(220, 120, 0), new Color(255, 248, 235)));
         
         
-        statsRow.setPreferredSize(new Dimension(1340, 140));
-        statsRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 140));
+        statsRow.setPreferredSize(new Dimension(1340, 112));
+        statsRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 112));
         
         
         page.add(statsRow);
@@ -337,8 +337,8 @@ public class ManHinhBangDieuKhien extends JPanel {
         // ================= BIỂU ĐỒ VÀ THÔNG BÁO =================
         JPanel chartsAndNotiRow = new JPanel(new BorderLayout(15, 0));
         chartsAndNotiRow.setOpaque(false);
-        chartsAndNotiRow.setPreferredSize(new Dimension(0, 280));
-        chartsAndNotiRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 280));
+        chartsAndNotiRow.setPreferredSize(new Dimension(0, 256));
+        chartsAndNotiRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 256));
 
         JPanel chartsRow = new JPanel(new GridLayout(1, 2, 15, 0));
         chartsRow.setOpaque(false);
@@ -351,8 +351,8 @@ public class ManHinhBangDieuKhien extends JPanel {
 
         chartsAndNotiRow.add(chartsRow, BorderLayout.CENTER);
         chartsAndNotiRow.add(notiBox, BorderLayout.EAST);
-        chartsAndNotiRow.setPreferredSize(new Dimension(0, 320));
-        chartsAndNotiRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 320));
+        chartsAndNotiRow.setPreferredSize(new Dimension(0, 256));
+        chartsAndNotiRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 256));
 
         page.add(chartsAndNotiRow);
         page.add(Box.createVerticalStrut(20));
@@ -372,18 +372,18 @@ public class ManHinhBangDieuKhien extends JPanel {
         card.setBackground(bgColor);
         card.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(BORDER_LIGHT, 1, true),
-                new EmptyBorder(12, 16, 12, 16)));
+                new EmptyBorder(10, 13, 10, 13)));
 
         JLabel lblTitle = new JLabel(title);
-        lblTitle.setFont(new Font("Segoe UI", Font.BOLD, 18));
+        lblTitle.setFont(new Font("Segoe UI", Font.BOLD, 15));
         lblTitle.setForeground(TEXT_DARK);
 
         JLabel lblVal = new JLabel(value);
-        lblVal.setFont(new Font("Segoe UI", Font.BOLD, 24));
+        lblVal.setFont(new Font("Segoe UI", Font.BOLD, 19));
         lblVal.setForeground(textColor);
 
         JLabel lblSub = new JLabel(sub);
-        lblSub.setFont(new Font("Segoe UI", Font.PLAIN, 16));
+        lblSub.setFont(new Font("Segoe UI", Font.PLAIN, 13));
         lblSub.setForeground(MUTED);
 
         switch (title) {
@@ -417,12 +417,12 @@ public class ManHinhBangDieuKhien extends JPanel {
         };
 
         card.setOpaque(false);
-        card.setMaximumSize(new Dimension(240, 56));
-        card.setPreferredSize(new Dimension(240, 56));
-        card.setBorder(new EmptyBorder(6, 10, 6, 10));
+        card.setMaximumSize(new Dimension(240, 45));
+        card.setPreferredSize(new Dimension(240, 45));
+        card.setBorder(new EmptyBorder(5, 8, 5, 8));
 
         JLabel iconLabel = new JLabel(symbol);
-        iconLabel.setFont(new Font("Segoe UI Symbol", Font.BOLD, 26));
+        iconLabel.setFont(new Font("Segoe UI Symbol", Font.BOLD, 21));
         iconLabel.setForeground(PINK_ACCENT);
 
         JPanel textPanel = new JPanel();
@@ -455,12 +455,12 @@ public class ManHinhBangDieuKhien extends JPanel {
         };
 
         card.setOpaque(false);
-        card.setMaximumSize(new Dimension(240, 50));
-        card.setPreferredSize(new Dimension(240, 50));
-        card.setBorder(new EmptyBorder(6, 10, 6, 10));
+        card.setMaximumSize(new Dimension(240, 40));
+        card.setPreferredSize(new Dimension(240, 40));
+        card.setBorder(new EmptyBorder(5, 8, 5, 8));
 
         JLabel iconLabel = new JLabel(symbol);
-        iconLabel.setFont(new Font("Segoe UI Symbol", Font.BOLD, 26));
+        iconLabel.setFont(new Font("Segoe UI Symbol", Font.BOLD, 21));
         iconLabel.setForeground(PINK_ACCENT);
 
         lblTime.setAlignmentX(Component.LEFT_ALIGNMENT);

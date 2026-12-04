@@ -75,6 +75,16 @@ public class ManHinhDanhMucThuoc extends JPanel {
         applyFilter();
     }
 
+    private ManHinhDanhMucThuoc(boolean referenceOnly) {
+        // Dùng các thành phần CRUD của màn hình này mà không tải danh mục thuốc.
+    }
+
+    public static JPanel createToothConditionManagementScreen() {
+        return new ManHinhDanhMucThuoc(true).createReferenceManagementScreen(
+                "Danh mục tình trạng răng", "", "DanhMucTinhTrangRang",
+                "maTinhTrang", "tenTinhTrang", null);
+    }
+
     public JPanel createWorkspaceScreen() {
         JPanel workspace = new JPanel(new BorderLayout(0, 10));
         workspace.setBackground(BG);
@@ -225,7 +235,7 @@ public class ManHinhDanhMucThuoc extends JPanel {
     private JPanel createHeader() {
         JPanel header = new JPanel(new BorderLayout());
         header.setOpaque(false);
-        header.setPreferredSize(new Dimension(0, 72));
+        header.setPreferredSize(new Dimension(0, 58));
 
         JPanel left = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 0));
         left.setOpaque(false);
@@ -267,6 +277,8 @@ public class ManHinhDanhMucThuoc extends JPanel {
     }
 
     private JPanel createReferencePanel(String title, String table, String keyColumn, String nameColumn, String descriptionColumn) {
+        boolean statusMode = descriptionColumn == null;
+        String valueColumn = statusMode ? "trangThai" : descriptionColumn;
         JPanel split = new JPanel(new GridBagLayout());
         split.setOpaque(false);
 
@@ -283,7 +295,8 @@ public class ManHinhDanhMucThuoc extends JPanel {
         topBar.add(heading, BorderLayout.WEST);
         leftCard.add(topBar, BorderLayout.NORTH);
 
-        DefaultTableModel model = new DefaultTableModel(new String[]{"Mã", "Tên danh mục", "Mô tả"}, 0) {
+        DefaultTableModel model = new DefaultTableModel(
+                new String[]{"Mã", "Tên danh mục", statusMode ? "Trạng thái" : "Mô tả"}, 0) {
             @Override public boolean isCellEditable(int row, int column) { return false; }
         };
         JTable tableView = new JTable(model);
@@ -300,14 +313,19 @@ public class ManHinhDanhMucThuoc extends JPanel {
         JPanel rightCard = createSideFormCard("Thông tin danh mục");
         JTextField tfKey = createSideInput("", true);
         JTextField tfName = createSideInput("", true);
-        JTextField tfDesc = createSideInput("", true);
+        JTextField tfDesc = statusMode ? null : createSideInput("", true);
+        JComboBox<String> cbActive = statusMode ? new JComboBox<>(new String[]{"Hoạt động", "Ngưng"}) : null;
+        JComponent valueInput = statusMode ? cbActive : tfDesc;
 
         JPanel fieldsPanel = (JPanel) rightCard.getClientProperty("fieldsPanel");
-        fieldsPanel.add(createSideFieldGroup("Mã danh mục", tfKey));
+        tfKey.setEditable(false);
+        tfKey.setBackground(LIGHT_BLUE);
+        tfKey.setText(generateNextReferenceCode(table, keyColumn));
+        fieldsPanel.add(createSideFieldGroup("Mã danh mục (tự động)", tfKey));
         fieldsPanel.add(Box.createVerticalStrut(12));
         fieldsPanel.add(createSideFieldGroup("Tên danh mục", tfName));
         fieldsPanel.add(Box.createVerticalStrut(12));
-        fieldsPanel.add(createSideFieldGroup("Mô tả", tfDesc));
+        fieldsPanel.add(createSideFieldGroup(statusMode ? "Trạng thái" : "Mô tả", valueInput));
 
         final String[] editingOldKey = {null};
         final String[] editingOldName = {null};
@@ -315,19 +333,23 @@ public class ManHinhDanhMucThuoc extends JPanel {
         Runnable resetForm = () -> {
             editingOldKey[0] = null;
             editingOldName[0] = null;
-            tfKey.setEditable(true);
-            tfKey.setBackground(Color.WHITE);
-            tfKey.setText("");
+            tfKey.setEditable(false);
+            tfKey.setBackground(LIGHT_BLUE);
+            tfKey.setText(generateNextReferenceCode(table, keyColumn));
             tfName.setText("");
-            tfDesc.setText("");
+            if (statusMode) cbActive.setSelectedIndex(0);
+            else tfDesc.setText("");
             tableView.clearSelection();
         };
 
         Runnable reload = () -> {
             model.setRowCount(0);
-            String sql = "SELECT " + keyColumn + ", " + nameColumn + ", " + descriptionColumn + " FROM dbo." + table + " ORDER BY " + nameColumn;
+            String sql = "SELECT " + keyColumn + ", " + nameColumn + ", " + valueColumn + " FROM dbo." + table + " ORDER BY " + nameColumn;
             try (Connection conn = DBConnection.getConnection(); PreparedStatement ps = conn.prepareStatement(sql); ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) model.addRow(new Object[]{rs.getString(1), rs.getString(2), rs.getString(3)});
+                while (rs.next()) {
+                    Object value = statusMode ? (rs.getBoolean(3) ? "Hoạt động" : "Ngưng") : rs.getString(3);
+                    model.addRow(new Object[]{rs.getString(1), rs.getString(2), value});
+                }
             } catch (SQLException ex) {
                 JOptionPane.showMessageDialog(leftCard, "Không tải được " + title + ": " + ex.getMessage(), "Lỗi CSDL", JOptionPane.ERROR_MESSAGE);
             }
@@ -347,7 +369,8 @@ public class ManHinhDanhMucThuoc extends JPanel {
             tfKey.setEditable(false);
             tfKey.setBackground(LIGHT_BLUE);
             tfName.setText(n);
-            tfDesc.setText(d);
+            if (statusMode) cbActive.setSelectedItem(d);
+            else tfDesc.setText(d);
         });
 
         JButton[] sideBtns = (JButton[]) rightCard.getClientProperty("actionButtons");
@@ -374,22 +397,24 @@ public class ManHinhDanhMucThuoc extends JPanel {
             tfKey.setEditable(false);
             tfKey.setBackground(LIGHT_BLUE);
             tfName.setText(editingOldName[0]);
-            tfDesc.setText(safe(String.valueOf(model.getValueAt(mr, 2))));
+            String value = safe(String.valueOf(model.getValueAt(mr, 2)));
+            if (statusMode) cbActive.setSelectedItem(value);
+            else tfDesc.setText(value);
             tfName.requestFocusInWindow();
         });
 
         btnSave.addActionListener(e -> {
             String k = tfKey.getText().trim();
             String n = tfName.getText().trim();
-            String d = tfDesc.getText().trim();
+            String d = statusMode ? ("Hoạt động".equals(cbActive.getSelectedItem()) ? "1" : "0") : tfDesc.getText().trim();
             if (k.isEmpty() || n.isEmpty()) {
                 JOptionPane.showMessageDialog(leftCard, "Mã và tên danh mục không được để trống.", "Thiếu thông tin", JOptionPane.WARNING_MESSAGE);
                 return;
             }
             boolean isEditing = editingOldKey[0] != null;
             String sql = isEditing
-                    ? "UPDATE dbo." + table + " SET " + nameColumn + " = ?, " + descriptionColumn + " = ? WHERE " + keyColumn + " = ?"
-                    : "INSERT INTO dbo." + table + " (" + keyColumn + ", " + nameColumn + ", " + descriptionColumn + ") VALUES (?, ?, ?)";
+                    ? "UPDATE dbo." + table + " SET " + nameColumn + " = ?, " + valueColumn + " = ? WHERE " + keyColumn + " = ?"
+                    : "INSERT INTO dbo." + table + " (" + keyColumn + ", " + nameColumn + ", " + valueColumn + ") VALUES (?, ?, ?)";
             try (Connection conn = DBConnection.getConnection()) {
                 boolean autoCommit = conn.getAutoCommit();
                 conn.setAutoCommit(false);
@@ -398,12 +423,12 @@ public class ManHinhDanhMucThuoc extends JPanel {
                     try (PreparedStatement ps = conn.prepareStatement(sql)) {
                         if (isEditing) {
                             ps.setString(1, n);
-                            ps.setString(2, d);
+                            setReferenceValue(ps, 2, d, statusMode);
                             ps.setString(3, editingOldKey[0]);
                         } else {
                             ps.setString(1, k);
                             ps.setString(2, n);
-                            ps.setString(3, d);
+                            setReferenceValue(ps, 3, d, statusMode);
                         }
                         ps.executeUpdate();
                     }
@@ -416,7 +441,7 @@ public class ManHinhDanhMucThuoc extends JPanel {
                 }
                 NhatKyKiemToan.event(isEditing ? "UPDATE" : "CREATE", title + " - mã " + k);
                 reload.run();
-                refreshMedicineReferenceData();
+                if (!statusMode) refreshMedicineReferenceData();
                 resetForm.run();
             } catch (SQLException ex) {
                 JOptionPane.showMessageDialog(leftCard, "Không thể lưu danh mục: " + ex.getMessage(), "Lỗi CSDL", JOptionPane.ERROR_MESSAGE);
@@ -443,7 +468,7 @@ public class ManHinhDanhMucThuoc extends JPanel {
                 }
                 NhatKyKiemToan.event("DELETE", title + " - mã " + key);
                 reload.run();
-                refreshMedicineReferenceData();
+                if (!statusMode) refreshMedicineReferenceData();
                 resetForm.run();
             } catch (SQLException ex) {
                 JOptionPane.showMessageDialog(leftCard, "Không thể xóa mục: " + ex.getMessage(), "Không thể xóa", JOptionPane.WARNING_MESSAGE);
@@ -468,6 +493,39 @@ public class ManHinhDanhMucThuoc extends JPanel {
         split.add(rightCard, gbc);
 
         return split;
+    }
+
+    private String generateNextReferenceCode(String table, String keyColumn) {
+        String prefix;
+        switch (table) {
+            case "NHOMTHUOC": prefix = "NT"; break;
+            case "DANGBAOCHE": prefix = "DBC"; break;
+            case "DUONGDUNG": prefix = "DD"; break;
+            case "DanhMucLoaiDieuTri": prefix = "LDT"; break;
+            case "DanhMucTinhTrangRang": prefix = "TTR"; break;
+            default: prefix = "DM"; break;
+        }
+
+        int maxNumber = 0;
+        Pattern pattern = Pattern.compile("^" + Pattern.quote(prefix) + "(\\d+)$", Pattern.CASE_INSENSITIVE);
+        String sql = "SELECT " + keyColumn + " FROM dbo." + table;
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                String code = rs.getString(1);
+                if (code == null) continue;
+                Matcher matcher = pattern.matcher(code.trim());
+                if (matcher.matches()) {
+                    try { maxNumber = Math.max(maxNumber, Integer.parseInt(matcher.group(1))); }
+                    catch (NumberFormatException ignored) { }
+                }
+            }
+        } catch (SQLException ex) {
+            JOptionPane.showMessageDialog(this, "Không thể tạo mã danh mục tự động: " + ex.getMessage(),
+                    "Lỗi CSDL", JOptionPane.ERROR_MESSAGE);
+        }
+        return prefix + String.format(Locale.ROOT, "%03d", maxNumber + 1);
     }
 
     private JPanel createSideFormCard(String titleText) {
@@ -538,6 +596,7 @@ public class ManHinhDanhMucThuoc extends JPanel {
     private void updateDependentNames(Connection conn, String table, String oldName, String newName) throws SQLException {
         String sql = null;
         if ("DanhMucLoaiDieuTri".equals(table)) sql = "UPDATE dbo.DichVu SET loaiDieuTri = ? WHERE loaiDieuTri = ?";
+        if ("DanhMucTinhTrangRang".equals(table)) sql = "UPDATE dbo.ChiTietKhamRang SET tinhTrang = ? WHERE tinhTrang = ?";
         if (sql == null || oldName.equals(newName)) return;
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, newName);
@@ -552,6 +611,11 @@ public class ManHinhDanhMucThuoc extends JPanel {
         applyFilter();
     }
 
+    private static void setReferenceValue(PreparedStatement ps, int index, String value, boolean statusMode) throws SQLException {
+        if (statusMode) ps.setBoolean(index, "1".equals(value));
+        else ps.setString(index, value);
+    }
+
     private boolean isReferenceInUse(Connection conn, String table, String key, String name) throws SQLException {
         String sourceTable;
         String sourceColumn;
@@ -561,6 +625,7 @@ public class ManHinhDanhMucThuoc extends JPanel {
             case "DANGBAOCHE": sourceTable = "THUOC"; sourceColumn = "MaDangBaoChe"; sourceValue = key; break;
             case "DUONGDUNG": sourceTable = "THUOC"; sourceColumn = "MaDuongDung"; sourceValue = key; break;
             case "DanhMucLoaiDieuTri": sourceTable = "DichVu"; sourceColumn = "loaiDieuTri"; sourceValue = name; break;
+            case "DanhMucTinhTrangRang": sourceTable = "ChiTietKhamRang"; sourceColumn = "tinhTrang"; sourceValue = name; break;
             default: return false;
         }
         String sql = "SELECT COUNT(*) FROM dbo." + sourceTable + " WHERE " + sourceColumn + " = ?";

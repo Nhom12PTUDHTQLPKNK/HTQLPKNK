@@ -197,8 +197,8 @@ public class ManHinhKeDonThuocDienTu extends JPanel {
         };
 
         headerCard.setOpaque(false);
-        headerCard.setBorder(new EmptyBorder(15, 18, 15, 18));
-        headerCard.setPreferredSize(new Dimension(0, 125));
+        headerCard.setBorder(new EmptyBorder(12, 18, 12, 18));
+        headerCard.setPreferredSize(new Dimension(0, 100));
 
         JPanel leftPanel = new JPanel(new BorderLayout(15, 0));
         leftPanel.setOpaque(false);

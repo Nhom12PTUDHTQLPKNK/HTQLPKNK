@@ -177,8 +177,8 @@ public class ManHinhPhanCaLamViec extends JPanel {
         };
 
         headerCard.setOpaque(false);
-        headerCard.setBorder(new EmptyBorder(12, 18, 12, 18));
-        headerCard.setPreferredSize(new Dimension(0, 88));
+        headerCard.setBorder(new EmptyBorder(10, 18, 10, 18));
+        headerCard.setPreferredSize(new Dimension(0, 70));
 
         JPanel titleBox = new JPanel(new GridBagLayout());
         titleBox.setOpaque(false);

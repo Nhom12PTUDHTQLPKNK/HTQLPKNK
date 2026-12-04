@@ -65,9 +65,9 @@ public class ManHinhPhanQuyenVaiTro extends JPanel {
             }
         };
         headerCard.setOpaque(false);
-        headerCard.setBorder(new EmptyBorder(20, 20, 20, 20));
+        headerCard.setBorder(new EmptyBorder(16, 20, 16, 20));
         headerCard.setLayout(new BorderLayout());
-        headerCard.setPreferredSize(new Dimension(0, 110));
+        headerCard.setPreferredSize(new Dimension(0, 88));
 
         JPanel titleBox = new JPanel();
         titleBox.setLayout(new BoxLayout(titleBox, BoxLayout.Y_AXIS));

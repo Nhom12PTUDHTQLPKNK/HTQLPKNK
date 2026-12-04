@@ -314,8 +314,8 @@ public class ManHinhXuLyKhamBenh extends JPanel {
         };
 
         headerCard.setOpaque(false);
-        headerCard.setBorder(new EmptyBorder(10, 14, 10, 14));
-        headerCard.setPreferredSize(new Dimension(0, 86));
+        headerCard.setBorder(new EmptyBorder(8, 14, 8, 14));
+        headerCard.setPreferredSize(new Dimension(0, 69));
 
         JPanel leftPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
         leftPanel.setOpaque(false);
@@ -1782,23 +1782,7 @@ public class ManHinhXuLyKhamBenh extends JPanel {
         txtUnit.setEditable(false);
         txtUnit.setBackground(LIGHT_BLUE);
 
-        List<ServiceComboItem> allServices = new ArrayList<>();
-        try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement("SELECT maDichVu, tenDichVu, loaiDieuTri, donGia, donViTinh FROM DichVu");
-             ResultSet rs = ps.executeQuery()) {
-            while (rs.next()) {
-                allServices.add(new ServiceComboItem(
-                        rs.getString("maDichVu"),
-                        rs.getString("tenDichVu"),
-                        rs.getString("loaiDieuTri"),
-                        rs.getDouble("donGia"),
-                        rs.getString("donViTinh")
-                ));
-            }
-        } catch (Exception e) {
-            e.printStackTrace();
-            JOptionPane.showMessageDialog(dialog, "Lỗi tải dữ liệu bảng DichVu: " + e.getMessage(), "Lỗi", JOptionPane.ERROR_MESSAGE);
-        }
+        List<ServiceComboItem> allServices = loadServicesFromCatalog();
 
         List<String> distinctLoai = new ArrayList<>();
         for (ServiceComboItem s : allServices) {
@@ -2066,6 +2050,20 @@ public class ManHinhXuLyKhamBenh extends JPanel {
         combo.setBackground(Color.WHITE);
         combo.setForeground(NAVY);
         combo.setPreferredSize(new Dimension(340, 34));
+    }
+
+    private List<ServiceComboItem> loadServicesFromCatalog() {
+        List<ServiceComboItem> services = new ArrayList<>();
+        for (models.entity.DichVu service : new DichVuDAO().getAllDichVu()) {
+            if (service == null) continue;
+            services.add(new ServiceComboItem(
+                    service.getMaDichVuValue(),
+                    service.getTenDichVu(),
+                    service.getLoaiDieuTri(),
+                    service.getDonGia() == null ? 0 : service.getDonGia(),
+                    service.getDonViTinh()));
+        }
+        return services;
     }
 
     private static class ServiceComboItem {
@@ -2705,22 +2703,7 @@ public class ManHinhXuLyKhamBenh extends JPanel {
         JComboBox<ServiceComboItem> cboServices = new JComboBox<>();
         styleCombo(cboServices);
 
-        List<ServiceComboItem> allServices = new ArrayList<>();
-        try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement("SELECT maDichVu, tenDichVu, loaiDieuTri, donGia, donViTinh FROM DichVu");
-             ResultSet rs = ps.executeQuery()) {
-            while (rs.next()) {
-                allServices.add(new ServiceComboItem(
-                        rs.getString("maDichVu"),
-                        rs.getString("tenDichVu"),
-                        rs.getString("loaiDieuTri"),
-                        rs.getDouble("donGia"),
-                        rs.getString("donViTinh")
-                ));
-            }
-        } catch (Exception ex) {
-            ex.printStackTrace();
-        }
+        List<ServiceComboItem> allServices = loadServicesFromCatalog();
 
         List<String> distinctLoai = new ArrayList<>();
         for (ServiceComboItem s : allServices) {
@@ -2862,22 +2845,7 @@ public class ManHinhXuLyKhamBenh extends JPanel {
         noteScroll.setBorder(BorderFactory.createLineBorder(BORDER_COLOR));
         noteScroll.setPreferredSize(new Dimension(340, 48));
 
-        List<ServiceComboItem> allServices = new ArrayList<>();
-        try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement("SELECT maDichVu, tenDichVu, loaiDieuTri, donGia, donViTinh FROM DichVu");
-             ResultSet rs = ps.executeQuery()) {
-            while (rs.next()) {
-                allServices.add(new ServiceComboItem(
-                        rs.getString("maDichVu"),
-                        rs.getString("tenDichVu"),
-                        rs.getString("loaiDieuTri"),
-                        rs.getDouble("donGia"),
-                        rs.getString("donViTinh")
-                ));
-            }
-        } catch (Exception ex) {
-            ex.printStackTrace();
-        }
+        List<ServiceComboItem> allServices = loadServicesFromCatalog();
 
         List<String> distinctLoai = new ArrayList<>();
         for (ServiceComboItem s : allServices) {
