@@ -606,17 +606,19 @@ public class LichHenDAO {
         }
     }
 
-    /** Returns [ngayHen, gioKham, maNhanVien, ghiChu], or null when not found. */
+    /** Returns [ngayHen, gioKham, maNhanVien, ghiChu, tenKhachHang], or null when not found. */
     public Object[] getAppointmentForEdit(String appointmentId) throws SQLException {
         if (appointmentId == null || appointmentId.trim().isEmpty()) return null;
-        String sql = "SELECT ngayHen, gioKham, maNhanVien, ghiChu FROM LichHen WHERE maLichHen = ?";
+        String sql = "SELECT lh.ngayHen, lh.gioKham, lh.maNhanVien, lh.ghiChu, kh.tenKH "
+                + "FROM LichHen lh LEFT JOIN KhachHang kh ON kh.maKhachHang = lh.maKhachHang "
+                + "WHERE lh.maLichHen = ?";
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, appointmentId.trim());
             try (ResultSet rs = ps.executeQuery()) {
                 if (!rs.next()) return null;
                 return new Object[]{rs.getDate("ngayHen"), rs.getString("gioKham"),
-                        rs.getString("maNhanVien"), rs.getString("ghiChu")};
+                        rs.getString("maNhanVien"), rs.getString("ghiChu"), rs.getString("tenKH")};
             }
         }
     }

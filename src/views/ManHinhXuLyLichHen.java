@@ -947,6 +947,7 @@ public class ManHinhXuLyLichHen extends JPanel {
             String oldTime = nz((String) appointment[1]);
             String oldDoc = (String) appointment[2];
             String oldNote = nz((String) appointment[3]);
+            String customerName = nz((String) appointment[4]);
 
             List<String> ids = new ArrayList<>();
             JComboBox<String> cbDoc = new JComboBox<>();
@@ -971,7 +972,7 @@ public class ManHinhXuLyLichHen extends JPanel {
             JComboBox<String> cbTime = new JComboBox<>();
             cbTime.setEditable(true);
 
-            for (int m = 450; m <= 1050; m += 30) {
+            for (int m = 0; m < 24 * 60; m += 30) {
                 cbTime.addItem(String.format("%02d:%02d", m / 60, m % 60));
             }
 
@@ -992,7 +993,7 @@ public class ManHinhXuLyLichHen extends JPanel {
             JPanel form = new JPanel(new GridLayout(0, 1, 0, 8));
             form.setPreferredSize(new Dimension(370, 370));
 
-            form.add(new JLabel("Khách hàng: " + lblDetailName.getText()));
+            form.add(new JLabel("Khách hàng: " + customerName));
             form.add(new JLabel("Ngày hẹn:"));
             form.add(datePanel);
             form.add(new JLabel("Giờ khám (HH:mm):"));
