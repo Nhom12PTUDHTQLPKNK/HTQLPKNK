@@ -126,7 +126,8 @@ public class init {
                 applySqlResource(stmt, "migration_hang_thanh_vien_tich_diem.sql");
                 applySqlResource(stmt, "migration_gia_thuoc_vattu.sql");
                 applySqlResource(stmt, "migration_kehoach_chidinh.sql");
-                System.out.println(">>> Cơ sở dữ liệu đã tồn tại; giữ nguyên dữ liệu, đã cập nhật cấu trúc giá thuốc.");
+                ensureTreatmentPlanIndicationColumn(stmt);
+                System.out.println(">>> Cơ sở dữ liệu đã tồn tại; giữ nguyên dữ liệu và đã kiểm tra cấu trúc kế hoạch điều trị.");
                 return;
             }
 
@@ -142,5 +143,17 @@ public class init {
             System.err.println("Lỗi đọc file script:");
             e.printStackTrace();
         }
+    }
+
+    /** Fallback schema check for older installations where the merged migration may not have run. */
+    private static void ensureTreatmentPlanIndicationColumn(Statement stmt) throws SQLException {
+        stmt.execute("USE [QuanLyPhongKhamNhaKhoa]");
+        stmt.execute("IF OBJECT_ID(N'dbo.KeHoachDieuTri', N'U') IS NOT NULL "
+                + "AND COL_LENGTH(N'dbo.KeHoachDieuTri', N'maChiDinh') IS NULL "
+                + "ALTER TABLE dbo.KeHoachDieuTri ADD maChiDinh INT NULL");
+        stmt.execute("IF OBJECT_ID(N'dbo.FK_KeHoachDieuTri_ChiTietChiDinh', N'F') IS NULL "
+                + "AND OBJECT_ID(N'dbo.ChiTietChiDinh', N'U') IS NOT NULL "
+                + "ALTER TABLE dbo.KeHoachDieuTri ADD CONSTRAINT FK_KeHoachDieuTri_ChiTietChiDinh "
+                + "FOREIGN KEY (maChiDinh) REFERENCES dbo.ChiTietChiDinh(maChiDinh) ON DELETE CASCADE");
     }
 }

@@ -678,44 +678,27 @@ INSERT INTO RANG (MaRang, TenRang, Ham, ViTri, PhanLoai, MoTaChung, GhiChu) VALU
 (47, N'Răng hàm lớn thứ hai', N'Hàm dưới', N'Bên phải', N'Răng hàm', N'Răng hàm lớn thứ hai hàm dưới bên phải.', N'Răng số 7 theo thứ tự FDI của cung hàm dưới bên phải.'),
 (48, N'Răng khôn', N'Hàm dưới', N'Bên phải', N'Răng hàm', N'Răng hàm lớn thứ ba hàm dưới bên phải.', N'Răng số 8 theo thứ tự FDI của cung hàm dưới bên phải.');
 
--- 9. LichHen (Có cột gioKham)
+-- Lịch hẹn mẫu ngày 10/12/2026. Chừa nhiều khung giờ trống để demo đặt lịch.
 INSERT INTO LichHen (maLichHen, maKhachHang, maNhanVien, ngayHen, gioKham, trangThai, ghiChu) VALUES
-('LH001', 'KH001', 'NV002', '2026-10-24', '08:30', N'Hoàn thành', N'Lấy cao răng'),
-('LH002', 'KH002', 'NV003', '2026-10-24', '09:15', N'Đã xác nhận', N'Khám tổng quát'),
-('LH003', 'KH003', 'NV002', '2026-10-24', '10:00', N'Chờ xác nhận', N'Trám răng'),
-('LH004', 'KH004', 'NV001', '2026-10-24', '14:00', N'Đã xác nhận', N'Tư vấn chỉnh nha'),
-('LH005', 'KH005', 'NV003', '2026-10-25', '15:30', N'Đã xác nhận', N'Tẩy trắng răng'),
-('LH006', 'KH006', 'NV002', '2026-10-25', '09:00', N'Chờ xác nhận', N'Khám răng'),
-('LH007', 'KH007', 'NV003', '2026-10-22', '10:30', N'Hoàn thành', N'Lấy cao răng'),
-('LH008', 'KH008', 'NV002', '2026-10-23', '14:30', N'Hoàn thành', N'Trám răng'),
-('LH009', 'KH009', 'NV001', '2026-10-26', '16:00', N'Đã xác nhận', N'Tư vấn nha khoa'),
-('LH010', 'KH010', 'NV003', '2026-10-26', '08:00', N'Chờ xác nhận', N'Khám tổng quát');
-
--- 10 lịch hẹn mẫu bổ sung, dùng ngày tương đối để luôn gần ngày khởi tạo.
-INSERT INTO LichHen (maLichHen, maKhachHang, maNhanVien, ngayHen, gioKham, trangThai, ghiChu) VALUES
-('LH011', 'KH004', 'NV001', DATEADD(DAY, -2, CAST(GETDATE() AS DATE)), '08:15', N'Hoàn thành', N'Tái khám và kiểm tra răng'),
-('LH012', 'KH009', 'NV002', DATEADD(DAY, -1, CAST(GETDATE() AS DATE)), '09:00', N'Đã xác nhận', N'Lấy cao răng'),
-('LH013', 'KH002', 'NV003', CAST(GETDATE() AS DATE), '10:30', N'Chờ xác nhận', N'Khám tổng quát'),
-('LH014', 'KH006', 'NV001', CAST(GETDATE() AS DATE), '13:45', N'Đã xác nhận', N'Tư vấn điều trị'),
-('LH015', 'KH008', 'NV002', DATEADD(DAY, 1, CAST(GETDATE() AS DATE)), '08:45', N'Chờ xác nhận', N'Trám răng'),
-('LH016', 'KH003', 'NV003', DATEADD(DAY, 2, CAST(GETDATE() AS DATE)), '09:30', N'Đã xác nhận', N'Tẩy trắng răng'),
-('LH017', 'KH010', 'NV001', DATEADD(DAY, 3, CAST(GETDATE() AS DATE)), '11:00', N'Chờ xác nhận', N'Tư vấn chỉnh nha'),
-('LH018', 'KH005', 'NV002', DATEADD(DAY, 4, CAST(GETDATE() AS DATE)), '14:15', N'Đã xác nhận', N'Khám răng định kỳ'),
-('LH019', 'KH007', 'NV003', DATEADD(DAY, 5, CAST(GETDATE() AS DATE)), '15:00', N'Chờ xác nhận', N'Kiểm tra răng'),
-('LH020', 'KH001', 'NV001', DATEADD(DAY, 6, CAST(GETDATE() AS DATE)), '16:30', N'Đã xác nhận', N'Tư vấn nha khoa');
+('LH001', 'KH001', 'NV001', '2026-12-10', '08:30', N'Hoàn thành', N'Lấy cao răng'),
+('LH002', 'KH002', 'NV003', '2026-12-10', '09:00', N'Đã xác nhận', N'Khám tổng quát'),
+('LH003', 'KH003', 'NV001', '2026-12-10', '10:00', N'Chờ xác nhận', N'Trám răng'),
+('LH004', 'KH004', 'NV001', '2026-12-10', '11:00', N'Đã xác nhận', N'Tư vấn chỉnh nha'),
+('LH005', 'KH005', 'NV002', '2026-12-10', '14:30', N'Đã xác nhận', N'Tẩy trắng răng'),
+('LH006', 'KH006', 'NV002', '2026-12-10', '15:30', N'Chờ xác nhận', N'Khám răng'),
+('LH007', 'KH007', 'NV003', '2026-12-10', '10:30', N'Hoàn thành', N'Lấy cao răng'),
+('LH008', 'KH008', 'NV002', '2026-12-10', '17:00', N'Hoàn thành', N'Trám răng'),
+('LH009', 'KH009', 'NV003', '2026-12-10', '11:00', N'Đã xác nhận', N'Tư vấn nha khoa'),
+('LH010', 'KH010', 'NV003', '2026-12-10', '08:30', N'Chờ xác nhận', N'Khám tổng quát');
 
 UPDATE LichHen
 SET trangThai = CASE
-    WHEN ngayHen < CAST(GETDATE() AS DATE)
-      OR (ngayHen = CAST(GETDATE() AS DATE)
-          AND TRY_CONVERT(time, gioKham) < CAST(GETDATE() AS time)) THEN N'Đã hủy'
+    WHEN ngayHen < CAST(GETDATE() AS DATE) THEN N'Đã hủy'
     WHEN ngayHen > CAST(GETDATE() AS DATE)
       AND trangThai = N'Đã xác nhận' THEN N'Chờ xác nhận'
     ELSE trangThai
 END
 WHERE ngayHen < CAST(GETDATE() AS DATE)
-   OR (ngayHen = CAST(GETDATE() AS DATE)
-       AND TRY_CONVERT(time, gioKham) < CAST(GETDATE() AS time))
    OR (ngayHen > CAST(GETDATE() AS DATE)
        AND trangThai = N'Đã xác nhận');
 

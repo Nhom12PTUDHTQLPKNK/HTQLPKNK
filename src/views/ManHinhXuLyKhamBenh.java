@@ -26,6 +26,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -1343,16 +1344,7 @@ public class ManHinhXuLyKhamBenh extends JPanel {
         tblIndication.getColumnModel().getColumn(6).setCellEditor(new BoSuaThaoTac(tblIndication, row -> {
             if (row >= 0 && row < indicationModel.getRowCount()) {
                 int maChiDinh = ((Number) indicationModel.getValueAt(row, 7)).intValue();
-                if (maChiDinh > 0) {
-                    try {
-                        new ChiTietChiDinhDAO().delete(maChiDinh);
-                    } catch (SQLException ex) {
-                        JOptionPane.showMessageDialog(this, "Không xóa được chỉ định và vật tư liên quan: " + ex.getMessage(), "Lỗi", JOptionPane.ERROR_MESSAGE);
-                        return;
-                    }
-                }
-                indicationModel.removeRow(row);
-                updateSTT(indicationModel);
+                deleteIndicationAndRefresh(maChiDinh, false);
             }
         }, "Xóa"));
         indicationPanel.add(new JScrollPane(tblIndication), BorderLayout.CENTER);
@@ -2277,6 +2269,35 @@ public class ManHinhXuLyKhamBenh extends JPanel {
         }
     }
 
+    private void deleteIndicationAndRefresh(int maChiDinh, boolean refreshTreatmentPlan) {
+        if (maChiDinh <= 0) return;
+        int confirm = JOptionPane.showConfirmDialog(this,
+                "Xóa chỉ định này và kế hoạch điều trị tương ứng?",
+                "Xác nhận xóa", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+        if (confirm != JOptionPane.YES_OPTION) return;
+
+        try {
+            boolean deleted = new ChiTietChiDinhDAO().deleteIfMoreThanOne(maChiDinh);
+            if (!deleted) {
+                JOptionPane.showMessageDialog(this, "Chỉ định không còn tồn tại hoặc đã được xóa.", "Không tìm thấy", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+            if (refreshTreatmentPlan && currentSelectedMaLichHen != null && !currentSelectedMaLichHen.trim().isEmpty()) {
+                loadTreatmentPlanData(currentSelectedMaLichHen);
+            } else if (lblPatientCode != null) {
+                String maBenhAn = lblPatientCode.getText().trim();
+                if (!maBenhAn.isEmpty() && !"--".equals(maBenhAn)) loadExistingExaminationData(maBenhAn);
+            }
+        } catch (SQLException ex) {
+            String message = ex.getMessage() == null ? "" : ex.getMessage();
+            boolean lastItem = message.contains("ít nhất một chỉ định");
+            JOptionPane.showMessageDialog(this,
+                    lastItem ? message : "Không xóa được chỉ định và kế hoạch điều trị tương ứng: " + message,
+                    lastItem ? "Giữ lại chỉ định" : "Lỗi",
+                    lastItem ? JOptionPane.WARNING_MESSAGE : JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
     private JPanel createCard() {
         JPanel panel = new JPanel(new BorderLayout(0, 8));
         panel.setBackground(Color.WHITE);
@@ -2594,13 +2615,27 @@ public class ManHinhXuLyKhamBenh extends JPanel {
         header.add(title, BorderLayout.WEST);
         header.add(buttons, BorderLayout.EAST);
 
-        String[] columns = {"Dịch vụ điều trị", "Răng / Vị trí", "Số lượng", "Đơn giá", "Thành tiền", "Ngày dự kiến"};
+        String[] columns = {"Dịch vụ điều trị", "Răng / Vị trí", "Số lượng", "Đơn giá", "Thành tiền", "Ngày dự kiến", "Xóa", "Mã chỉ định"};
         planServiceModel = new DefaultTableModel(columns, 0) {
-            @Override public boolean isCellEditable(int row, int column) { return false; }
+            @Override public boolean isCellEditable(int row, int column) {
+                return column == 6 && !treatmentPlanReadOnly;
+            }
         };
 
         JTable table = new JTable(planServiceModel);
         styleTable(table);
+        table.removeColumn(table.getColumnModel().getColumn(7));
+        table.getColumnModel().getColumn(6).setCellRenderer(new BoVeThaoTac("Xóa"));
+        table.getColumnModel().getColumn(6).setCellEditor(new BoSuaThaoTac(table, row -> {
+            if (row < 0 || row >= planServiceModel.getRowCount()) return;
+            Object idValue = planServiceModel.getValueAt(row, 7);
+            int maChiDinh = idValue instanceof Number ? ((Number) idValue).intValue() : 0;
+            if (maChiDinh <= 0) {
+                JOptionPane.showMessageDialog(this, "Dòng này không gắn với chỉ định có thể xóa.", "Không thể xóa", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+            deleteIndicationAndRefresh(maChiDinh, true);
+        }, "Xóa"));
 
         card.add(header, BorderLayout.NORTH);
         card.add(new JScrollPane(table), BorderLayout.CENTER);
@@ -2695,6 +2730,14 @@ public class ManHinhXuLyKhamBenh extends JPanel {
     }
 
     private void persistConfirmedTreatmentPlan(Connection conn, String maBenhAn) throws SQLException {
+        // Đảm bảo các database cũ cũng đã có khóa nối chỉ định-kế hoạch trước khi biên dịch câu INSERT.
+        try (Statement schema = conn.createStatement()) {
+            schema.execute("IF COL_LENGTH(N'dbo.KeHoachDieuTri', N'maChiDinh') IS NULL "
+                    + "ALTER TABLE dbo.KeHoachDieuTri ADD maChiDinh INT NULL");
+            schema.execute("IF OBJECT_ID(N'dbo.FK_KeHoachDieuTri_ChiTietChiDinh', N'F') IS NULL "
+                    + "ALTER TABLE dbo.KeHoachDieuTri ADD CONSTRAINT FK_KeHoachDieuTri_ChiTietChiDinh "
+                    + "FOREIGN KEY (maChiDinh) REFERENCES dbo.ChiTietChiDinh(maChiDinh) ON DELETE CASCADE");
+        }
         String sql = "DECLARE @base INT=(SELECT COALESCE(MAX(TRY_CONVERT(INT,SUBSTRING(maKeHoach,5,20))),0) " +
                 "FROM dbo.KeHoachDieuTri WHERE maKeHoach LIKE 'KHDT[0-9]%') " +
                 ";WITH pending AS (" +
@@ -3151,7 +3194,7 @@ public class ManHinhXuLyKhamBenh extends JPanel {
             double totalPlanCost = 0;
 
             String sqlDetails =
-                    "SELECT ctd.maRang, r.tinhTrang, r.chanDoan, dv.tenDichVu, ctd.soLuong, dv.donGia " +
+                    "SELECT ctd.maChiDinh, ctd.maRang, r.tinhTrang, r.chanDoan, dv.tenDichVu, ctd.soLuong, dv.donGia " +
                     "FROM ChiTietChiDinh ctd " +
                     "LEFT JOIN ChiTietKhamRang r ON ctd.maBenhAn = r.maBenhAn AND ctd.maRang = r.maRang " +
                     "LEFT JOIN DichVu dv ON ctd.maDichVu = dv.maDichVu " +
@@ -3164,6 +3207,7 @@ public class ManHinhXuLyKhamBenh extends JPanel {
                     while (rs.next()) {
                         hasData = true;
                         int maRang = rs.getInt("maRang");
+                        int maChiDinh = rs.getInt("maChiDinh");
                         String tinhTrang = rs.getString("tinhTrang");
                         String chanDoan = rs.getString("chanDoan");
                         String tenDichVu = rs.getString("tenDichVu");
@@ -3181,7 +3225,7 @@ public class ManHinhXuLyKhamBenh extends JPanel {
                         if (planServiceModel != null) planServiceModel.addRow(new Object[]{
                                 tenDichVu != null ? tenDichVu : "--",
                                 maRang > 0 ? "Răng " + maRang : "Chung / Không gắn răng",
-                                quantity, unitPrice, lineTotal, LocalDate.now().toString()
+                                quantity, unitPrice, lineTotal, LocalDate.now().toString(), "Xóa", maChiDinh
                         });
                         totalPlanCost += lineTotal;
                     }

@@ -100,6 +100,67 @@ public class ChiTietChiDinhDAO {
         }
     }
 
+    /** Xóa chỉ định cùng các bản ghi phụ thuộc, nhưng luôn giữ lại ít nhất một chỉ định trong bệnh án. */
+    public boolean deleteIfMoreThanOne(int maChiDinh) throws SQLException {
+        try (Connection conn = DBConnection.getConnection()) {
+            boolean oldAutoCommit = conn.getAutoCommit();
+            int oldIsolation = conn.getTransactionIsolation();
+            conn.setTransactionIsolation(Connection.TRANSACTION_SERIALIZABLE);
+            conn.setAutoCommit(false);
+            try {
+                String maBenhAn;
+                try (PreparedStatement ps = conn.prepareStatement(
+                        "SELECT maBenhAn FROM ChiTietChiDinh WITH (UPDLOCK, HOLDLOCK) WHERE maChiDinh = ?")) {
+                    ps.setInt(1, maChiDinh);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        if (!rs.next()) {
+                            conn.commit();
+                            return false;
+                        }
+                        maBenhAn = rs.getString("maBenhAn");
+                    }
+                }
+
+                try (PreparedStatement ps = conn.prepareStatement(
+                        "SELECT COUNT(*) FROM ChiTietChiDinh WITH (UPDLOCK, HOLDLOCK) WHERE maBenhAn = ?")) {
+                    ps.setString(1, maBenhAn);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        if (rs.next() && rs.getInt(1) <= 1) {
+                            throw new SQLException("Bệnh án phải còn ít nhất một chỉ định điều trị.");
+                        }
+                    }
+                }
+
+                // Xóa kế hoạch gắn với chỉ định trước; vật tư liên quan chỉ định
+                // được cơ sở dữ liệu xóa theo khóa ngoại ON DELETE CASCADE.
+                try (PreparedStatement ps = conn.prepareStatement(
+                        "DELETE FROM KeHoachDieuTri WHERE maChiDinh = ?")) {
+                    ps.setInt(1, maChiDinh);
+                    ps.executeUpdate();
+                }
+
+                boolean deleted;
+                try (PreparedStatement ps = conn.prepareStatement(
+                        "DELETE FROM ChiTietChiDinh WHERE maChiDinh = ? AND maBenhAn = ?")) {
+                    ps.setInt(1, maChiDinh);
+                    ps.setString(2, maBenhAn);
+                    deleted = ps.executeUpdate() > 0;
+                }
+                conn.commit();
+                if (deleted) {
+                    NhatKyKiemToan.event("DELETE", "Xóa chỉ định và kế hoạch điều trị mã: " + maChiDinh);
+                }
+                return deleted;
+            } catch (SQLException ex) {
+                conn.rollback();
+                throw ex;
+            } finally {
+                conn.setTransactionIsolation(oldIsolation);
+                conn.setAutoCommit(oldAutoCommit);
+            }
+        }
+    }
+
     // ================= TÌM THEO MÃ CHI TIẾT CHỈ ĐỊNH =================
     public ChiTietChiDinh findByMaChiDinh(int maChiDinh) throws SQLException {
         String sql = "SELECT * FROM ChiTietChiDinh WHERE maChiDinh = ?";
