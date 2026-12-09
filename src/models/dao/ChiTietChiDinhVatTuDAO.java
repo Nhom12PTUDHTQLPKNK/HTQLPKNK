@@ -29,7 +29,8 @@ public class ChiTietChiDinhVatTuDAO {
     public List<VatTuLuaChon> getVatTuCoTheSuDung() throws SQLException {
         List<VatTuLuaChon> rows=new ArrayList<>();
         String sql="SELECT maVatTu,tenVatTu,donViTinh,ISNULL(soLuongTon,0) soLuongTon,"
-                + "ROUND(ISNULL(giaBan,0)*1.05,0) giaThanhToan FROM dbo.VatTu ORDER BY tenVatTu";
+                + "ROUND(ISNULL(giaBan,0)*1.05,0) giaThanhToan FROM dbo.VatTu "
+                + "WHERE ISNULL(soLuongTon,0)>0 ORDER BY tenVatTu";
         try(Connection c=DBConnection.getConnection();PreparedStatement p=c.prepareStatement(sql);ResultSet r=p.executeQuery()) {
             while(r.next()) rows.add(new VatTuLuaChon(r.getString("maVatTu"),r.getString("tenVatTu"),
                     r.getString("donViTinh"),r.getInt("soLuongTon"),r.getBigDecimal("giaThanhToan")));
@@ -61,13 +62,24 @@ public class ChiTietChiDinhVatTuDAO {
         String insert="INSERT INTO dbo.ChiTietChiDinhVatTu(maChiDinh,maVatTu,soLuong,donGia) VALUES(?,?,?,?)";
         try(Connection c=DBConnection.getConnection()) {
             c.setAutoCommit(false);
-            try(PreparedStatement d=c.prepareStatement(delete);PreparedStatement p=c.prepareStatement(insert)) {
-                d.setInt(1,maChiDinh); d.executeUpdate();
-                for(VatTuSuDung item:items) {
-                    p.setInt(1,maChiDinh); p.setString(2,item.vatTu.maVatTu);
-                    p.setInt(3,item.soLuong); p.setBigDecimal(4,item.vatTu.donGia); p.addBatch();
+            try {
+                try(PreparedStatement check=c.prepareStatement("SELECT ISNULL(soLuongTon,0) FROM dbo.VatTu WITH (UPDLOCK,ROWLOCK) WHERE maVatTu=?")) {
+                    for(VatTuSuDung item:items) {
+                        check.setString(1,item.vatTu.maVatTu);
+                        try(ResultSet r=check.executeQuery()) {
+                            if(!r.next() || r.getInt(1)<item.soLuong)
+                                throw new SQLException("Vật tư "+item.vatTu.tenVatTu+" đã hết hoặc không đủ tồn kho.");
+                        }
+                    }
                 }
-                if(!items.isEmpty()) p.executeBatch();
+                try(PreparedStatement d=c.prepareStatement(delete);PreparedStatement p=c.prepareStatement(insert)) {
+                    d.setInt(1,maChiDinh); d.executeUpdate();
+                    for(VatTuSuDung item:items) {
+                        p.setInt(1,maChiDinh); p.setString(2,item.vatTu.maVatTu);
+                        p.setInt(3,item.soLuong); p.setBigDecimal(4,item.vatTu.donGia); p.addBatch();
+                    }
+                    if(!items.isEmpty()) p.executeBatch();
+                }
                 c.commit();
             } catch(SQLException ex) { c.rollback(); throw ex; }
             finally { c.setAutoCommit(true); }

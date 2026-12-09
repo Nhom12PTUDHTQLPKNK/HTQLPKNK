@@ -877,7 +877,7 @@ public class ManHinhXuLyBanHang extends JPanel {
                     "WHERE c.maBenhAn=? GROUP BY c.maDichVu,u.maVatTu")) {
                     ps.setString(1,maHoaDonDieuTri); ps.setString(2,maBenhAn); ps.executeUpdate();
                 }
-                applyIndicationMaterialStock(conn,maBenhAn);
+                applyIndicationMaterialStock(conn,maBenhAn,maHoaDonDieuTri);
             }
             if ("Chuyển khoản".equalsIgnoreCase(hinhThuc) && !showTransferQr(amount, tienDieuTri > 0 ? maHoaDonDieuTri : maHoaDonThuoc)) {
                 conn.rollback(); conn.setAutoCommit(true); return false;
@@ -1099,16 +1099,21 @@ public class ManHinhXuLyBanHang extends JPanel {
         try(PreparedStatement p=conn.prepareStatement(sql)) { p.setString(1,maBenhAn);try(ResultSet r=p.executeQuery()){return r.next()?r.getDouble(1):0d;} }
     }
 
-    private void applyIndicationMaterialStock(Connection conn,String maBenhAn) throws SQLException {
+    private void applyIndicationMaterialStock(Connection conn,String maBenhAn,String maHoaDon) throws SQLException {
         String sql="SELECT u.maVatTu,SUM(u.soLuong) soLuong FROM ChiTietChiDinhVatTu u " +
                 "JOIN ChiTietChiDinh c ON c.maChiDinh=u.maChiDinh WHERE c.maBenhAn=? GROUP BY u.maVatTu";
         try(PreparedStatement q=conn.prepareStatement(sql)) {
             q.setString(1,maBenhAn);
             try(ResultSet r=q.executeQuery();PreparedStatement update=conn.prepareStatement(
                     "UPDATE VatTu SET soLuongTon=soLuongTon-? WHERE maVatTu=? AND soLuongTon>=?")) {
+                try(PreparedStatement export=conn.prepareStatement(
+                        "INSERT INTO PhieuXuatVatTu(maHoaDon,maVatTu,soLuong) VALUES(?,?,?)")) {
                 while(r.next()) {
                     int qty=r.getInt("soLuong"); update.setInt(1,qty); update.setString(2,r.getString("maVatTu")); update.setInt(3,qty);
                     if(update.executeUpdate()!=1) throw new SQLException("Không đủ tồn vật tư "+r.getString("maVatTu")+" để lập hóa đơn.");
+                    export.setString(1,maHoaDon);export.setString(2,r.getString("maVatTu"));export.setInt(3,qty);export.addBatch();
+                }
+                export.executeBatch();
                 }
             }
         }

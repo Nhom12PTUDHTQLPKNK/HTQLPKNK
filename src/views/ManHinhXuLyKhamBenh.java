@@ -2006,8 +2006,6 @@ public class ManHinhXuLyKhamBenh extends JPanel {
             JOptionPane.showMessageDialog(this, "Không tải được danh sách vật tư: " + ex.getMessage(), "Lỗi", JOptionPane.ERROR_MESSAGE);
             return;
         }
-        if (available.isEmpty()) return;
-
         JDialog dialog = new JDialog(SwingUtilities.getWindowAncestor(this), "Vật tư dùng cho chỉ định", Dialog.ModalityType.APPLICATION_MODAL);
         dialog.setSize(860, 440);
         dialog.setLocationRelativeTo(this);
@@ -2019,6 +2017,10 @@ public class ManHinhXuLyKhamBenh extends JPanel {
         txtQty.setText("1");
         txtQty.setPreferredSize(new Dimension(70, 34));
         JButton add = createButton("Thêm vật tư", BLUE);
+        if (available.isEmpty()) {
+            add.setEnabled(false);
+            JOptionPane.showMessageDialog(this, "Hiện không còn vật tư nào trong kho để thêm. Bạn vẫn có thể xóa vật tư đã gắn với chỉ định.", "Hết vật tư", JOptionPane.INFORMATION_MESSAGE);
+        }
         top.add(new JLabel("Vật tư:"));
         top.add(cbMaterial);
         top.add(new JLabel("Số lượng:"));

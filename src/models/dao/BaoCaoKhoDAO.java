@@ -28,6 +28,17 @@ public class BaoCaoKhoDAO {
                 while (r.next()) rows.add(new Object[]{r.getObject(1), r.getObject(2), r.getObject(3), r.getObject(4), r.getObject(5), r.getObject(6)});
             }
         }
+        String materialKey = key.replace("D.ngayKe", "P.ngayXuat");
+        String materialSql = "SELECT " + materialKey + " AS ky, N'Xuất vật tư theo hóa đơn' AS loai, "
+                + "P.maVatTu,V.tenVatTu,P.soLuong,COALESCE(V.donViTinh,N'') AS ghiChu "
+                + "FROM PhieuXuatVatTu P JOIN VatTu V ON V.maVatTu=P.maVatTu "
+                + "WHERE P.ngayXuat >= ? AND P.ngayXuat < DATEADD(DAY,1,?)";
+        try (Connection c = DBConnection.getConnection(); PreparedStatement p = c.prepareStatement(materialSql)) {
+            p.setDate(1, java.sql.Date.valueOf(from)); p.setDate(2, java.sql.Date.valueOf(to));
+            try (ResultSet r = p.executeQuery()) {
+                while (r.next()) rows.add(new Object[]{r.getObject(1),r.getObject(2),r.getObject(3),r.getObject(4),r.getObject(5),r.getObject(6)});
+            }
+        }
         int issuedRows = rows.size();
         String stockSql = "SELECT N'Tồn hiện tại' AS ky, N'Tồn vật tư (snapshot)' AS loai, maVatTu, tenVatTu, soLuongTon, COALESCE(donViTinh, N'') AS donViTinh FROM VatTu";
         try (Connection c = DBConnection.getConnection(); PreparedStatement p = c.prepareStatement(stockSql); ResultSet r = p.executeQuery()) {

@@ -424,6 +424,19 @@ CREATE TABLE ChiTietHoaDon (
     CONSTRAINT FK_ChiTietHoaDon_VatTu FOREIGN KEY (maVatTu) REFERENCES VatTu(maVatTu)
 );
 
+-- Phiếu xuất vật tư được tạo tự động khi hóa đơn điều trị được thanh toán.
+CREATE TABLE PhieuXuatVatTu (
+    maPhieuXuat BIGINT IDENTITY(1,1) PRIMARY KEY,
+    maHoaDon VARCHAR(20) NOT NULL,
+    maVatTu VARCHAR(20) NOT NULL,
+    soLuong INT NOT NULL,
+    ngayXuat DATETIME NOT NULL CONSTRAINT DF_PhieuXuatVatTu_ngayXuat DEFAULT GETDATE(),
+    CONSTRAINT FK_PhieuXuatVatTu_HoaDon FOREIGN KEY (maHoaDon) REFERENCES HoaDon(maHoaDon),
+    CONSTRAINT FK_PhieuXuatVatTu_VatTu FOREIGN KEY (maVatTu) REFERENCES VatTu(maVatTu),
+    CONSTRAINT UQ_PhieuXuatVatTu_HoaDon_VatTu UNIQUE (maHoaDon,maVatTu),
+    CONSTRAINT CK_PhieuXuatVatTu_SoLuong CHECK (soLuong>0)
+);
+
 CREATE TABLE ChiTietHoaDonDichVu (
     maHoaDon VARCHAR(20) NOT NULL,
     maDichVu VARCHAR(20) NOT NULL,

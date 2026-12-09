@@ -28,7 +28,7 @@ public class DieuKhienBaoCaoNgay {
             BaoCaoKhoDAO.DuLieuBaoCao data = new BaoCaoKhoDAO().fetch(
                     from, to, BaoCaoPhongKhamDAO.periodExpression("D.ngayKe", period));
             return new KetQua(data.rows, "Dòng xuất theo đơn: " + data.issuedRows
-                    + " (bao gồm snapshot tồn hiện tại; không có lịch sử nhập kho trong lược đồ hiện tại)");
+                    + " (gồm thuốc và phiếu xuất vật tư; tồn kho là snapshot hiện tại)");
         }
         throw new IllegalArgumentException("Loại báo cáo không được hỗ trợ: " + report);
     }

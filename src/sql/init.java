@@ -103,6 +103,15 @@ public class init {
                 stmt.executeUpdate("IF COL_LENGTH('QuanLyPhongKhamNhaKhoa.dbo.DonThuoc','dotDieuTri') IS NULL "
                         + "ALTER TABLE QuanLyPhongKhamNhaKhoa.dbo.DonThuoc ADD dotDieuTri INT NOT NULL "
                         + "CONSTRAINT DF_DonThuoc_dotDieuTri DEFAULT (1) WITH VALUES");
+                stmt.executeUpdate("IF OBJECT_ID('QuanLyPhongKhamNhaKhoa.dbo.PhieuXuatVatTu','U') IS NULL "
+                        + "EXEC(N'USE QuanLyPhongKhamNhaKhoa; CREATE TABLE dbo.PhieuXuatVatTu ("
+                        + "maPhieuXuat BIGINT IDENTITY(1,1) PRIMARY KEY, maHoaDon VARCHAR(20) NOT NULL, "
+                        + "maVatTu VARCHAR(20) NOT NULL, soLuong INT NOT NULL, "
+                        + "ngayXuat DATETIME NOT NULL CONSTRAINT DF_PhieuXuatVatTu_ngayXuat DEFAULT GETDATE(), "
+                        + "CONSTRAINT FK_PhieuXuatVatTu_HoaDon FOREIGN KEY(maHoaDon) REFERENCES dbo.HoaDon(maHoaDon), "
+                        + "CONSTRAINT FK_PhieuXuatVatTu_VatTu FOREIGN KEY(maVatTu) REFERENCES dbo.VatTu(maVatTu), "
+                        + "CONSTRAINT UQ_PhieuXuatVatTu_HoaDon_VatTu UNIQUE(maHoaDon,maVatTu), "
+                        + "CONSTRAINT CK_PhieuXuatVatTu_SoLuong CHECK(soLuong>0))')");
                 // Hủy lịch đã quá thời điểm hẹn và gỡ xác nhận sớm khỏi lịch tương lai.
                 stmt.executeUpdate("UPDATE QuanLyPhongKhamNhaKhoa.dbo.LichHen "
                         + "SET trangThai = CASE "
