@@ -341,6 +341,11 @@ public class ManHinhMenuChinh extends JFrame {
         }
     }
 
+    public void showInvoiceForMedicalRecord(String maBenhAn) {
+        showView(CARD_SALES_INVOICE);
+        if (invoicePanel != null) invoicePanel.selectMedicalRecord(maBenhAn);
+    }
+
     private void logout() {
         int choice = JOptionPane.showConfirmDialog(
                 this, "Bạn có chắc chắn muốn đăng xuất?",

@@ -2650,8 +2650,9 @@ public class ManHinhXuLyKhamBenh extends JPanel {
                 return;
             }
             try (Connection conn = DBConnection.getConnection();
-                 PreparedStatement ps = conn.prepareStatement("UPDATE HoSoBenhAn SET trangThai = N'Đã lập kế hoạch' WHERE maBenhAn = ?")) {
-                ps.setString(1, currentSelectedMaLichHen);
+                 PreparedStatement ps = conn.prepareStatement("UPDATE HoSoBenhAn SET trangThai = N'Đã lập kế hoạch', soDotDieuTri=? WHERE maBenhAn = ?")) {
+                ps.setInt(1, Math.max(1, routeStepsList.size()));
+                ps.setString(2, currentSelectedMaLichHen);
                 ps.executeUpdate();
                 JOptionPane.showMessageDialog(this, "Đã xác nhận kế hoạch điều trị thành công!");
                 Window owner = SwingUtilities.getWindowAncestor(this);
@@ -3077,20 +3078,29 @@ public class ManHinhXuLyKhamBenh extends JPanel {
 
         try (Connection conn = DBConnection.getConnection()) {
             String sqlInfo =
-                    "SELECT kh.tenKH, kh.sdt FROM HoSoBenhAn hs " +
+                    "SELECT kh.tenKH, kh.sdt, ISNULL(hs.soDotDieuTri,1) soDotDieuTri FROM HoSoBenhAn hs " +
                     "JOIN KhachHang kh ON hs.maKhachHang = kh.maKhachHang " +
                     "WHERE hs.maBenhAn = ?";
 
+            int treatmentRounds = 1;
             try (PreparedStatement ps = conn.prepareStatement(sqlInfo)) {
                 ps.setString(1, maBenhAn);
                 try (ResultSet rs = ps.executeQuery()) {
                     if (rs.next()) {
+                        treatmentRounds = Math.max(1, rs.getInt("soDotDieuTri"));
                         if (lblPlanMaBN != null) lblPlanMaBN.setText("Mã bệnh nhân: " + maBenhAn);
                         if (lblPlanTenBN != null) lblPlanTenBN.setText("Họ và tên: " + rs.getString("tenKH"));
                         if (lblPlanSdt != null) lblPlanSdt.setText("Số điện thoại: " + rs.getString("sdt"));
                     }
                 }
             }
+
+            routeStepsList.clear();
+            for (int round = 1; round <= treatmentRounds; round++) {
+                routeStepsList.add(new DuLieuBuocDieuTri("Đợt " + round,
+                        LocalDate.now().plusDays((round - 1L) * 7).toString(), "Dịch vụ điều trị tổng hợp"));
+            }
+            rebuildRouteStepsUI();
 
             if (planToothModel != null) planToothModel.setRowCount(0);
             if (planServiceModel != null) planServiceModel.setRowCount(0);

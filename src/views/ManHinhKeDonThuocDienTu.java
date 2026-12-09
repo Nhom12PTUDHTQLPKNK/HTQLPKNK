@@ -20,6 +20,7 @@ import java.awt.GridLayout;
 import java.awt.Image;
 import java.awt.Insets;
 import java.awt.RenderingHints;
+import java.awt.Window;
 import java.io.File;
 import java.net.URL;
 import java.util.HashSet;
@@ -40,6 +41,7 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
+import javax.swing.SwingUtilities;
 import javax.swing.SwingConstants;
 import javax.swing.border.EmptyBorder;
 import javax.swing.plaf.basic.BasicButtonUI;
@@ -63,6 +65,7 @@ public class ManHinhKeDonThuocDienTu extends JPanel {
 
     private static String sharedMaKeHoach = "";
     private Set<String> prescribedPatients = new HashSet<>();
+    private int currentPrescriptionRound = 1;
     private final DonThuocDienTuDAO prescriptionDAO = new DonThuocDienTuDAO();
 
     private CardLayout subCardLayout;
@@ -153,8 +156,10 @@ public class ManHinhKeDonThuocDienTu extends JPanel {
             updateTabButtonStyles(btnSubPrescription, btnSubListPlan);
             int row = tblPlanList.getSelectedRow();
             if (row >= 0) {
-                String maBN = String.valueOf(planListModel.getValueAt(row, 0));
-                loadPatientInfoByCode(maBN);
+                int modelRow = tblPlanList.convertRowIndexToModel(row);
+                String maBN = String.valueOf(planListModel.getValueAt(modelRow, 0));
+                int round = Integer.parseInt(String.valueOf(planListModel.getValueAt(modelRow, 4)).replace("Đợt ", ""));
+                loadPatientInfoByCode(maBN, round);
             }
         });
 
@@ -277,17 +282,20 @@ public class ManHinhKeDonThuocDienTu extends JPanel {
 
         tableCard.add(cardHeader, BorderLayout.NORTH);
 
-        String[] columns = {"Mã bệnh nhân", "Tên bệnh nhân", "Dịch vụ điều trị", "Răng", "Số lượng", "Đơn giá", "Đợt điều trị", "Thao tác"};
+        String[] columns = {"Mã bệnh nhân", "Tên bệnh nhân", "Số lượng dịch vụ", "Tổng tiền dịch vụ", "Đợt điều trị", "Thao tác"};
         planListModel = new DefaultTableModel(columns, 0) {
-            @Override public boolean isCellEditable(int row, int column) { return column == 7; }
+            @Override public boolean isCellEditable(int row, int column) { return column == 5; }
         };
 
         tblPlanList = new JTable(planListModel);
         styleTable(tblPlanList);
 
-        tblPlanList.getColumnModel().getColumn(7).setCellRenderer(new BoVeThaoTacDonThuoc());
-        tblPlanList.getColumnModel().getColumn(7).setCellEditor(new BoSuaThaoTacDonThuoc(tblPlanList, maBN -> {
-            loadPatientInfoByCode(maBN);
+        tblPlanList.getColumnModel().getColumn(5).setCellRenderer(new BoVeThaoTacDonThuoc());
+        tblPlanList.getColumnModel().getColumn(5).setCellEditor(new BoSuaThaoTacDonThuoc(tblPlanList, orderKey -> {
+            int separatorIndex = orderKey.lastIndexOf('#');
+            String maBN = separatorIndex < 0 ? orderKey : orderKey.substring(0, separatorIndex);
+            int round = separatorIndex < 0 ? 1 : Integer.parseInt(orderKey.substring(separatorIndex + 1));
+            loadPatientInfoByCode(maBN, round);
             subCardLayout.show(subContainer, "SUB_PRESCRIPTION");
             updateTabButtonStyles(btnSubPrescription, btnSubListPlan);
         }));
@@ -305,7 +313,7 @@ public class ManHinhKeDonThuocDienTu extends JPanel {
         footer.setOpaque(false);
         footer.setBorder(new EmptyBorder(5, 0, 0, 0));
 
-        lblTotalPlans = new JLabel("Tổng số bệnh nhân đã lập kế hoạch: 0");
+        lblTotalPlans = new JLabel("Tổng số đợt chờ kê đơn: 0");
         lblTotalPlans.setFont(new Font("Segoe UI", Font.BOLD, 13));
         lblTotalPlans.setForeground(PINK);
         lblTotalPlans.setOpaque(true);
@@ -326,33 +334,24 @@ public class ManHinhKeDonThuocDienTu extends JPanel {
         int count = 0;
         try {
             for (Object[] data : prescriptionDAO.getPlannedPatients()) {
-                count++;
                 String maBN = (String) data[0];
                 String tenBN = (String) data[1];
-                String tenDV = (String) data[2];
-                int maRang = ((Number) data[3]).intValue();
-                int soLuong = ((Number) data[4]).intValue();
-                if (soLuong <= 0) soLuong = 1;
-                double donGia = ((Number) data[5]).doubleValue();
-
-                boolean isPrescribed = prescribedPatients.contains(maBN);
-
-                planListModel.addRow(new Object[]{
-                    maBN,
-                    tenBN != null ? tenBN : "--",
-                    tenDV != null ? tenDV : "Khám tổng quát",
-                    maRang > 0 ? "Răng " + maRang : "Chung",
-                    soLuong,
-                    String.format("%,.0f đ", donGia),
-                    "Đợt 1",
-                    isPrescribed ? "Đã kê đơn" : "Kê đơn"
-                });
+                int soLuong = ((Number) data[2]).intValue();
+                double tongDichVu = ((Number) data[3]).doubleValue();
+                int soDot = Math.max(1, ((Number) data[4]).intValue());
+                for (int round = 1; round <= soDot; round++) {
+                    boolean isPrescribed = prescribedPatients.contains(DonThuocDienTuDAO.orderKey(maBN, round));
+                    planListModel.addRow(new Object[]{maBN, tenBN != null ? tenBN : "--", soLuong,
+                            String.format("%,.0f đ", tongDichVu), "Đợt " + round,
+                            isPrescribed ? "Đã kê đơn" : "Kê đơn"});
+                    count++;
+                }
             }
         } catch (Exception e) {
             e.printStackTrace();
         }
         if (lblTotalPlans != null) {
-            lblTotalPlans.setText("Tổng số bệnh nhân đã lập kế hoạch: " + count);
+            lblTotalPlans.setText("Tổng số đợt chờ kê đơn: " + count);
         }
     }
 
@@ -390,7 +389,7 @@ public class ManHinhKeDonThuocDienTu extends JPanel {
         private final JPanel panel = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 0));
         private final JButton btn = new JButton("Kê đơn");
         private final JLabel lbl = new JLabel("Đã kê đơn", SwingConstants.CENTER);
-        private String currentMaBN = "";
+        private String currentOrderKey = "";
         private boolean isPrescribed = false;
 
         public BoSuaThaoTacDonThuoc(JTable table, java.util.function.Consumer<String> callback) {
@@ -406,7 +405,7 @@ public class ManHinhKeDonThuocDienTu extends JPanel {
             btn.addActionListener(e -> {
                 BoSuaThaoTacDonThuoc.this.fireEditingStopped();
                 if (!isPrescribed && callback != null) {
-                    callback.accept(currentMaBN);
+                    callback.accept(currentOrderKey);
                 }
             });
 
@@ -418,7 +417,10 @@ public class ManHinhKeDonThuocDienTu extends JPanel {
 
         @Override
         public Component getTableCellEditorComponent(JTable table, Object value, boolean isSelected, int row, int column) {
-            currentMaBN = String.valueOf(table.getValueAt(row, 0));
+            int modelRow = table.convertRowIndexToModel(row);
+            String maBN = String.valueOf(planListModel.getValueAt(modelRow, 0));
+            String round = String.valueOf(planListModel.getValueAt(modelRow, 4)).replace("Đợt ", "");
+            currentOrderKey = maBN + "#" + round;
             String status = value != null ? value.toString() : "";
             isPrescribed = "Đã kê đơn".equals(status);
 
@@ -440,7 +442,8 @@ public class ManHinhKeDonThuocDienTu extends JPanel {
         public boolean isCellEditable(java.util.EventObject e) {
             int row = tblPlanList.getSelectedRow();
             if (row >= 0) {
-                String status = String.valueOf(planListModel.getValueAt(row, 7));
+                int modelRow = tblPlanList.convertRowIndexToModel(row);
+                String status = String.valueOf(planListModel.getValueAt(modelRow, 5));
                 return !"Đã kê đơn".equals(status);
             }
             return true;
@@ -894,17 +897,22 @@ public class ManHinhKeDonThuocDienTu extends JPanel {
 
                 items.add(new Object[]{maThuoc, tenThuoc, soLuong, donVi, cachDung, lieuDung});
             }
-            int successCount = prescriptionDAO.savePrescriptionBatch(maBenhAn, items);
+            int successCount = prescriptionDAO.savePrescriptionBatch(maBenhAn, currentPrescriptionRound, items);
 
-            prescribedPatients.add(maBenhAn);
+            prescribedPatients.add(DonThuocDienTuDAO.orderKey(maBenhAn, currentPrescriptionRound));
 
-            JOptionPane.showMessageDialog(this, "Đã lưu thành công " + successCount + " loại thuốc vào đơn kê của mã bệnh án: " + maBenhAn, "Thành công", JOptionPane.INFORMATION_MESSAGE);
+            JOptionPane.showMessageDialog(this, "Đã lưu " + successCount + " loại thuốc cho mã bệnh án " + maBenhAn + " - đợt " + currentPrescriptionRound + ". Chuyển sang bán hàng để thanh toán.", "Thành công", JOptionPane.INFORMATION_MESSAGE);
             
             prescriptionModel.setRowCount(0);
             updateSTT();
             loadPlannedDataToTable();
-            subCardLayout.show(subContainer, "SUB_LIST_PLAN");
-            updateTabButtonStyles(btnSubListPlan, btnSubPrescription);
+            Window owner = SwingUtilities.getWindowAncestor(this);
+            if (owner instanceof ManHinhMenuChinh) {
+                ((ManHinhMenuChinh) owner).showInvoiceForMedicalRecord(maBenhAn);
+            } else {
+                subCardLayout.show(subContainer, "SUB_LIST_PLAN");
+                updateTabButtonStyles(btnSubListPlan, btnSubPrescription);
+            }
 
         } catch (Exception e) {
             e.printStackTrace();
@@ -913,9 +921,18 @@ public class ManHinhKeDonThuocDienTu extends JPanel {
     }
 
     public void loadPatientInfoByCode(String maLH) {
+        loadPatientInfoByCode(maLH, 1);
+    }
+
+    private void loadPatientInfoByCode(String maLH, int treatmentRound) {
         if (maLH == null || maLH.trim().isEmpty() || maLH.equals("--")) return;
         sharedMaKeHoach = maLH;
+        currentPrescriptionRound = Math.max(1, treatmentRound);
         if (lblPatientCode != null) lblPatientCode.setText(maLH);
+        if (prescriptionModel != null) {
+            prescriptionModel.setRowCount(0);
+            updateSTT();
+        }
 
         try {
             String[] patient = prescriptionDAO.getPatientSummary(maLH);

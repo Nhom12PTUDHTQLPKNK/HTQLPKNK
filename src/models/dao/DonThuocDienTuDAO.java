@@ -10,18 +10,28 @@ public class DonThuocDienTuDAO {
 
     public List<String> getPrescribedEncounterCodes() throws SQLException {
         List<String> codes = new ArrayList<>();
-        String sql = "SELECT DISTINCT maBenhAn FROM DonThuoc";
+        String sql = "SELECT DISTINCT maBenhAn,ISNULL(dotDieuTri,1) dotDieuTri FROM DonThuoc";
         try (Connection c=DBConnection.getConnection(); PreparedStatement p=c.prepareStatement(sql); ResultSet r=p.executeQuery()) {
-            while(r.next()) if(r.getString(1)!=null) codes.add(r.getString(1).trim());
+            while(r.next()) if(r.getString("maBenhAn")!=null) codes.add(orderKey(r.getString("maBenhAn"),r.getInt("dotDieuTri")));
         }
         return codes;
     }
 
+    public static String orderKey(String encounterId, int round) {
+        return encounterId + "#" + round;
+    }
+
     public List<Object[]> getPlannedPatients() throws SQLException {
         List<Object[]> rows=new ArrayList<>();
-        String sql="SELECT hs.maBenhAn,kh.tenKH,dv.tenDichVu,r.maRang,ctd.soLuong,dv.donGia FROM HoSoBenhAn hs JOIN KhachHang kh ON hs.maKhachHang=kh.maKhachHang LEFT JOIN ChiTietKhamRang r ON hs.maBenhAn=r.maBenhAn LEFT JOIN ChiTietChiDinh ctd ON hs.maBenhAn=ctd.maBenhAn AND (r.maRang=ctd.maRang OR ctd.maRang IS NULL) LEFT JOIN DichVu dv ON ctd.maDichVu=dv.maDichVu WHERE hs.trangThai LIKE N'%lập kế hoạch%'";
+        String sql="SELECT hs.maBenhAn,kh.tenKH,ISNULL(SUM(ctd.soLuong),0) soLuong,"+
+                "ISNULL(SUM(dv.donGia*ctd.soLuong),0) tongDichVu,ISNULL(hs.soDotDieuTri,1) soDotDieuTri " +
+                "FROM HoSoBenhAn hs JOIN KhachHang kh ON hs.maKhachHang=kh.maKhachHang " +
+                "LEFT JOIN ChiTietChiDinh ctd ON hs.maBenhAn=ctd.maBenhAn " +
+                "LEFT JOIN DichVu dv ON ctd.maDichVu=dv.maDichVu " +
+                "WHERE hs.trangThai LIKE N'%lập kế hoạch%' " +
+                "GROUP BY hs.maBenhAn,kh.tenKH,hs.soDotDieuTri ORDER BY hs.maBenhAn";
         try(Connection c=DBConnection.getConnection();PreparedStatement p=c.prepareStatement(sql);ResultSet r=p.executeQuery()){
-            while(r.next())rows.add(new Object[]{r.getString("maBenhAn"),r.getString("tenKH"),r.getString("tenDichVu"),r.getInt("maRang"),r.getInt("soLuong"),r.getDouble("donGia")});
+            while(r.next())rows.add(new Object[]{r.getString("maBenhAn"),r.getString("tenKH"),r.getInt("soLuong"),r.getDouble("tongDichVu"),r.getInt("soDotDieuTri")});
         }
         return rows;
     }
@@ -40,22 +50,26 @@ public class DonThuocDienTuDAO {
         return rows;
     }
 
-    public int savePrescriptionBatch(String encounterId,List<Object[]> items) throws SQLException {
+    public int savePrescriptionBatch(String encounterId,int round,List<Object[]> items) throws SQLException {
         try(Connection c=DBConnection.getConnection()){
             c.setAutoCommit(false);
             try {
+                try(PreparedStatement check=c.prepareStatement("SELECT COUNT(*) FROM DonThuoc WHERE maBenhAn=? AND dotDieuTri=?")){
+                    check.setString(1,encounterId); check.setInt(2,round);
+                    try(ResultSet rs=check.executeQuery()){if(rs.next()&&rs.getInt(1)>0)throw new SQLException("Đợt điều trị này đã có đơn thuốc.");}
+                }
                 String patientId=null,employeeId=null;
                 try(PreparedStatement p=c.prepareStatement("SELECT maKhachHang,maNhanVien FROM HoSoBenhAn WHERE maBenhAn=?")){
                     p.setString(1,encounterId);try(ResultSet r=p.executeQuery()){if(r.next()){patientId=r.getString(1);employeeId=r.getString(2);}}
                 }
                 if(patientId==null)throw new SQLException("Không tìm thấy bệnh án hoặc khách hàng của bệnh án.");
-                String sql="INSERT INTO DonThuoc(maDonThuoc,maBenhAn,maNhanVien,maKhachHang,maThuoc,tenThuoc,ngayKe,soLuong,cachDung,ghiChu) VALUES(?,?,?,?,?,?,GETDATE(),?,?,?)";
+                String sql="INSERT INTO DonThuoc(maDonThuoc,maBenhAn,maNhanVien,maKhachHang,maThuoc,tenThuoc,ngayKe,soLuong,cachDung,ghiChu,dotDieuTri) VALUES(?,?,?,?,?,?,GETDATE(),?,?,?,?)";
                 int saved=0;long now=System.currentTimeMillis();
                 try(PreparedStatement p=c.prepareStatement(sql)){
                     for(int i=0;i<items.size();i++){
                         Object[] item=items.get(i);p.setString(1,"DT_"+now+"_"+(i+1));p.setString(2,encounterId);p.setString(3,employeeId);p.setString(4,patientId);
                         p.setString(5,(String)item[0]);p.setString(6,(String)item[1]);p.setInt(7,((Number)item[2]).intValue());
-                        p.setString(8,"ĐVT: "+item[3]+" | Cách dùng: "+item[4]+" | Liều dùng: "+item[5]);p.setString(9,"Đã kê đơn điện tử");p.addBatch();
+                        p.setString(8,"ĐVT: "+item[3]+" | Cách dùng: "+item[4]+" | Liều dùng: "+item[5]);p.setString(9,"Đã kê đơn điện tử");p.setInt(10,round);p.addBatch();
                     }
                     for(int result:p.executeBatch())if(result>0||result==Statement.SUCCESS_NO_INFO)saved++;
                 }

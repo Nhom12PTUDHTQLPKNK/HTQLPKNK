@@ -344,6 +344,7 @@ CREATE TABLE HoSoBenhAn (
     ketQuaKham NVARCHAR(MAX),
     chuanDoan NVARCHAR(MAX),
     trangThai NVARCHAR(50),
+    soDotDieuTri INT NOT NULL CONSTRAINT DF_HoSoBenhAn_soDotDieuTri DEFAULT (1),
     CONSTRAINT FK_HoSoBenhAn_KhachHang FOREIGN KEY (maKhachHang) REFERENCES KhachHang(maKhachHang),
     CONSTRAINT FK_HoSoBenhAn_NhanVien FOREIGN KEY (maNhanVien) REFERENCES NhanVien(maNhanVien)
 );
@@ -377,6 +378,7 @@ CREATE TABLE DonThuoc (
     ghiChu NVARCHAR(MAX),
     soLuong INT,
     cachDung NVARCHAR(MAX),
+    dotDieuTri INT NOT NULL CONSTRAINT DF_DonThuoc_dotDieuTri DEFAULT (1),
     CONSTRAINT FK_DonThuoc_HoSoBenhAn FOREIGN KEY (maBenhAn) REFERENCES HoSoBenhAn(maBenhAn),
     CONSTRAINT FK_DonThuoc_NhanVien FOREIGN KEY (maNhanVien) REFERENCES NhanVien(maNhanVien),
     CONSTRAINT FK_DonThuoc_KhachHang FOREIGN KEY (maKhachHang) REFERENCES KhachHang(maKhachHang),

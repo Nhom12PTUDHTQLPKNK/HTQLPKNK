@@ -97,6 +97,12 @@ public class init {
                 }
             }
             if (databaseExists) {
+                stmt.executeUpdate("IF COL_LENGTH('QuanLyPhongKhamNhaKhoa.dbo.HoSoBenhAn','soDotDieuTri') IS NULL "
+                        + "ALTER TABLE QuanLyPhongKhamNhaKhoa.dbo.HoSoBenhAn ADD soDotDieuTri INT NOT NULL "
+                        + "CONSTRAINT DF_HoSoBenhAn_soDotDieuTri DEFAULT (1) WITH VALUES");
+                stmt.executeUpdate("IF COL_LENGTH('QuanLyPhongKhamNhaKhoa.dbo.DonThuoc','dotDieuTri') IS NULL "
+                        + "ALTER TABLE QuanLyPhongKhamNhaKhoa.dbo.DonThuoc ADD dotDieuTri INT NOT NULL "
+                        + "CONSTRAINT DF_DonThuoc_dotDieuTri DEFAULT (1) WITH VALUES");
                 // Hủy lịch đã quá thời điểm hẹn và gỡ xác nhận sớm khỏi lịch tương lai.
                 stmt.executeUpdate("UPDATE QuanLyPhongKhamNhaKhoa.dbo.LichHen "
                         + "SET trangThai = CASE "
