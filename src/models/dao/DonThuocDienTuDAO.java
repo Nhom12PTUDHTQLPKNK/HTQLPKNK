@@ -9,8 +9,10 @@ import sql.DBConnection;
 public class DonThuocDienTuDAO {
 
     public List<String> getPrescribedEncounterCodes() throws SQLException {
+        ensurePrescriptionRoundTable();
         List<String> codes = new ArrayList<>();
-        String sql = "SELECT DISTINCT maBenhAn,ISNULL(dotDieuTri,1) dotDieuTri FROM DonThuoc";
+        String sql = "SELECT maBenhAn,dotDieuTri FROM dbo.DonThuocDot "
+                + "UNION SELECT DISTINCT maBenhAn,ISNULL(dotDieuTri,1) FROM DonThuoc";
         try (Connection c=DBConnection.getConnection(); PreparedStatement p=c.prepareStatement(sql); ResultSet r=p.executeQuery()) {
             while(r.next()) if(r.getString("maBenhAn")!=null) codes.add(orderKey(r.getString("maBenhAn"),r.getInt("dotDieuTri")));
         }
@@ -66,10 +68,11 @@ public class DonThuocDienTuDAO {
     }
 
     public int savePrescriptionBatch(String encounterId,int round,List<Object[]> items) throws SQLException {
+        ensurePrescriptionRoundTable();
         try(Connection c=DBConnection.getConnection()){
             c.setAutoCommit(false);
             try {
-                try(PreparedStatement check=c.prepareStatement("SELECT COUNT(*) FROM DonThuoc WHERE maBenhAn=? AND dotDieuTri=?")){
+                try(PreparedStatement check=c.prepareStatement("SELECT COUNT(*) FROM dbo.DonThuocDot WHERE maBenhAn=? AND dotDieuTri=?")){
                     check.setString(1,encounterId); check.setInt(2,round);
                     try(ResultSet rs=check.executeQuery()){if(rs.next()&&rs.getInt(1)>0)throw new SQLException("Đợt điều trị này đã có đơn thuốc.");}
                 }
@@ -88,8 +91,26 @@ public class DonThuocDienTuDAO {
                     }
                     for(int result:p.executeBatch())if(result>0||result==Statement.SUCCESS_NO_INFO)saved++;
                 }
+                try(PreparedStatement mark=c.prepareStatement("INSERT INTO dbo.DonThuocDot(maBenhAn,dotDieuTri) VALUES(?,?)")) {
+                    mark.setString(1,encounterId); mark.setInt(2,round); mark.executeUpdate();
+                }
                 c.commit();return saved;
             } catch(SQLException ex){c.rollback();throw ex;} finally {c.setAutoCommit(true);}
+        }
+    }
+
+    private void ensurePrescriptionRoundTable() throws SQLException {
+        String createSql = "IF OBJECT_ID(N'dbo.DonThuocDot',N'U') IS NULL "
+                + "CREATE TABLE dbo.DonThuocDot (maBenhAn VARCHAR(20) NOT NULL, dotDieuTri INT NOT NULL, "
+                + "ngayLuu DATETIME NOT NULL CONSTRAINT DF_DonThuocDot_ngayLuu DEFAULT GETDATE(), "
+                + "CONSTRAINT PK_DonThuocDot PRIMARY KEY(maBenhAn,dotDieuTri))";
+        String migrateSql = "INSERT INTO dbo.DonThuocDot(maBenhAn,dotDieuTri) "
+                + "SELECT DISTINCT d.maBenhAn,ISNULL(d.dotDieuTri,1) FROM dbo.DonThuoc d "
+                + "WHERE d.maBenhAn IS NOT NULL AND NOT EXISTS (SELECT 1 FROM dbo.DonThuocDot x "
+                + "WHERE x.maBenhAn=d.maBenhAn AND x.dotDieuTri=ISNULL(d.dotDieuTri,1))";
+        try(Connection c=DBConnection.getConnection();Statement s=c.createStatement()){
+            s.execute(createSql);
+            s.executeUpdate(migrateSql);
         }
     }
 

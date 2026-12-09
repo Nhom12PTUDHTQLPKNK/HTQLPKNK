@@ -37,6 +37,7 @@ public class ManHinhMenuChinh extends JFrame {
     private ManHinhDatLichHen appointmentBookingPanel;
     private ManHinhXuLyLichHen bookingPanel;
     private ManHinhXuLyBanHang invoicePanel;
+    private ManHinhKeDonThuocDienTu prescriptionPanel;
     private ManHinhCapNhatKho inventoryUpdatePanel;
     private ManHinhKeHoachDieuTri treatmentPlanPanel;
     private JPanel roleMenuContainer;
@@ -305,7 +306,8 @@ public class ManHinhMenuChinh extends JFrame {
         mainContentPanel.add(new ManHinhXuLyKhamBenh(), CARD_EXAMINATION);
         treatmentPlanPanel = new ManHinhKeHoachDieuTri();
         mainContentPanel.add(treatmentPlanPanel, CARD_TREATMENT_PLAN);
-        mainContentPanel.add(new ManHinhKeDonThuocDienTu(), CARD_PRESCRIPTION);
+        prescriptionPanel = new ManHinhKeDonThuocDienTu();
+        mainContentPanel.add(prescriptionPanel, CARD_PRESCRIPTION);
 
         add(mainContentPanel, BorderLayout.CENTER);
         showView(CARD_DASHBOARD);
@@ -343,6 +345,9 @@ public class ManHinhMenuChinh extends JFrame {
         }
         if (CARD_TREATMENT_PLAN.equals(cardName) && treatmentPlanPanel != null) {
             treatmentPlanPanel.refreshData();
+        }
+        if (CARD_PRESCRIPTION.equals(cardName) && prescriptionPanel != null) {
+            prescriptionPanel.refreshData();
         }
     }
 

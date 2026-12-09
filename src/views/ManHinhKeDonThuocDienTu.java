@@ -127,6 +127,11 @@ public class ManHinhKeDonThuocDienTu extends JPanel {
         }
     }
 
+    public void refreshData() {
+        loadPrescribedStatusFromDB();
+        loadPlannedDataToTable();
+    }
+
     private JPanel createTopNavigationTab() {
         JPanel wrapper = new JPanel(new BorderLayout());
         wrapper.setBackground(BG);
@@ -364,7 +369,10 @@ public class ManHinhKeDonThuocDienTu extends JPanel {
         try {
             List<Object[]> items=prescriptionDAO.getPrescriptionDetailsByRound(maBenhAn,round);
             if(items.isEmpty()) {
-                JOptionPane.showMessageDialog(this,"Không tìm thấy đơn thuốc đã lưu cho đợt này.","Đơn thuốc",JOptionPane.INFORMATION_MESSAGE);
+                String message = prescribedPatients.contains(DonThuocDienTuDAO.orderKey(maBenhAn, round))
+                        ? "Đợt này đã lưu đơn kê không có thuốc."
+                        : "Không tìm thấy đơn thuốc đã lưu cho đợt này.";
+                JOptionPane.showMessageDialog(this,message,"Đơn thuốc",JOptionPane.INFORMATION_MESSAGE);
                 return;
             }
             DefaultTableModel model=new DefaultTableModel(new Object[]{"Mã thuốc","Tên thuốc","Số lượng","Cách dùng","Ghi chú","Ngày kê"},0) {
@@ -896,14 +904,10 @@ public class ManHinhKeDonThuocDienTu extends JPanel {
             return;
         }
 
-        if (prescriptionModel == null || prescriptionModel.getRowCount() == 0) {
-            JOptionPane.showMessageDialog(this, "Đơn thuốc chưa có loại thuốc nào để lưu!", "Thông báo", JOptionPane.WARNING_MESSAGE);
-            return;
-        }
-
         try {
             java.util.List<Object[]> items = new java.util.ArrayList<>();
-            for (int i = 0; i < prescriptionModel.getRowCount(); i++) {
+            int rowCount = prescriptionModel == null ? 0 : prescriptionModel.getRowCount();
+            for (int i = 0; i < rowCount; i++) {
                 String maThuoc = String.valueOf(prescriptionModel.getValueAt(i, 1));
                 String tenThuoc = String.valueOf(prescriptionModel.getValueAt(i, 2));
                 int soLuong = Integer.parseInt(String.valueOf(prescriptionModel.getValueAt(i, 3)));
@@ -917,9 +921,12 @@ public class ManHinhKeDonThuocDienTu extends JPanel {
 
             prescribedPatients.add(DonThuocDienTuDAO.orderKey(maBenhAn, currentPrescriptionRound));
 
-            JOptionPane.showMessageDialog(this, "Đã lưu " + successCount + " loại thuốc cho mã bệnh án " + maBenhAn + " - đợt " + currentPrescriptionRound + ". Chuyển sang bán hàng để thanh toán.", "Thành công", JOptionPane.INFORMATION_MESSAGE);
+            String resultMessage = successCount == 0
+                    ? "Đã lưu đơn kê không có thuốc cho mã bệnh án " + maBenhAn + " - đợt " + currentPrescriptionRound + ". Chuyển sang thanh toán."
+                    : "Đã lưu " + successCount + " loại thuốc cho mã bệnh án " + maBenhAn + " - đợt " + currentPrescriptionRound + ". Chuyển sang thanh toán.";
+            JOptionPane.showMessageDialog(this, resultMessage, "Thành công", JOptionPane.INFORMATION_MESSAGE);
             
-            prescriptionModel.setRowCount(0);
+            if (prescriptionModel != null) prescriptionModel.setRowCount(0);
             updateSTT();
             loadPlannedDataToTable();
             Window owner = SwingUtilities.getWindowAncestor(this);

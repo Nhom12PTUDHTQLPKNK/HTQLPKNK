@@ -20,6 +20,8 @@ import java.awt.Image;
 import java.awt.Insets;
 import java.awt.RenderingHints;
 import java.awt.Window;
+import java.awt.event.FocusAdapter;
+import java.awt.event.FocusEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.sql.Connection;
@@ -28,6 +30,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -2692,7 +2695,9 @@ public class ManHinhXuLyKhamBenh extends JPanel {
                 return;
             }
             try (Connection conn = DBConnection.getConnection()) {
+                conn.setTransactionIsolation(Connection.TRANSACTION_SERIALIZABLE);
                 conn.setAutoCommit(false);
+                int newAppointmentCount;
                 try {
                     try (PreparedStatement ps = conn.prepareStatement(
                             "UPDATE HoSoBenhAn SET trangThai = N'Đã lập kế hoạch', soDotDieuTri=? WHERE maBenhAn = ?")) {
@@ -2701,15 +2706,18 @@ public class ManHinhXuLyKhamBenh extends JPanel {
                         if (ps.executeUpdate() != 1) throw new SQLException("Không cập nhật được bệnh án.");
                     }
                     persistConfirmedTreatmentPlan(conn, currentSelectedMaLichHen);
+                    newAppointmentCount = createTreatmentRoundAppointments(conn, currentSelectedMaLichHen);
                     conn.commit();
                 } catch (SQLException ex) {
                     conn.rollback();
                     throw ex;
                 }
-                JOptionPane.showMessageDialog(this, "Đã xác nhận kế hoạch điều trị thành công!");
+                JOptionPane.showMessageDialog(this,
+                        "Đã xác nhận kế hoạch điều trị. Đã tạo " + newAppointmentCount
+                                + " lịch hẹn mới cho các đợt; nếu đợt 1 trùng ngày khám hiện tại thì lịch hiện tại được dùng lại.");
                 Window owner = SwingUtilities.getWindowAncestor(this);
                 if (owner instanceof ManHinhMenuChinh) {
-                    ((ManHinhMenuChinh) owner).showView(ManHinhMenuChinh.CARD_SALES_INVOICE);
+                    ((ManHinhMenuChinh) owner).showView(ManHinhMenuChinh.CARD_PRESCRIPTION);
                 } else {
                     showPhieuKhamList();
                 }
@@ -2776,6 +2784,188 @@ public class ManHinhXuLyKhamBenh extends JPanel {
         }
     }
 
+    private static class CaHenDieuTri {
+        final String maNhanVien;
+        final String gioKham;
+
+        CaHenDieuTri(String maNhanVien, String gioKham) {
+            this.maNhanVien = maNhanVien;
+            this.gioKham = gioKham;
+        }
+    }
+
+    private static class CaLamNhaSi {
+        final String maNhanVien;
+        final LocalTime batDau;
+        final LocalTime ketThuc;
+
+        CaLamNhaSi(String maNhanVien, LocalTime batDau, LocalTime ketThuc) {
+            this.maNhanVien = maNhanVien;
+            this.batDau = batDau;
+            this.ketThuc = ketThuc;
+        }
+    }
+
+    private int createTreatmentRoundAppointments(Connection conn, String maBenhAn) throws SQLException {
+        String maKhachHang;
+        String maBacSiDangKham;
+        String patientSql = "SELECT hs.maKhachHang, COALESCE(hs.maNhanVien, lh.maNhanVien) maNhanVien "
+                + "FROM HoSoBenhAn hs LEFT JOIN LichHen lh ON lh.maLichHen=hs.maBenhAn WHERE hs.maBenhAn=?";
+        try (PreparedStatement ps = conn.prepareStatement(patientSql)) {
+            ps.setString(1, maBenhAn);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) throw new SQLException("Không tìm thấy bệnh án để xếp lịch điều trị.");
+                maKhachHang = rs.getString("maKhachHang");
+                maBacSiDangKham = rs.getString("maNhanVien");
+            }
+        }
+
+        int created = 0;
+        for (int i = 0; i < routeStepsList.size(); i++) {
+            DuLieuBuocDieuTri step = routeStepsList.get(i);
+            LocalDate date;
+            try {
+                date = LocalDate.parse(step.date.trim());
+            } catch (Exception ex) {
+                throw new SQLException("Ngày của " + step.title + " không hợp lệ.", ex);
+            }
+            if (date.isBefore(LocalDate.now())) {
+                throw new SQLException(step.title + " không thể được xếp lịch vào ngày đã qua.");
+            }
+
+            String note = "Lộ trình " + maBenhAn + " - " + step.title + ": " + step.service;
+            if (i == 0 && attachFirstRoundToCurrentAppointment(conn, maBenhAn, date, note)) {
+                continue;
+            }
+
+            CaHenDieuTri slot = findAvailableTreatmentSlot(conn, date, maBacSiDangKham);
+            if (slot == null) {
+                throw new SQLException("Không có bác sĩ nào có ca làm việc và giờ trống vào ngày " + date + ".");
+            }
+
+            String maLichHen = nextTreatmentAppointmentId(conn, i + 1);
+            String insertSql = "INSERT INTO LichHen(maLichHen,maKhachHang,maNhanVien,ngayHen,gioKham,trangThai,ghiChu) "
+                    + "VALUES(?,?,?,?,?,N'Chờ xác nhận',?)";
+            try (PreparedStatement ps = conn.prepareStatement(insertSql)) {
+                ps.setString(1, maLichHen);
+                ps.setString(2, maKhachHang);
+                ps.setString(3, slot.maNhanVien);
+                ps.setDate(4, java.sql.Date.valueOf(date));
+                ps.setString(5, slot.gioKham);
+                ps.setString(6, note);
+                ps.executeUpdate();
+            }
+            created++;
+        }
+        return created;
+    }
+
+    private boolean attachFirstRoundToCurrentAppointment(Connection conn, String maBenhAn,
+            LocalDate date, String routeNote) throws SQLException {
+        String sql = "SELECT ngayHen,ghiChu,trangThai FROM LichHen WITH (UPDLOCK,HOLDLOCK) WHERE maLichHen=?";
+        String oldNote;
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, maBenhAn);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) return false;
+                java.sql.Date appointmentDate = rs.getDate("ngayHen");
+                String status = rs.getString("trangThai");
+                if (appointmentDate == null || !date.equals(appointmentDate.toLocalDate())
+                        || "Đã hủy".equalsIgnoreCase(status == null ? "" : status.trim())) return false;
+                oldNote = rs.getString("ghiChu");
+            }
+        }
+        if (oldNote == null || !oldNote.contains(routeNote)) {
+            String updatedNote = oldNote == null || oldNote.trim().isEmpty()
+                    ? routeNote : oldNote + " | " + routeNote;
+            try (PreparedStatement update = conn.prepareStatement(
+                    "UPDATE LichHen SET ghiChu=? WHERE maLichHen=?")) {
+                update.setString(1, updatedNote);
+                update.setString(2, maBenhAn);
+                update.executeUpdate();
+            }
+        }
+        return true;
+    }
+
+    private CaHenDieuTri findAvailableTreatmentSlot(Connection conn, LocalDate date,
+            String maBacSiUuTien) throws SQLException {
+        String sql = "SELECT llv.maNhanVien,llv.gioBatDau,llv.gioKetThuc FROM LichLamViec llv "
+                + "JOIN NhanVien nv ON nv.maNhanVien=llv.maNhanVien "
+                + "WHERE llv.ngayLamViec=? AND (llv.trangThai IS NULL OR llv.trangThai NOT LIKE N'%nghỉ%') "
+                + "AND (nv.chucVu LIKE N'%Nha sĩ%' OR nv.chucVu LIKE N'%Bác sĩ%') "
+                + "ORDER BY CASE WHEN llv.maNhanVien=? THEN 0 ELSE 1 END,nv.tenNhanVien,llv.gioBatDau";
+        String[] timeSlots = {"08:00", "08:30", "09:00", "09:30", "10:00", "10:30", "11:00", "11:30",
+                "13:30", "14:00", "14:30", "15:00", "15:30", "16:00", "16:30", "17:00"};
+        List<CaLamNhaSi> shifts = new ArrayList<>();
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setDate(1, java.sql.Date.valueOf(date));
+            ps.setString(2, maBacSiUuTien);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    String doctorId = rs.getString("maNhanVien");
+                    LocalTime start = parseTreatmentShiftTime(rs.getString("gioBatDau"));
+                    LocalTime end = parseTreatmentShiftTime(rs.getString("gioKetThuc"));
+                    if (start != null && end != null) shifts.add(new CaLamNhaSi(doctorId, start, end));
+                }
+            }
+        }
+        for (CaLamNhaSi shift : shifts) {
+            for (String timeText : timeSlots) {
+                LocalTime time = LocalTime.parse(timeText);
+                if (time.isBefore(shift.batDau) || !time.isBefore(shift.ketThuc)) continue;
+                if (date.equals(LocalDate.now()) && !time.isAfter(LocalTime.now())) continue;
+                if (!isTreatmentSlotBusy(conn, shift.maNhanVien, date, timeText)) {
+                    return new CaHenDieuTri(shift.maNhanVien, timeText);
+                }
+            }
+        }
+        return null;
+    }
+
+    private boolean isTreatmentSlotBusy(Connection conn, String maNhanVien,
+            LocalDate date, String gioKham) throws SQLException {
+        String sql = "SELECT COUNT(*) FROM LichHen WITH (UPDLOCK,HOLDLOCK) WHERE maNhanVien=? AND ngayHen=? "
+                + "AND gioKham=? AND ISNULL(trangThai,N'')<>N'Đã hủy'";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, maNhanVien);
+            ps.setDate(2, java.sql.Date.valueOf(date));
+            ps.setString(3, gioKham);
+            try (ResultSet rs = ps.executeQuery()) { return rs.next() && rs.getInt(1) > 0; }
+        }
+    }
+
+    private LocalTime parseTreatmentShiftTime(String value) {
+        if (value == null || value.trim().isEmpty()) return null;
+        try {
+            String normalized = value.trim();
+            if (normalized.length() > 5) normalized = normalized.substring(0, 5);
+            if (normalized.length() == 4) {
+                return LocalTime.parse(normalized, java.time.format.DateTimeFormatter.ofPattern("H:mm"));
+            }
+            return LocalTime.parse(normalized);
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
+    private String nextTreatmentAppointmentId(Connection conn, int stepNumber) throws SQLException {
+        String id;
+        int attempt = 0;
+        do {
+            id = "LHT" + System.currentTimeMillis() + String.format("%02d", stepNumber)
+                    + (attempt == 0 ? "" : attempt);
+            attempt++;
+            try (PreparedStatement ps = conn.prepareStatement("SELECT COUNT(*) FROM LichHen WHERE maLichHen=?")) {
+                ps.setString(1, id);
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (rs.next() && rs.getInt(1) == 0) return id;
+                }
+            }
+        } while (attempt < 100);
+        throw new SQLException("Không tạo được mã lịch hẹn mới.");
+    }
+
     private void addNewRouteStep() {
         int nextIndex = routeStepsList.size() + 1;
         String defaultService = (planServiceModel != null && planServiceModel.getRowCount() > 0) ?
@@ -2824,6 +3014,9 @@ public class ManHinhXuLyKhamBenh extends JPanel {
         styleTextField(datePickerRoute);
         datePickerRoute.setMaximumSize(new Dimension(140, 28));
         datePickerRoute.addActionListener(e -> data.date = datePickerRoute.getText().trim());
+        datePickerRoute.addFocusListener(new FocusAdapter() {
+            @Override public void focusLost(FocusEvent e) { data.date = datePickerRoute.getText().trim(); }
+        });
 
         String patientNameText = lblPlanTenBN != null ? lblPlanTenBN.getText().replace("Họ và tên: ", "") : "--";
         JLabel lblPatient = new JLabel("BN: " + patientNameText);
@@ -2844,6 +3037,15 @@ public class ManHinhXuLyKhamBenh extends JPanel {
         panel.add(lblPatient);
         panel.add(Box.createVerticalStrut(2));
         panel.add(lblService);
+        if (!treatmentPlanReadOnly) {
+            panel.add(Box.createVerticalStrut(4));
+            JButton btnDeleteStep = createButton("Xóa đợt", PINK);
+            btnDeleteStep.setFont(new Font("Segoe UI", Font.BOLD, 10));
+            btnDeleteStep.setAlignmentX(Component.CENTER_ALIGNMENT);
+            btnDeleteStep.setMaximumSize(new Dimension(110, 22));
+            btnDeleteStep.addActionListener(e -> deleteTreatmentRouteStep(index));
+            panel.add(btnDeleteStep);
+        }
         panel.add(Box.createVerticalGlue());
 
         panel.addMouseListener(new MouseAdapter() {
@@ -2854,6 +3056,22 @@ public class ManHinhXuLyKhamBenh extends JPanel {
         });
 
         return panel;
+    }
+
+    private void deleteTreatmentRouteStep(int index) {
+        if (routeStepsList.size() <= 1) {
+            JOptionPane.showMessageDialog(this, "Lộ trình điều trị phải còn ít nhất một đợt.",
+                    "Không thể xóa", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        if (index < 0 || index >= routeStepsList.size()) return;
+        int confirm = JOptionPane.showConfirmDialog(this,
+                "Xóa " + routeStepsList.get(index).title + " khỏi lộ trình?",
+                "Xác nhận xóa đợt", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+        if (confirm != JOptionPane.YES_OPTION) return;
+        routeStepsList.remove(index);
+        for (int i = 0; i < routeStepsList.size(); i++) routeStepsList.get(i).title = "Đợt " + (i + 1);
+        rebuildRouteStepsUI();
     }
 
     private void openEditRouteStepDialog(DuLieuBuocDieuTri data, int index) {

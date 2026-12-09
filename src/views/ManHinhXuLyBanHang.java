@@ -667,15 +667,19 @@ public class ManHinhXuLyBanHang extends JPanel {
             return;
         }
         try (Connection conn = DBConnection.getConnection()) {
-            double subtotal = calculateInvoiceTotal(conn, selected.maBenhAn, null);
+            boolean examAlreadyPaid = hasPaidCareInvoice(conn, selected.maBenhAn);
+            double subtotal = examAlreadyPaid
+                    ? calculatePendingMedicineTotal(conn, selected.maBenhAn)
+                    : calculateInvoiceTotal(conn, selected.maBenhAn, null);
             MucKhuyenMai voucher = (MucKhuyenMai) cboVoucher.getSelectedItem();
             long subtotalRounded = Math.max(0L, Math.round(subtotal));
             long memberDiscount = Math.round(subtotalRounded * membershipDiscount(currentCustomerPoints) / 100.0);
             long promoDiscount = Math.round((subtotalRounded - memberDiscount) *
                     (voucher == null ? 0 : voucher.giaTriGiam) / 100.0);
             long due = Math.max(0, subtotalRounded - memberDiscount - promoDiscount);
-            lblPricePreview.setText(String.format("<html>Gốc: %,.0f đ  ·  Hạng: -%,.0f đ  ·  Voucher: -%,.0f đ<br><b>Khách thanh toán: %,.0f đ</b></html>",
-                    (double) subtotalRounded, (double) memberDiscount, (double) promoDiscount, (double) due));
+            String note = examAlreadyPaid ? "Phí khám đã thanh toán · chỉ tính thuốc chưa thanh toán<br>" : "";
+            lblPricePreview.setText(String.format("<html>%sGốc: %,.0f đ  ·  Hạng: -%,.0f đ  ·  Voucher: -%,.0f đ<br><b>Khách thanh toán: %,.0f đ</b></html>",
+                    note, (double) subtotalRounded, (double) memberDiscount, (double) promoDiscount, (double) due));
         } catch (SQLException ex) {
             lblPricePreview.setText("Không thể tính tạm tính: " + ex.getMessage());
         }
@@ -959,10 +963,10 @@ public class ManHinhXuLyBanHang extends JPanel {
             try(PreparedStatement updateMedicine=conn.prepareStatement("UPDATE ChiTietHoaDonThuoc SET soLuong=soLuong+? WHERE maHoaDon=? AND maThuoc=?");
                     PreparedStatement insert=conn.prepareStatement("INSERT INTO ChiTietHoaDonThuoc(maHoaDon,maThuoc,soLuong,donGiaBan,donGiaNhap) VALUES(?,?,?,?,?)")) {
                 for(Object[] item:pendingMedicines) {
-                    updateMedicine.setInt(1,(Integer)item[1]); updateMedicine.setString(2,invoiceId); updateMedicine.setString(3,(String)item[0]);
+                    updateMedicine.setInt(1,((Number)item[1]).intValue()); updateMedicine.setString(2,invoiceId); updateMedicine.setString(3,(String)item[0]);
                     if(updateMedicine.executeUpdate()==0) {
-                        insert.setString(1,invoiceId); insert.setString(2,(String)item[0]); insert.setInt(3,(Integer)item[1]);
-                        insert.setLong(4,(Long)item[2]); insert.setLong(5,(Long)item[3]); insert.executeUpdate();
+                        insert.setString(1,invoiceId); insert.setString(2,(String)item[0]); insert.setInt(3,((Number)item[1]).intValue());
+                        insert.setLong(4,((Number)item[2]).longValue()); insert.setLong(5,((Number)item[3]).longValue()); insert.executeUpdate();
                     }
                 }
             }
@@ -977,7 +981,7 @@ public class ManHinhXuLyBanHang extends JPanel {
                 "Thanh toán hóa đơn còn nợ"+(addedMedicineTotal>0?" và thuốc mới kê":""));
         conn.commit(); conn.setAutoCommit(true);
         hoaDonMoiNhat.clear(); hoaDonMoiNhat.add(invoiceId);
-        JOptionPane.showMessageDialog(this,"Đã cập nhật thuốc mới vào hóa đơn chưa thanh toán và ghi nhận " + String.format("%,.0f đ",paymentDue)+".","Thành công",JOptionPane.INFORMATION_MESSAGE);
+        JOptionPane.showMessageDialog(this,"Đã cập nhật thuốc mới vào hóa đơn chưa thanh toán và ghi nhận " + String.format("%,d đ",paymentDue)+".","Thành công",JOptionPane.INFORMATION_MESSAGE);
         clearForm(); loadInvoiceDataFromDatabase(); loadPatientMedicalRecords();
         return true;
     }
@@ -985,7 +989,7 @@ public class ManHinhXuLyBanHang extends JPanel {
     /** Tạo hóa đơn thuốc riêng cho thuốc kê ở đợt mới khi bệnh án đã có hóa đơn đã trả. */
     private Boolean billNewMedicinesAfterPaidInvoice(Connection conn, String maBenhAn, String maKH,
             String maNV, String hinhThuc) throws SQLException {
-        String paidInvoiceSql = "SELECT COUNT(*) FROM HoaDon h WHERE h.maBenhAn=? AND h.tongThanhToan>0 " +
+        String paidInvoiceSql = "SELECT COUNT(*) FROM HoaDon h WHERE h.maBenhAn=? AND h.loaiHoaDon<>N'Hóa đơn thuốc' AND h.tongThanhToan>0 " +
                 "AND ISNULL((SELECT SUM(p.daThanhToan) FROM PhieuThanhToan p WHERE p.maHoaDon=h.maHoaDon),0)>=h.tongThanhToan";
         try (PreparedStatement ps=conn.prepareStatement(paidInvoiceSql)) {
             ps.setString(1,maBenhAn);
@@ -1012,7 +1016,12 @@ public class ManHinhXuLyBanHang extends JPanel {
                 }
             }
         }
-        if (pending.isEmpty()) return null;
+        if (pending.isEmpty()) {
+            conn.rollback();
+            conn.setAutoCommit(true);
+            JOptionPane.showMessageDialog(this, "Phí khám đã được thanh toán và không còn thuốc mới cần lập hóa đơn.", "Không có khoản cần thu", JOptionPane.INFORMATION_MESSAGE);
+            return false;
+        }
 
         int points=0;
         try(PreparedStatement ps=conn.prepareStatement("SELECT ISNULL(diemTichLuy,0) FROM KhachHang WHERE maKhachHang=?")) {
@@ -1037,7 +1046,7 @@ public class ManHinhXuLyBanHang extends JPanel {
         insertInvoice(conn,invoiceId,maBenhAn,maKH,maNV,voucherId,"Hóa đơn thuốc",subtotal,memberDiscount,voucherDiscount,amount);
         try(PreparedStatement ps=conn.prepareStatement("INSERT INTO ChiTietHoaDonThuoc(maHoaDon,maThuoc,soLuong,donGiaBan,donGiaNhap) VALUES(?,?,?,?,?)")) {
             for(Object[] item:pending) {
-                ps.setString(1,invoiceId);ps.setString(2,(String)item[0]);ps.setInt(3,(Integer)item[1]);ps.setLong(4,(Long)item[2]);ps.setLong(5,(Long)item[3]);ps.addBatch();
+                ps.setString(1,invoiceId);ps.setString(2,(String)item[0]);ps.setInt(3,((Number)item[1]).intValue());ps.setLong(4,((Number)item[2]).longValue());ps.setLong(5,((Number)item[3]).longValue());ps.addBatch();
             }
             ps.executeBatch();
         }
@@ -1049,7 +1058,7 @@ public class ManHinhXuLyBanHang extends JPanel {
         conn.commit();conn.setAutoCommit(true);
         hoaDonMoiNhat.clear();hoaDonMoiNhat.add(invoiceId);
         NhatKyKiemToan.event("CREATE","Hóa đơn thuốc "+invoiceId+" cho bệnh án "+maBenhAn);
-        JOptionPane.showMessageDialog(this,"Đã lập hóa đơn thuốc mới và ghi nhận thanh toán: "+String.format("%,.0f đ",amount),"Thành công",JOptionPane.INFORMATION_MESSAGE);
+        JOptionPane.showMessageDialog(this,"Đã lập hóa đơn thuốc mới và ghi nhận thanh toán: "+String.format("%,d đ",amount),"Thành công",JOptionPane.INFORMATION_MESSAGE);
         clearForm();loadInvoiceDataFromDatabase();loadPatientMedicalRecords();
         return true;
     }
@@ -1085,6 +1094,30 @@ public class ManHinhXuLyBanHang extends JPanel {
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, maBenhAn); ps.setString(2, maHoaDon); ps.setString(3, maBenhAn); ps.setString(4,maBenhAn);
             try (ResultSet rs = ps.executeQuery()) { return rs.next() ? rs.getDouble(1) : 0d; }
+        }
+    }
+
+    private boolean hasPaidCareInvoice(Connection conn, String maBenhAn) throws SQLException {
+        String sql = "SELECT CASE WHEN EXISTS (SELECT 1 FROM HoaDon h WHERE h.maBenhAn=? " +
+                "AND h.loaiHoaDon<>N'Hóa đơn thuốc' AND h.tongThanhToan>0 " +
+                "AND ISNULL((SELECT SUM(p.daThanhToan) FROM PhieuThanhToan p WHERE p.maHoaDon=h.maHoaDon),0)>=h.tongThanhToan) " +
+                "THEN 1 ELSE 0 END";
+        try (PreparedStatement ps=conn.prepareStatement(sql)) {
+            ps.setString(1,maBenhAn);
+            try (ResultSet rs=ps.executeQuery()) { return rs.next() && rs.getBoolean(1); }
+        }
+    }
+
+    private double calculatePendingMedicineTotal(Connection conn, String maBenhAn) throws SQLException {
+        String sql = "SELECT ISNULL(SUM((d.tongSoLuong-ISNULL(i.soLuongDaLap,0))*t.GiaBan),0) " +
+                "FROM (SELECT maBenhAn,maThuoc,SUM(soLuong) tongSoLuong FROM DonThuoc WHERE maBenhAn=? GROUP BY maBenhAn,maThuoc) d " +
+                "JOIN THUOC t ON t.MaThuoc=d.maThuoc " +
+                "OUTER APPLY (SELECT SUM(i.soLuong) soLuongDaLap FROM ChiTietHoaDonThuoc i JOIN HoaDon h ON h.maHoaDon=i.maHoaDon " +
+                "WHERE h.maBenhAn=d.maBenhAn AND i.maThuoc=d.maThuoc) i " +
+                "WHERE d.tongSoLuong>ISNULL(i.soLuongDaLap,0)";
+        try (PreparedStatement ps=conn.prepareStatement(sql)) {
+            ps.setString(1,maBenhAn);
+            try (ResultSet rs=ps.executeQuery()) { return rs.next() ? rs.getDouble(1) : 0d; }
         }
     }
 
