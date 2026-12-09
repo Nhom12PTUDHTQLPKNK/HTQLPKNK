@@ -24,6 +24,7 @@ import java.awt.Window;
 import java.io.File;
 import java.net.URL;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 import javax.swing.AbstractCellEditor;
@@ -291,10 +292,14 @@ public class ManHinhKeDonThuocDienTu extends JPanel {
         styleTable(tblPlanList);
 
         tblPlanList.getColumnModel().getColumn(5).setCellRenderer(new BoVeThaoTacDonThuoc());
-        tblPlanList.getColumnModel().getColumn(5).setCellEditor(new BoSuaThaoTacDonThuoc(tblPlanList, orderKey -> {
+        tblPlanList.getColumnModel().getColumn(5).setCellEditor(new BoSuaThaoTacDonThuoc(tblPlanList, (orderKey, isPrescribed) -> {
             int separatorIndex = orderKey.lastIndexOf('#');
             String maBN = separatorIndex < 0 ? orderKey : orderKey.substring(0, separatorIndex);
             int round = separatorIndex < 0 ? 1 : Integer.parseInt(orderKey.substring(separatorIndex + 1));
+            if (isPrescribed) {
+                showPrescriptionDetails(maBN, round);
+                return;
+            }
             loadPatientInfoByCode(maBN, round);
             subCardLayout.show(subContainer, "SUB_PRESCRIPTION");
             updateTabButtonStyles(btnSubPrescription, btnSubListPlan);
@@ -355,9 +360,31 @@ public class ManHinhKeDonThuocDienTu extends JPanel {
         }
     }
 
+    private void showPrescriptionDetails(String maBenhAn, int round) {
+        try {
+            List<Object[]> items=prescriptionDAO.getPrescriptionDetailsByRound(maBenhAn,round);
+            if(items.isEmpty()) {
+                JOptionPane.showMessageDialog(this,"Không tìm thấy đơn thuốc đã lưu cho đợt này.","Đơn thuốc",JOptionPane.INFORMATION_MESSAGE);
+                return;
+            }
+            DefaultTableModel model=new DefaultTableModel(new Object[]{"Mã thuốc","Tên thuốc","Số lượng","Cách dùng","Ghi chú","Ngày kê"},0) {
+                @Override public boolean isCellEditable(int row,int column) { return false; }
+            };
+            for(Object[] item:items) model.addRow(item);
+            JTable table=new JTable(model);
+            styleTable(table);
+            JScrollPane scroll=new JScrollPane(table);
+            scroll.setPreferredSize(new Dimension(760,Math.min(300,Math.max(100,items.size()*34+35))));
+            JOptionPane.showMessageDialog(this,scroll,"Đơn thuốc · "+maBenhAn+" · Đợt "+round,JOptionPane.INFORMATION_MESSAGE);
+        } catch(Exception ex) {
+            ex.printStackTrace();
+            JOptionPane.showMessageDialog(this,"Không tải được đơn thuốc: "+ex.getMessage(),"Lỗi",JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
     private class BoVeThaoTacDonThuoc implements TableCellRenderer {
         private final JButton btn = new JButton("Kê đơn");
-        private final JLabel lbl = new JLabel("Đã kê đơn", SwingConstants.CENTER);
+        private final JButton btnView = new JButton("Xem đơn");
 
         public BoVeThaoTacDonThuoc() {
             btn.setUI(new BasicButtonUI());
@@ -367,18 +394,20 @@ public class ManHinhKeDonThuocDienTu extends JPanel {
             btn.setFocusPainted(false);
             btn.setOpaque(true);
 
-            lbl.setFont(new Font("Segoe UI", Font.BOLD, 12));
-            lbl.setForeground(GREEN);
-            lbl.setBackground(GREEN_BG);
-            lbl.setOpaque(true);
-            lbl.setBorder(BorderFactory.createEmptyBorder(3, 8, 3, 8));
+            btnView.setUI(new BasicButtonUI());
+            btnView.setFont(new Font("Segoe UI", Font.BOLD, 12));
+            btnView.setForeground(GREEN);
+            btnView.setBackground(GREEN_BG);
+            btnView.setFocusPainted(false);
+            btnView.setOpaque(true);
+
         }
 
         @Override
         public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
             String status = value != null ? value.toString() : "";
             if ("Đã kê đơn".equals(status)) {
-                return lbl;
+                return btnView;
             } else {
                 return btn;
             }
@@ -387,12 +416,11 @@ public class ManHinhKeDonThuocDienTu extends JPanel {
 
     private class BoSuaThaoTacDonThuoc extends AbstractCellEditor implements TableCellEditor {
         private final JPanel panel = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 0));
-        private final JButton btn = new JButton("Kê đơn");
-        private final JLabel lbl = new JLabel("Đã kê đơn", SwingConstants.CENTER);
+        private final JButton btn = new JButton();
         private String currentOrderKey = "";
         private boolean isPrescribed = false;
 
-        public BoSuaThaoTacDonThuoc(JTable table, java.util.function.Consumer<String> callback) {
+        public BoSuaThaoTacDonThuoc(JTable table, java.util.function.BiConsumer<String,Boolean> callback) {
             panel.setOpaque(false);
 
             btn.setUI(new BasicButtonUI());
@@ -404,15 +432,10 @@ public class ManHinhKeDonThuocDienTu extends JPanel {
 
             btn.addActionListener(e -> {
                 BoSuaThaoTacDonThuoc.this.fireEditingStopped();
-                if (!isPrescribed && callback != null) {
-                    callback.accept(currentOrderKey);
+                if (callback != null) {
+                    callback.accept(currentOrderKey,isPrescribed);
                 }
             });
-
-            lbl.setFont(new Font("Segoe UI", Font.BOLD, 12));
-            lbl.setForeground(GREEN);
-            lbl.setBackground(GREEN_BG);
-            lbl.setOpaque(true);
         }
 
         @Override
@@ -423,13 +446,12 @@ public class ManHinhKeDonThuocDienTu extends JPanel {
             currentOrderKey = maBN + "#" + round;
             String status = value != null ? value.toString() : "";
             isPrescribed = "Đã kê đơn".equals(status);
+            btn.setText(isPrescribed ? "Xem đơn" : "Kê đơn");
+            btn.setForeground(isPrescribed ? GREEN : Color.WHITE);
+            btn.setBackground(isPrescribed ? GREEN_BG : BLUE);
 
             panel.removeAll();
-            if (isPrescribed) {
-                panel.add(lbl);
-            } else {
-                panel.add(btn);
-            }
+            panel.add(btn);
             return panel;
         }
 
@@ -440,12 +462,6 @@ public class ManHinhKeDonThuocDienTu extends JPanel {
 
         @Override
         public boolean isCellEditable(java.util.EventObject e) {
-            int row = tblPlanList.getSelectedRow();
-            if (row >= 0) {
-                int modelRow = tblPlanList.convertRowIndexToModel(row);
-                String status = String.valueOf(planListModel.getValueAt(modelRow, 5));
-                return !"Đã kê đơn".equals(status);
-            }
             return true;
         }
     }

@@ -33,6 +33,7 @@ class ManHinhQuyTrinhLamSang extends JPanel {
     private final JLabel count = new JLabel(" ");
     private JButton saveButton;
     private boolean editingTreatmentPlan;
+    private boolean viewingClinicalPlan;
 
     ManHinhQuyTrinhLamSang(QuyTrinh workflow, String title, String subtitle, String[] labels, String[] columns) {
         this.workflow = workflow;
@@ -225,7 +226,11 @@ class ManHinhQuyTrinhLamSang extends JPanel {
 
     private void clearForm() {
         editingTreatmentPlan = false;
-        if (workflow == QuyTrinh.TREATMENT_PLAN && saveButton != null) saveButton.setText("Lưu");
+        viewingClinicalPlan = false;
+        if (workflow == QuyTrinh.TREATMENT_PLAN && saveButton != null) {
+            saveButton.setText("Lưu");
+            saveButton.setEnabled(true);
+        }
         if (workflow == QuyTrinh.TREATMENT_PLAN && table != null) table.clearSelection();
         for (Map.Entry<String, JTextField> entry : fields.entrySet()) entry.getValue().setText("");
         fields.get(fields.keySet().iterator().next()).setText(nextId());
@@ -259,8 +264,10 @@ class ManHinhQuyTrinhLamSang extends JPanel {
         setField("Tổng chi phí dự kiến", model.getValueAt(row, 7));
         setField("Trạng thái", model.getValueAt(row, 8));
         setField("Ghi chú", model.getValueAt(row, 9));
-        editingTreatmentPlan = true;
-        saveButton.setText("Cập nhật");
+        viewingClinicalPlan = text(model.getValueAt(row,0)).startsWith("CD-");
+        editingTreatmentPlan = !viewingClinicalPlan;
+        saveButton.setText(viewingClinicalPlan ? "Kế hoạch khám" : "Cập nhật");
+        saveButton.setEnabled(!viewingClinicalPlan);
     }
 
     private void setField(String label, Object value) {

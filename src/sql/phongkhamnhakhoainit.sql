@@ -769,24 +769,24 @@ INSERT INTO THUOC (
     NhaSanXuat, NuocSanXuat, QuyCachDongGoi,
     MoTa, HinhAnh, TrangThai, GiaNhap, GiaBan
 ) VALUES
-('TH001', N'Amoxicillin 500mg', N'Amoxicillin', 'NT001', 'DBC001', 'DD001', N'GSK', N'Việt Nam', N'Hộp 10 vỉ x 10 viên', N'Kháng sinh nhóm Penicillin, sử dụng trong một số trường hợp nhiễm khuẩn răng miệng theo chỉ định nha sĩ.', N'/img/thuoc/amoxicillin.png', 1, 700, 1000),
-('TH002', N'Metronidazole 250mg', N'Metronidazole', 'NT001', 'DBC001', 'DD001', N'Domesco', N'Việt Nam', N'Hộp 10 vỉ x 10 viên', N'Thuốc kháng khuẩn được sử dụng trong một số trường hợp nhiễm khuẩn kỵ khí.', N'/img/thuoc/metronidazole.png', 1, 200, 300),
-('TH003', N'Clindamycin 300mg', N'Clindamycin', 'NT001', 'DBC002', 'DD001', N'Pfizer', N'Mỹ', N'Hộp 10 vỉ x 10 viên', N'Kháng sinh nhóm Lincosamide, sử dụng theo chỉ định chuyên môn.', N'/img/thuoc/clindamycin.png', 1, 8000, 11000),
-('TH004', N'Paracetamol 500mg', N'Paracetamol', 'NT002', 'DBC001', 'DD001', N'Stada', N'Việt Nam', N'Hộp 10 vỉ x 10 viên', N'Thuốc giảm đau và hạ sốt.', N'/img/thuoc/paracetamol.png', 1, 350, 500),
-('TH005', N'Ibuprofen 400mg', N'Ibuprofen', 'NT003', 'DBC001', 'DD001', N'Abbott', N'Mỹ', N'Hộp 10 vỉ x 10 viên', N'Thuốc giảm đau, kháng viêm không steroid.', N'/img/thuoc/ibuprofen.png', 1, 420, 600),
-('TH006', N'Chlorhexidine 0.12%', N'Chlorhexidine', 'NT004', 'DBC003', 'DD002', N'Colgate', N'Mỹ', N'Chai 250ml', N'Dung dịch sát khuẩn khoang miệng, hỗ trợ kiểm soát mảng bám.', N'/img/thuoc/chlorhexidine.png', 1, 110000, 142000),
-('TH007', N'Povidone Iodine 10%', N'Povidone Iodine', 'NT004', 'DBC003', 'DD003', N'Betadine', N'Việt Nam', N'Chai 100ml', N'Dung dịch sát khuẩn dùng ngoài.', N'/img/thuoc/povidone.png', 1, 35000, 45000),
-('TH008', N'Dexamethasone 0.5mg', N'Dexamethasone', 'NT006', 'DBC001', 'DD001', N'Pharbaco', N'Việt Nam', N'Hộp 10 vỉ x 10 viên', N'Thuốc corticosteroid có tác dụng chống viêm.', N'/img/thuoc/dexamethasone.png', 1, 100, 150),
-('TH009', N'Lidocaine 2%', N'Lidocaine', 'NT005', 'DBC005', 'DD004', N'Pharmaceutical', N'Việt Nam', N'Hộp ống tiêm', N'Thuốc gây tê tại chỗ sử dụng trong thủ thuật nha khoa.', N'/img/thuoc/lidocaine.png', 1, 9000, 12000),
-('TH010', N'Gel Lidocaine 2%', N'Lidocaine', 'NT005', 'DBC004', 'DD005', N'Pharmaceutical', N'Việt Nam', N'Tuýp 10g', N'Chế phẩm gây tê tại chỗ dạng gel.', N'/img/thuoc/gel-lidocaine.png', 1, 22000, 30000);
+('TH001', N'Amoxicillin 500mg', N'Amoxicillin', 'NT001', 'DBC001', 'DD001', N'GSK', N'Việt Nam', N'Hộp 10 vỉ x 10 viên', N'Kháng sinh nhóm Penicillin, sử dụng trong một số trường hợp nhiễm khuẩn răng miệng theo chỉ định nha sĩ.', N'/img/thuoc/amoxicillin.png', 1, 75000, 78750),
+('TH002', N'Metronidazole 250mg', N'Metronidazole', 'NT001', 'DBC001', 'DD001', N'Domesco', N'Việt Nam', N'Hộp 10 vỉ x 10 viên', N'Thuốc kháng khuẩn được sử dụng trong một số trường hợp nhiễm khuẩn kỵ khí.', N'/img/thuoc/metronidazole.png', 1, 35000, 36750),
+('TH003', N'Clindamycin 300mg', N'Clindamycin', 'NT001', 'DBC002', 'DD001', N'Pfizer', N'Mỹ', N'Hộp 10 vỉ x 10 viên', N'Kháng sinh nhóm Lincosamide, sử dụng theo chỉ định chuyên môn.', N'/img/thuoc/clindamycin.png', 1, 180000, 189000),
+('TH004', N'Paracetamol 500mg', N'Paracetamol', 'NT002', 'DBC001', 'DD001', N'Stada', N'Việt Nam', N'Hộp 10 vỉ x 10 viên', N'Thuốc giảm đau và hạ sốt.', N'/img/thuoc/paracetamol.png', 1, 30000, 31500),
+('TH005', N'Ibuprofen 400mg', N'Ibuprofen', 'NT003', 'DBC001', 'DD001', N'Abbott', N'Mỹ', N'Hộp 10 vỉ x 10 viên', N'Thuốc giảm đau, kháng viêm không steroid.', N'/img/thuoc/ibuprofen.png', 1, 60000, 63000),
+('TH006', N'Chlorhexidine 0.12%', N'Chlorhexidine', 'NT004', 'DBC003', 'DD002', N'Colgate', N'Mỹ', N'Chai 250ml', N'Dung dịch sát khuẩn khoang miệng, hỗ trợ kiểm soát mảng bám.', N'/img/thuoc/chlorhexidine.png', 1, 40000, 42000),
+('TH007', N'Povidone Iodine 10%', N'Povidone Iodine', 'NT004', 'DBC003', 'DD003', N'Betadine', N'Việt Nam', N'Chai 100ml', N'Dung dịch sát khuẩn dùng ngoài.', N'/img/thuoc/povidone.png', 1, 15000, 15750),
+('TH008', N'Dexamethasone 0.5mg', N'Dexamethasone', 'NT006', 'DBC001', 'DD001', N'Pharbaco', N'Việt Nam', N'Hộp 10 vỉ x 20 viên', N'Thuốc corticosteroid có tác dụng chống viêm.', N'/img/thuoc/dexamethasone.png', 1, 25000, 26250),
+('TH009', N'Lidocaine 2%', N'Lidocaine', 'NT005', 'DBC005', 'DD004', N'Pharmaceutical', N'Việt Nam', N'Hộp 10 ống x 2ml', N'Thuốc gây tê tại chỗ sử dụng trong thủ thuật nha khoa.', N'/img/thuoc/lidocaine.png', 1, 30000, 31500),
+('TH010', N'Gel Lidocaine 2%', N'Lidocaine', 'NT005', 'DBC004', 'DD005', N'Pharmaceutical', N'Việt Nam', N'Tuýp 15g - 30g', N'Chế phẩm gây tê tại chỗ dạng gel.', N'/img/thuoc/gel-lidocaine.png', 1, 40000, 42000);
 
 INSERT INTO LoThuoc (MaThuoc, SoLo, HanSuDung, SoLuongTon, DonViTinh, GiaNhap, GiaBan, NhaCungCap, GhiChu) VALUES
-('TH001', N'A101', DATEADD(DAY, 400, CAST(GETDATE() AS DATE)), 1200, N'Viên', 700, 1000, N'Công ty Dược phẩm ABC', N'Lô mẫu'),
-('TH001', N'A102', DATEADD(DAY, 20, CAST(GETDATE() AS DATE)), 100, N'Viên', 700, 1000, N'Công ty Dược phẩm ABC', N'Lô mẫu'),
-('TH002', N'MT2301', DATEADD(DAY, 300, CAST(GETDATE() AS DATE)), 120, N'Viên', 200, 300, N'Công ty Dược phẩm ABC', N'Lô mẫu'),
-('TH004', N'PA0907', DATEADD(DAY, -10, CAST(GETDATE() AS DATE)), 40, N'Viên', 350, 500, N'Công ty Dược phẩm XYZ', N'Lô mẫu hết hạn'),
-('TH004', N'PA1105', DATEADD(DAY, 500, CAST(GETDATE() AS DATE)), 500, N'Viên', 350, 500, N'Công ty Dược phẩm XYZ', N'Lô mẫu'),
-('TH009', N'LD77', DATEADD(DAY, 200, CAST(GETDATE() AS DATE)), 0, N'Ống tiêm', 9000, 12000, N'Công ty Dược phẩm ABC', N'Lô mẫu');
+('TH001', N'A101', DATEADD(DAY, 400, CAST(GETDATE() AS DATE)), 1200, N'Hộp', 75000, 78750, N'Công ty Dược phẩm ABC', N'Lô mẫu'),
+('TH001', N'A102', DATEADD(DAY, 20, CAST(GETDATE() AS DATE)), 100, N'Hộp', 75000, 78750, N'Công ty Dược phẩm ABC', N'Lô mẫu'),
+('TH002', N'MT2301', DATEADD(DAY, 300, CAST(GETDATE() AS DATE)), 120, N'Hộp', 35000, 36750, N'Công ty Dược phẩm ABC', N'Lô mẫu'),
+('TH004', N'PA0907', DATEADD(DAY, -10, CAST(GETDATE() AS DATE)), 40, N'Hộp', 30000, 31500, N'Công ty Dược phẩm XYZ', N'Lô mẫu hết hạn'),
+('TH004', N'PA1105', DATEADD(DAY, 500, CAST(GETDATE() AS DATE)), 500, N'Hộp', 30000, 31500, N'Công ty Dược phẩm XYZ', N'Lô mẫu'),
+('TH009', N'LD77', DATEADD(DAY, 200, CAST(GETDATE() AS DATE)), 0, N'Hộp 10 ống', 30000, 31500, N'Công ty Dược phẩm ABC', N'Lô mẫu');
 
 INSERT INTO THUOCLIEUDUNG (MaThuoc, DoiTuong, LieuDung, TanSuat, ThoiGianSuDung, HuongDanSuDung) VALUES
 ('TH001', N'Người lớn', N'Theo liều lượng được nha sĩ hoặc bác sĩ kê đơn', N'Theo chỉ định', N'Theo liệu trình được kê đơn', N'Uống thuốc theo đơn, tuân thủ đầy đủ liệu trình điều trị'),
@@ -1347,17 +1347,38 @@ END;
 GO
 
 
--- Giá mẫu cho danh mục thuốc được đóng gói sẵn; chỉ lấp giá còn 0 để không ghi đè giá phòng khám đã nhập.
-UPDATE dbo.THUOC SET GiaNhap=CASE WHEN GiaNhap=0 THEN 700 ELSE GiaNhap END, GiaBan=1000 WHERE MaThuoc='TH001' AND GiaBan=0;
-UPDATE dbo.THUOC SET GiaNhap=CASE WHEN GiaNhap=0 THEN 200 ELSE GiaNhap END, GiaBan=300 WHERE MaThuoc='TH002' AND GiaBan=0;
-UPDATE dbo.THUOC SET GiaNhap=CASE WHEN GiaNhap=0 THEN 8000 ELSE GiaNhap END, GiaBan=11000 WHERE MaThuoc='TH003' AND GiaBan=0;
-UPDATE dbo.THUOC SET GiaNhap=CASE WHEN GiaNhap=0 THEN 350 ELSE GiaNhap END, GiaBan=500 WHERE MaThuoc='TH004' AND GiaBan=0;
-UPDATE dbo.THUOC SET GiaNhap=CASE WHEN GiaNhap=0 THEN 420 ELSE GiaNhap END, GiaBan=600 WHERE MaThuoc='TH005' AND GiaBan=0;
-UPDATE dbo.THUOC SET GiaNhap=CASE WHEN GiaNhap=0 THEN 110000 ELSE GiaNhap END, GiaBan=142000 WHERE MaThuoc='TH006' AND GiaBan=0;
-UPDATE dbo.THUOC SET GiaNhap=CASE WHEN GiaNhap=0 THEN 35000 ELSE GiaNhap END, GiaBan=45000 WHERE MaThuoc='TH007' AND GiaBan=0;
-UPDATE dbo.THUOC SET GiaNhap=CASE WHEN GiaNhap=0 THEN 100 ELSE GiaNhap END, GiaBan=150 WHERE MaThuoc='TH008' AND GiaBan=0;
-UPDATE dbo.THUOC SET GiaNhap=CASE WHEN GiaNhap=0 THEN 9000 ELSE GiaNhap END, GiaBan=12000 WHERE MaThuoc='TH009' AND GiaBan=0;
-UPDATE dbo.THUOC SET GiaNhap=CASE WHEN GiaNhap=0 THEN 22000 ELSE GiaNhap END, GiaBan=30000 WHERE MaThuoc='TH010' AND GiaBan=0;
+-- Giá nhập theo bảng giá người dùng cung cấp; giá bán cao hơn đúng 5%.
+IF OBJECT_ID(N'dbo.AppMigrationHistory',N'U') IS NULL
+    CREATE TABLE dbo.AppMigrationHistory(
+        migrationCode NVARCHAR(100) NOT NULL PRIMARY KEY,
+        appliedAt DATETIME2 NOT NULL CONSTRAINT DF_AppMigrationHistory_appliedAt DEFAULT SYSDATETIME()
+    );
+GO
+
+IF NOT EXISTS(SELECT 1 FROM dbo.AppMigrationHistory WHERE migrationCode=N'MED_PRICES_5_PERCENT_2026')
+BEGIN
+UPDATE t
+SET GiaNhap=p.GiaNhap, GiaBan=CAST(p.GiaNhap*1.05 AS DECIMAL(18,2))
+FROM dbo.THUOC t
+JOIN (VALUES
+    ('TH001',CAST(75000 AS DECIMAL(18,2))),
+    ('TH002',CAST(35000 AS DECIMAL(18,2))),
+    ('TH003',CAST(180000 AS DECIMAL(18,2))),
+    ('TH004',CAST(30000 AS DECIMAL(18,2))),
+    ('TH005',CAST(60000 AS DECIMAL(18,2))),
+    ('TH006',CAST(40000 AS DECIMAL(18,2))),
+    ('TH007',CAST(15000 AS DECIMAL(18,2))),
+    ('TH008',CAST(25000 AS DECIMAL(18,2))),
+    ('TH009',CAST(30000 AS DECIMAL(18,2))),
+    ('TH010',CAST(40000 AS DECIMAL(18,2)))
+) p(MaThuoc,GiaNhap) ON p.MaThuoc=t.MaThuoc;
+
+UPDATE l
+SET GiaNhap=t.GiaNhap, GiaBan=t.GiaBan
+FROM dbo.LoThuoc l JOIN dbo.THUOC t ON t.MaThuoc=l.MaThuoc
+WHERE l.MaThuoc IN ('TH001','TH002','TH003','TH004','TH005','TH006','TH007','TH008','TH009','TH010');
+INSERT INTO dbo.AppMigrationHistory(migrationCode) VALUES(N'MED_PRICES_5_PERCENT_2026');
+END;
 GO
 
 IF COL_LENGTH('dbo.VatTu', 'giaBan') IS NULL

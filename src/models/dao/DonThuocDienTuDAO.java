@@ -21,6 +21,21 @@ public class DonThuocDienTuDAO {
         return encounterId + "#" + round;
     }
 
+    public List<Object[]> getPrescriptionDetailsByRound(String encounterId, int round) throws SQLException {
+        List<Object[]> rows=new ArrayList<>();
+        String sql="SELECT dt.maThuoc,t.TenThuoc,dt.soLuong,dt.cachDung,dt.ghiChu,dt.ngayKe "
+                +"FROM DonThuoc dt JOIN THUOC t ON t.MaThuoc=dt.maThuoc "
+                +"WHERE dt.maBenhAn=? AND ISNULL(dt.dotDieuTri,1)=? ORDER BY dt.ngayKe,dt.TenThuoc";
+        try(Connection c=DBConnection.getConnection();PreparedStatement p=c.prepareStatement(sql)) {
+            p.setString(1,encounterId);p.setInt(2,round);
+            try(ResultSet r=p.executeQuery()) {
+                while(r.next()) rows.add(new Object[]{r.getString("maThuoc"),r.getString("TenThuoc"),
+                        r.getInt("soLuong"),r.getString("cachDung"),r.getString("ghiChu"),r.getDate("ngayKe")});
+            }
+        }
+        return rows;
+    }
+
     public List<Object[]> getPlannedPatients() throws SQLException {
         List<Object[]> rows=new ArrayList<>();
         String sql="SELECT hs.maBenhAn,kh.tenKH,ISNULL(SUM(ctd.soLuong),0) soLuong,"+
