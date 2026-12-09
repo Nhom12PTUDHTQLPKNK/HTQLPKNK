@@ -38,6 +38,7 @@ public class ManHinhMenuChinh extends JFrame {
     private ManHinhXuLyLichHen bookingPanel;
     private ManHinhXuLyBanHang invoicePanel;
     private ManHinhCapNhatKho inventoryUpdatePanel;
+    private ManHinhKeHoachDieuTri treatmentPlanPanel;
     private JPanel roleMenuContainer;
 
    // hệ thống[cite: 48, 52]
@@ -302,7 +303,8 @@ public class ManHinhMenuChinh extends JFrame {
         mainContentPanel.add(new ManHinhDanhMucVatTu(), CARD_SUPPLIES);
         mainContentPanel.add(medicineCatalogPanel.createReferenceManagementScreen("Danh mục loại điều trị", "Quản lý loại điều trị dùng cho dịch vụ nha khoa.", "DanhMucLoaiDieuTri", "maLoaiDieuTri", "tenLoaiDieuTri", "moTa"), CARD_SERVICE_TYPES);
         mainContentPanel.add(new ManHinhXuLyKhamBenh(), CARD_EXAMINATION);
-        mainContentPanel.add(new ManHinhKeHoachDieuTri(), CARD_TREATMENT_PLAN);
+        treatmentPlanPanel = new ManHinhKeHoachDieuTri();
+        mainContentPanel.add(treatmentPlanPanel, CARD_TREATMENT_PLAN);
         mainContentPanel.add(new ManHinhKeDonThuocDienTu(), CARD_PRESCRIPTION);
 
         add(mainContentPanel, BorderLayout.CENTER);
@@ -338,6 +340,9 @@ public class ManHinhMenuChinh extends JFrame {
         }
         if (CARD_INVENTORY_UPDATE.equals(cardName) && inventoryUpdatePanel != null) {
             inventoryUpdatePanel.refreshDataFromSql();
+        }
+        if (CARD_TREATMENT_PLAN.equals(cardName) && treatmentPlanPanel != null) {
+            treatmentPlanPanel.refreshData();
         }
     }
 

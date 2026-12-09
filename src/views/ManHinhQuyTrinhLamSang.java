@@ -288,4 +288,8 @@ class ManHinhQuyTrinhLamSang extends JPanel {
         }
     }
 
+    public void refreshData() {
+        reload();
+    }
+
 }
