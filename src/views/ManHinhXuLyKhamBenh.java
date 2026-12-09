@@ -96,6 +96,8 @@ public class ManHinhXuLyKhamBenh extends JPanel {
     private JTextArea txtSymptom, txtDiagnosis, txtNote;
     private ManHinhSoDoRangChuan toothSource;
     private ManHinhSoDoRangChuan.DuLieuRang selectedTooth;
+    private final java.util.LinkedHashMap<Integer, ManHinhSoDoRangChuan.DuLieuRang> selectedTeeth = new java.util.LinkedHashMap<>();
+    private boolean clinicalToothSelectionTouched;
 
     private JLabel lblToothHeaderCode;
     private JLabel lblToothHeaderName;
@@ -1012,7 +1014,7 @@ public class ManHinhXuLyKhamBenh extends JPanel {
         g.gridx = 0;
         g.weightx = 0.30;
         toothSource = new ManHinhSoDoRangChuan();
-        content.add(toothSource.createClinicalChartCard(this::onToothSelected), g);
+        content.add(toothSource.createClinicalChartCard(this::onToothSelected, this::onAllTeethSelected), g);
 
         g.gridx = 1;
         g.weightx = 0.30;
@@ -1328,19 +1330,19 @@ public class ManHinhXuLyKhamBenh extends JPanel {
         header.add(indicationActions, BorderLayout.EAST);
         indicationPanel.add(header, BorderLayout.NORTH);
 
-        String[] indicationColumns = {"STT", "Dịch vụ / Chỉ định", "Số lượng", "Đơn vị", "Ghi chú", "Xóa", "Mã chỉ định"};
+        String[] indicationColumns = {"STT", "Dịch vụ / Chỉ định", "Răng áp dụng", "Số lượng", "Đơn vị", "Ghi chú", "Xóa", "Mã chỉ định"};
         indicationModel = new DefaultTableModel(indicationColumns, 0) {
-            @Override public boolean isCellEditable(int row, int column) { return column == 5; }
+            @Override public boolean isCellEditable(int row, int column) { return column == 6; }
         };
 
         tblIndication = new JTable(indicationModel);
         styleTable(tblIndication);
-        tblIndication.removeColumn(tblIndication.getColumnModel().getColumn(6));
+        tblIndication.removeColumn(tblIndication.getColumnModel().getColumn(7));
 
-        tblIndication.getColumnModel().getColumn(5).setCellRenderer(new BoVeThaoTac("Xóa"));
-        tblIndication.getColumnModel().getColumn(5).setCellEditor(new BoSuaThaoTac(tblIndication, row -> {
+        tblIndication.getColumnModel().getColumn(6).setCellRenderer(new BoVeThaoTac("Xóa"));
+        tblIndication.getColumnModel().getColumn(6).setCellEditor(new BoSuaThaoTac(tblIndication, row -> {
             if (row >= 0 && row < indicationModel.getRowCount()) {
-                int maChiDinh = ((Number) indicationModel.getValueAt(row, 6)).intValue();
+                int maChiDinh = ((Number) indicationModel.getValueAt(row, 7)).intValue();
                 if (maChiDinh > 0) {
                     try {
                         new ChiTietChiDinhDAO().delete(maChiDinh);
@@ -1537,7 +1539,7 @@ public class ManHinhXuLyKhamBenh extends JPanel {
                 }
             }
 
-            String sqlCD = "SELECT ctd.maChiDinh, ctd.maDichVu, dv.tenDichVu, ctd.soLuong, ctd.donVi, ctd.ghiChu " +
+            String sqlCD = "SELECT ctd.maChiDinh, ctd.maDichVu, dv.tenDichVu, ctd.maRang, ctd.soLuong, ctd.donVi, ctd.ghiChu " +
                     "FROM ChiTietChiDinh ctd " +
                     "LEFT JOIN DichVu dv ON ctd.maDichVu = dv.maDichVu " +
                     "WHERE ctd.maBenhAn = ?";
@@ -1550,6 +1552,7 @@ public class ManHinhXuLyKhamBenh extends JPanel {
                         indicationModel.addRow(new Object[]{
                                 stt++,
                                 tenDV != null ? tenDV : rs.getString("maDichVu"),
+                                rs.getObject("maRang") == null ? "Toàn hàm" : "Răng " + rs.getInt("maRang"),
                                 rs.getInt("soLuong"),
                                 rs.getString("donVi"),
                                 rs.getString("ghiChu"),
@@ -1564,6 +1567,19 @@ public class ManHinhXuLyKhamBenh extends JPanel {
         }
     }
 
+    private List<Integer> loadExaminedToothCodes(String maBenhAn) {
+        List<Integer> codes = new ArrayList<>();
+        if (maBenhAn == null || maBenhAn.trim().isEmpty() || "--".equals(maBenhAn) || examinedModel == null) return codes;
+        for (int row = 0; row < examinedModel.getRowCount(); row++) {
+            Object value = examinedModel.getValueAt(row, 0);
+            if (value instanceof Number) {
+                int code = ((Number) value).intValue();
+                if (!codes.contains(code)) codes.add(code);
+            }
+        }
+        return codes;
+    }
+
     private void saveExaminedTooth() {
         String maLichHen = lblPatientCode != null ? lblPatientCode.getText().trim() : "";
         if (maLichHen.equals("--") || maLichHen.isEmpty()) {
@@ -1571,7 +1587,13 @@ public class ManHinhXuLyKhamBenh extends JPanel {
             return;
         }
 
-        Integer code = selectedTooth == null ? null : selectedTooth.code;
+        if (clinicalToothSelectionTouched && selectedTeeth.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Bạn đã bỏ chọn hết răng. Hãy chọn ít nhất một răng trước khi lưu.", "Chưa chọn răng", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        java.util.List<Integer> toothCodes = selectedTeeth.isEmpty()
+                ? java.util.Collections.singletonList(selectedTooth == null ? null : selectedTooth.code)
+                : new java.util.ArrayList<>(selectedTeeth.keySet());
         String tinhTrang = cboCondition != null && cboCondition.getSelectedItem() != null ? cboCondition.getSelectedItem().toString() : "";
         String mucDo = cboSeverity != null && cboSeverity.getSelectedItem() != null ? cboSeverity.getSelectedItem().toString() : "";
         String trieuChung = txtSymptom != null ? txtSymptom.getText().trim() : "";
@@ -1581,6 +1603,7 @@ public class ManHinhXuLyKhamBenh extends JPanel {
         try (Connection conn = DBConnection.getConnection()) {
             ensureHoSoBenhAnExists(maLichHen, maLichHen);
 
+            for (Integer code : toothCodes) {
             String checkSql = "SELECT COUNT(*) FROM ChiTietKhamRang WHERE maBenhAn = ? AND (maRang = ? OR (maRang IS NULL AND ? IS NULL))";
             try (PreparedStatement psCheck = conn.prepareStatement(checkSql)) {
                 psCheck.setString(1, maLichHen);
@@ -1625,6 +1648,7 @@ public class ManHinhXuLyKhamBenh extends JPanel {
                         }
                     }
                 }
+            }
             }
         } catch (Exception ex) {
             ex.printStackTrace();
@@ -1706,6 +1730,9 @@ public class ManHinhXuLyKhamBenh extends JPanel {
 
     private void onToothSelected(ManHinhSoDoRangChuan.DuLieuRang tooth) {
         if (tooth == null) return;
+        clinicalToothSelectionTouched = true;
+        if (selectedTeeth.containsKey(tooth.code)) selectedTeeth.remove(tooth.code);
+        else selectedTeeth.put(tooth.code, tooth);
         selectedTooth = tooth;
         if (lblToothCode != null) lblToothCode.setText(String.valueOf(tooth.code));
         if (lblToothName != null) lblToothName.setText(tooth.name);
@@ -1724,6 +1751,17 @@ public class ManHinhXuLyKhamBenh extends JPanel {
         if (txtNote != null) txtNote.setText("");
     }
 
+    private void onAllTeethSelected(List<ManHinhSoDoRangChuan.DuLieuRang> teeth) {
+        clinicalToothSelectionTouched = true;
+        selectedTeeth.clear();
+        for (ManHinhSoDoRangChuan.DuLieuRang tooth : teeth) selectedTeeth.put(tooth.code, tooth);
+        selectedTooth = teeth.isEmpty() ? null : teeth.get(0);
+        if (lblToothCode != null) lblToothCode.setText(teeth.size() > 1 ? teeth.size() + " răng" : (selectedTooth == null ? "--" : String.valueOf(selectedTooth.code)));
+        if (lblToothName != null) lblToothName.setText(teeth.size() > 1 ? "Đang chọn nhiều răng" : (selectedTooth == null ? "Chưa chọn răng" : selectedTooth.name));
+        if (lblToothHeaderCode != null) lblToothHeaderCode.setText(teeth.size() > 1 ? teeth.size() + " răng" : (selectedTooth == null ? "--" : String.valueOf(selectedTooth.code)));
+        if (lblToothHeaderName != null) lblToothHeaderName.setText(teeth.size() > 1 ? "Đang chọn nhiều răng" : (selectedTooth == null ? "Chưa chọn răng" : selectedTooth.name));
+    }
+
     private void addIndication() {
         Color PINK_BG = new Color(255, 240, 245);
         Color LIGHT_BLUE = new Color(231, 241, 255);
@@ -1736,7 +1774,7 @@ public class ManHinhXuLyKhamBenh extends JPanel {
         );
 
         dialog.setUndecorated(true);
-        dialog.setSize(620, 480);
+        dialog.setSize(620, 530);
         dialog.setLocationRelativeTo(this);
         dialog.setLayout(new BorderLayout());
 
@@ -1778,6 +1816,19 @@ public class ManHinhXuLyKhamBenh extends JPanel {
         JComboBox<ServiceComboItem> cboService = new JComboBox<>();
         styleComboDialog(cboService);
 
+        JComboBox<ToothChoice> cboTooth = new JComboBox<>();
+        styleComboDialog(cboTooth);
+        cboTooth.addItem(new ToothChoice("-- Chọn răng đã khám --", java.util.Collections.emptyList()));
+        List<Integer> examinedToothCodes = loadExaminedToothCodes(lblPatientCode == null ? "" : lblPatientCode.getText().trim());
+        if (examinedToothCodes.size() > 1) {
+            cboTooth.addItem(new ToothChoice("Tất cả răng đã khám (" + examinedToothCodes.size() + ")", examinedToothCodes));
+        }
+        for (Integer code : examinedToothCodes) {
+            String toothName = ChiTietKhamRangDAO.loadTeethFromDatabase(code);
+            cboTooth.addItem(new ToothChoice("Răng " + code + (toothName == null ? "" : " - " + toothName),
+                    java.util.Collections.singletonList(code)));
+        }
+
         JTextField txtUnit = createIndicationField();
         txtUnit.setEditable(false);
         txtUnit.setBackground(LIGHT_BLUE);
@@ -1809,6 +1860,9 @@ public class ManHinhXuLyKhamBenh extends JPanel {
             if (selected != null) {
                 txtMaDV.setText(selected.maDV);
                 txtUnit.setText(selected.donVi);
+                boolean wholeMouth = isTeethCleaningService(selected);
+                boolean toothUnit = selected.donVi != null && selected.donVi.trim().equalsIgnoreCase("răng");
+                cboTooth.setEnabled(!wholeMouth || toothUnit);
             }
         });
 
@@ -1834,9 +1888,10 @@ public class ManHinhXuLyKhamBenh extends JPanel {
         addIndicationRow(form, 0, "▥", "Mã chỉ định :", txtMaDV);
         addIndicationRow(form, 1, "♧", "Loại điều trị :", cboLoaiDieuTri);
         addIndicationRow(form, 2, "🦷", "Tên dịch vụ :", cboService);
-        addIndicationRow(form, 3, "▱", "Số lượng :", txtQuantity);
-        addIndicationRow(form, 4, "≡", "Đơn vị :", txtUnit);
-        addIndicationRow(form, 5, "✎", "Ghi chú :", noteScroll);
+        addIndicationRow(form, 3, "🦷", "Răng đã khám :", cboTooth);
+        addIndicationRow(form, 4, "▱", "Số lượng :", txtQuantity);
+        addIndicationRow(form, 5, "≡", "Đơn vị :", txtUnit);
+        addIndicationRow(form, 6, "✎", "Ghi chú :", noteScroll);
 
         JPanel footer = new JPanel(new FlowLayout(FlowLayout.CENTER, 16, 10));
         footer.setBackground(PINK_BG);
@@ -1865,43 +1920,65 @@ public class ManHinhXuLyKhamBenh extends JPanel {
 
             String soLuong = txtQuantity.getText().trim();
             String ghiChu = txtDescription.getText().trim();
-            int indicationId = 0;
-
             try {
                 int quantity = Integer.parseInt(soLuong);
                 if (quantity <= 0) throw new NumberFormatException();
 
                 String maLichHen = lblPatientCode != null ? lblPatientCode.getText().trim() : "";
+                String serviceName = selected.tenDV.toLowerCase(java.util.Locale.ROOT);
+                boolean wholeMouth = isTeethCleaningService(selected) || serviceName.contains("lấy cao răng")
+                        || serviceName.contains("tẩy trắng răng") || serviceName.contains("trắng răng");
+                ToothChoice toothChoice = (ToothChoice) cboTooth.getSelectedItem();
+                boolean toothUnit = selected.donVi != null && selected.donVi.trim().equalsIgnoreCase("răng");
+                boolean toothRequired = !wholeMouth || toothUnit;
+                if (toothRequired && (toothChoice == null || toothChoice.codes.isEmpty())) {
+                    JOptionPane.showMessageDialog(dialog, "Vui lòng chọn răng từ bảng Răng đã khám cho dịch vụ này.", "Chưa chọn răng", JOptionPane.WARNING_MESSAGE);
+                    return;
+                }
+                boolean globalService = wholeMouth && !toothUnit;
+                java.util.List<Integer> codes = globalService
+                        ? java.util.Collections.singletonList(null) : new java.util.ArrayList<>(toothChoice.codes);
                 if (!maLichHen.equals("--") && !maLichHen.isEmpty()) {
                     ensureHoSoBenhAnExists(maLichHen, maLichHen);
 
                     ChiTietChiDinhDAO chiDinhDAO = new ChiTietChiDinhDAO();
-                    ChiTietChiDinh ctd = new ChiTietChiDinh();
-                    ctd.setMaBenhAn(new models.entity.HoSoBenhAn(maLichHen));
-                    ctd.setMaDichVu(new models.entity.DichVu(selected.maDV));
-                    if (selectedTooth != null && !isTeethCleaningService(selected)) {
-                        ctd.setMaRang(selectedTooth.code);
+                    for (Integer toothCode : codes) {
+                        ChiTietChiDinh ctd = new ChiTietChiDinh();
+                        ctd.setMaBenhAn(new models.entity.HoSoBenhAn(maLichHen));
+                        ctd.setMaDichVu(new models.entity.DichVu(selected.maDV));
+                        if (toothCode != null) ctd.setMaRang(toothCode);
+                        ctd.setSoLuong(globalService ? 1 : quantity);
+                        ctd.setDonVi(selected.donVi);
+                        ctd.setGhiChu(ghiChu);
+                        if (!chiDinhDAO.insert(ctd)) throw new SQLException("Không lưu được chỉ định dịch vụ.");
+                        indicationModel.addRow(new Object[]{
+                                indicationModel.getRowCount() + 1,
+                                selected.tenDV,
+                                toothCode == null ? "Toàn hàm" : "Răng " + toothCode,
+                                globalService ? 1 : quantity,
+                                selected.donVi,
+                                ghiChu,
+                                "Xóa",
+                                ctd.getMaChiDinh()
+                        });
                     }
-                    ctd.setSoLuong(quantity);
-                    ctd.setDonVi(selected.donVi);
-                    ctd.setGhiChu(ghiChu);
-                    if (!chiDinhDAO.insert(ctd)) throw new SQLException("Không lưu được chỉ định dịch vụ.");
-                    indicationId = ctd.getMaChiDinh();
-                }
-
-                if (indicationModel != null) {
+                } else if (indicationModel != null) {
+                    for (Integer toothCode : codes) {
                     indicationModel.addRow(new Object[]{
                             indicationModel.getRowCount() + 1,
                             selected.tenDV,
-                            quantity,
+                            toothCode == null ? "Toàn hàm" : "Răng " + toothCode,
+                            globalService ? 1 : quantity,
                             selected.donVi,
                             ghiChu,
                             "Xóa",
-                            indicationId
+                            0
                     });
+                    }
                 }
-                final int savedIndicationId = indicationId;
                 dialog.dispose();
+                int lastRow = indicationModel.getRowCount() - 1;
+                int savedIndicationId = lastRow < 0 ? 0 : ((Number) indicationModel.getValueAt(lastRow, 7)).intValue();
                 if (savedIndicationId > 0) SwingUtilities.invokeLater(() -> showMaterialUsageDialog(savedIndicationId));
             } catch (NumberFormatException ex) {
                 JOptionPane.showMessageDialog(dialog, "Số lượng phải là số nguyên dương!");
@@ -2025,7 +2102,7 @@ public class ManHinhXuLyKhamBenh extends JPanel {
             return;
         }
         int modelRow = tblIndication.convertRowIndexToModel(selectedRow);
-        Object value = indicationModel.getValueAt(modelRow, 6);
+        Object value = indicationModel.getValueAt(modelRow, 7);
         if (!(value instanceof Number) || ((Number) value).intValue() <= 0) {
             JOptionPane.showMessageDialog(this, "Chỉ định này chưa được lưu nên chưa thể gắn vật tư.",
                     "Chỉ định chưa lưu", JOptionPane.INFORMATION_MESSAGE);
@@ -2088,6 +2165,18 @@ public class ManHinhXuLyKhamBenh extends JPanel {
         public String toString() {
             return tenDV != null ? tenDV : maDV;
         }
+    }
+
+    private static class ToothChoice {
+        private final String label;
+        private final List<Integer> codes;
+
+        private ToothChoice(String label, List<Integer> codes) {
+            this.label = label;
+            this.codes = codes;
+        }
+
+        @Override public String toString() { return label; }
     }
 
     private JTextField createIndicationField() {
@@ -2165,6 +2254,9 @@ public class ManHinhXuLyKhamBenh extends JPanel {
         if (examinedModel != null) examinedModel.setRowCount(0);
         if (indicationModel != null) indicationModel.setRowCount(0);
         selectedTooth = null;
+        selectedTeeth.clear();
+        clinicalToothSelectionTouched = false;
+        if (toothSource != null) toothSource.setSelectedToothCodes(java.util.Collections.emptySet());
 
         String maLichHen = lblPatientCode.getText().trim();
         if (!maLichHen.equals("--") && !maLichHen.isEmpty()) {
@@ -2467,7 +2559,7 @@ public class ManHinhXuLyKhamBenh extends JPanel {
         JLabel lblTitle = createTitle("Tình trạng răng & chỉ định");
         card.add(lblTitle, BorderLayout.NORTH);
 
-        String[] columns = {"Chọn", "Răng", "Tình trạng", "Chẩn đoán", "Dịch vụ chỉ định"};
+        String[] columns = {"Chọn", "Răng", "Tình trạng", "Chẩn đoán", "Dịch vụ chỉ định", "Số lượng", "Đơn giá"};
         planToothModel = new DefaultTableModel(columns, 0) {
             @Override public boolean isCellEditable(int row, int column) { return column == 0; }
             @Override public Class<?> getColumnClass(int column) { return column == 0 ? Boolean.class : String.class; }
@@ -2475,11 +2567,6 @@ public class ManHinhXuLyKhamBenh extends JPanel {
 
         JTable table = new JTable(planToothModel);
         styleTable(table);
-        planToothModel.addTableModelListener(e -> {
-            if (e.getColumn() == 0) {
-                syncToothToPlanServiceTable();
-            }
-        });
 
         card.add(new JScrollPane(table), BorderLayout.CENTER);
         return card;
@@ -2830,7 +2917,18 @@ public class ManHinhXuLyKhamBenh extends JPanel {
         JComboBox<ServiceComboItem> cboServices = new JComboBox<>();
         styleComboDialog(cboServices);
 
-        JTextField txtTooth = createIndicationField();
+        JComboBox<ToothChoice> cboPlanTooth = new JComboBox<>();
+        styleComboDialog(cboPlanTooth);
+        cboPlanTooth.addItem(new ToothChoice("-- Chọn răng đã khám --", java.util.Collections.emptyList()));
+        List<Integer> planExaminedToothCodes = loadExaminedToothCodes(currentSelectedMaLichHen);
+        if (planExaminedToothCodes.size() > 1) {
+            cboPlanTooth.addItem(new ToothChoice("Tất cả răng đã khám (" + planExaminedToothCodes.size() + ")", planExaminedToothCodes));
+        }
+        for (Integer code : planExaminedToothCodes) {
+            String toothName = ChiTietKhamRangDAO.loadTeethFromDatabase(code);
+            cboPlanTooth.addItem(new ToothChoice("Răng " + code + (toothName == null ? "" : " - " + toothName),
+                    java.util.Collections.singletonList(code)));
+        }
         JTextField txtQuantity = createIndicationField();
         txtQuantity.setText("1");
 
@@ -2869,9 +2967,9 @@ public class ManHinhXuLyKhamBenh extends JPanel {
 
         cboServices.addActionListener(e -> {
             ServiceComboItem selected = (ServiceComboItem) cboServices.getSelectedItem();
-            boolean teethCleaning = isTeethCleaningService(selected);
-            txtTooth.setEnabled(!teethCleaning);
-            if (teethCleaning) txtTooth.setText("");
+            boolean wholeMouth = isTeethCleaningService(selected);
+            boolean toothUnit = selected != null && selected.donVi != null && selected.donVi.trim().equalsIgnoreCase("răng");
+            cboPlanTooth.setEnabled(!wholeMouth || toothUnit);
         });
 
         if (cboLoaiDieuTri.getItemCount() > 0) {
@@ -2880,7 +2978,7 @@ public class ManHinhXuLyKhamBenh extends JPanel {
 
         addIndicationRow(form, 0, "♧", "Loại điều trị :", cboLoaiDieuTri);
         addIndicationRow(form, 1, "🦷", "Tên dịch vụ :", cboServices);
-        addIndicationRow(form, 2, "🦷", "Răng / vị trí :", txtTooth);
+        addIndicationRow(form, 2, "🦷", "Răng đã khám :", cboPlanTooth);
         addIndicationRow(form, 3, "▱", "Số lượng :", txtQuantity);
         addIndicationRow(form, 4, "✎", "Ghi chú :", noteScroll);
 
@@ -2919,43 +3017,42 @@ public class ManHinhXuLyKhamBenh extends JPanel {
                 return;
             }
 
-            double subTotal = qty * selected.donGia;
-            String rangStr = isTeethCleaningService(selected) ? "" : txtTooth.getText().trim();
-
+            boolean wholeMouth = isTeethCleaningService(selected);
+            boolean toothUnit = selected.donVi != null && selected.donVi.trim().equalsIgnoreCase("răng");
+            boolean globalService = wholeMouth && !toothUnit;
+            ToothChoice toothChoice = (ToothChoice) cboPlanTooth.getSelectedItem();
+            if (!globalService && (toothChoice == null || toothChoice.codes.isEmpty())) {
+                JOptionPane.showMessageDialog(dialog, "Vui lòng chọn răng đã khám cho dịch vụ này.", "Chưa chọn răng", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+            List<Integer> toothCodes = globalService ? java.util.Collections.singletonList(null) : toothChoice.codes;
             if (currentSelectedMaLichHen == null || currentSelectedMaLichHen.trim().isEmpty()) {
                 JOptionPane.showMessageDialog(dialog, "Hãy chọn phiếu khám trước khi thêm dịch vụ vào kế hoạch.");
                 return;
             }
-            int savedIndicationId;
+            int savedIndicationId = 0;
             try {
                 ensureHoSoBenhAnExists(currentSelectedMaLichHen, currentSelectedMaLichHen);
-                ChiTietChiDinh ctd = new ChiTietChiDinh();
-                ctd.setMaBenhAn(new models.entity.HoSoBenhAn(currentSelectedMaLichHen));
-                ctd.setMaDichVu(new models.entity.DichVu(selected.maDV));
-                ctd.setMaRang(rangStr.isEmpty() ? null : Integer.valueOf(rangStr));
-                ctd.setSoLuong(qty);
-                ctd.setDonVi(selected.donVi);
-                ctd.setGhiChu(txtDescription.getText().trim());
-                if (!new ChiTietChiDinhDAO().insert(ctd)) throw new SQLException("Không lưu được chỉ định dịch vụ.");
-                savedIndicationId = ctd.getMaChiDinh();
+                for (Integer toothCode : toothCodes) {
+                    ChiTietChiDinh ctd = new ChiTietChiDinh();
+                    ctd.setMaBenhAn(new models.entity.HoSoBenhAn(currentSelectedMaLichHen));
+                    ctd.setMaDichVu(new models.entity.DichVu(selected.maDV));
+                    if (toothCode != null) ctd.setMaRang(toothCode);
+                    ctd.setSoLuong(globalService ? 1 : qty);
+                    ctd.setDonVi(selected.donVi);
+                    ctd.setGhiChu(txtDescription.getText().trim());
+                    if (!new ChiTietChiDinhDAO().insert(ctd)) throw new SQLException("Không lưu được chỉ định dịch vụ.");
+                    savedIndicationId = ctd.getMaChiDinh();
+                }
             } catch (Exception ex) {
                 JOptionPane.showMessageDialog(dialog, "Không thể lưu dịch vụ vào bệnh án: " + ex.getMessage(), "Lỗi", JOptionPane.ERROR_MESSAGE);
                 return;
             }
 
-            if (planServiceModel != null) {
-                planServiceModel.addRow(new Object[]{
-                        selected.tenDV,
-                        rangStr.isEmpty() ? "--" : "Răng " + rangStr,
-                        qty,
-                        selected.donGia,
-                        subTotal,
-                        LocalDate.now().toString()
-                });
-                updatePlanTotalsFromServiceTable();
-            }
+            loadTreatmentPlanData(currentSelectedMaLichHen);
             dialog.dispose();
-            SwingUtilities.invokeLater(() -> showMaterialUsageDialog(savedIndicationId));
+            final int materialIndicationId = savedIndicationId;
+            SwingUtilities.invokeLater(() -> showMaterialUsageDialog(materialIndicationId));
         });
 
         root.add(header, BorderLayout.NORTH);
@@ -2969,11 +3066,14 @@ public class ManHinhXuLyKhamBenh extends JPanel {
     private static boolean isTeethCleaningService(ServiceComboItem service) {
         if (service == null || service.tenDV == null) return false;
         String name = service.tenDV.toLowerCase(java.util.Locale.ROOT);
-        return name.contains("cao răng") || name.contains("cạo vôi răng");
+        return name.contains("cao răng") || name.contains("cạo vôi răng") || name.contains("trắng răng");
     }
 
     private void loadTreatmentPlanData(String maBenhAn) {
         if (maBenhAn == null || maBenhAn.equals("--") || maBenhAn.isEmpty()) return;
+
+        // Nạp đúng danh sách răng đã khám của bệnh án hiện tại để combobox ở hộp thoại dịch vụ dùng cùng nguồn.
+        loadExistingExaminationData(maBenhAn);
 
         try (Connection conn = DBConnection.getConnection()) {
             String sqlInfo =
@@ -3022,7 +3122,7 @@ public class ManHinhXuLyKhamBenh extends JPanel {
                                 maRang > 0 ? "Răng " + maRang : "Chung / Không gắn răng",
                                 tinhTrang != null && !tinhTrang.isEmpty() ? tinhTrang : "Chưa cập nhật tình trạng",
                                 chanDoan != null && !chanDoan.isEmpty() ? chanDoan : "Chưa có chẩn đoán",
-                                tenDichVu != null ? tenDichVu : "--"
+                                tenDichVu != null ? tenDichVu : "--", quantity, unitPrice
                         });
                         if (planServiceModel != null) planServiceModel.addRow(new Object[]{
                                 tenDichVu != null ? tenDichVu : "--",
@@ -3043,7 +3143,7 @@ public class ManHinhXuLyKhamBenh extends JPanel {
                                             "Răng " + rsFB.getInt("maRang"),
                                             rsFB.getString("tinhTrang") != null ? rsFB.getString("tinhTrang") : "Chưa cập nhật",
                                             rsFB.getString("chanDoan") != null ? rsFB.getString("chanDoan") : "Chưa có",
-                                            "Khám tổng quát"
+                                            "Khám tổng quát", 1, 0d
                                     });
                                 }
                             }
@@ -3057,43 +3157,6 @@ public class ManHinhXuLyKhamBenh extends JPanel {
         } catch (Exception e) {
             e.printStackTrace();
         }
-    }
-
-    private void syncToothToPlanServiceTable() {
-        if (planServiceModel != null) planServiceModel.setRowCount(0);
-        double totalCost = 0;
-        int serviceCount = 0;
-
-        for (int i = 0; i < planToothModel.getRowCount(); i++) {
-            Boolean isChecked = (Boolean) planToothModel.getValueAt(i, 0);
-            if (isChecked != null && isChecked) {
-                serviceCount++;
-                String rang = (String) planToothModel.getValueAt(i, 1);
-                String serviceName = (String) planToothModel.getValueAt(i, 4);
-
-                double donGia = getPriceByServiceName(serviceName);
-                double thanhTien = donGia * 1;
-                totalCost += thanhTien;
-
-                planServiceModel.addRow(new Object[]{
-                        serviceName,
-                        rang,
-                        1,
-                        donGia,
-                        thanhTien,
-                        LocalDate.now().toString()
-                });
-            }
-        }
-
-        if (serviceCount > 0) {
-            if (lblPlanTongChiPhi != null) lblPlanTongChiPhi.setText(String.format("%,.0f đ", totalCost));
-            if (lblPlanBottomCost != null) lblPlanBottomCost.setText(String.format("Tổng chi phí: %,.0f đ", totalCost));
-        } else {
-            if (lblPlanTongChiPhi != null) lblPlanTongChiPhi.setText("--");
-            if (lblPlanBottomCost != null) lblPlanBottomCost.setText("Tổng chi phí: --");
-        }
-        if (lblPlanTongDichVu != null) lblPlanTongDichVu.setText(String.valueOf(serviceCount));
     }
 
     private void updatePlanTotalsFromServiceTable() {

@@ -13,7 +13,9 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.geom.Point2D;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 
 import java.util.function.Consumer;
@@ -60,9 +62,13 @@ public class ManHinhSoDoRangChuan extends JPanel {
 
     private ManHinhAnhRang imagePanel;
     private DuLieuRang selectedTooth;
+    private final Set<Integer> selectedToothCodes = new LinkedHashSet<>();
 
     // Nhận dữ liệu răng được chọn từ màn hình khác
     private Consumer<DuLieuRang> toothSelectionListener;
+    private Consumer<List<DuLieuRang>> bulkSelectionListener;
+    private boolean clinicalSelectionMode;
+    private JButton btnSelectAllTeeth;
 
     // ================= CONSTRUCTOR =================
     public ManHinhSoDoRangChuan() {
@@ -575,7 +581,18 @@ public class ManHinhSoDoRangChuan extends JPanel {
         standard.setForeground(BLUE);
 
         header.add(title, BorderLayout.WEST);
-        header.add(standard, BorderLayout.EAST);
+        JPanel headerActions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        headerActions.setOpaque(false);
+        headerActions.add(standard);
+        if (clinicalSelectionMode) {
+            btnSelectAllTeeth = new JButton("Chọn tất cả");
+            btnSelectAllTeeth.setFont(new Font("Segoe UI", Font.BOLD, 11));
+            btnSelectAllTeeth.setFocusPainted(false);
+            btnSelectAllTeeth.setMargin(new Insets(3, 8, 3, 8));
+            btnSelectAllTeeth.addActionListener(e -> setAllClinicalTeethSelected(selectedToothCodes.size() != teeth.size()));
+            headerActions.add(btnSelectAllTeeth);
+        }
+        header.add(headerActions, BorderLayout.EAST);
 
         card.add(header, BorderLayout.NORTH);
 
@@ -667,10 +684,13 @@ public class ManHinhSoDoRangChuan extends JPanel {
                 );
             }
 
-            // Vẽ vòng tròn tại răng được chọn
-            if (selectedTooth != null && imgW > 0 && imgH > 0) {
-                Point2D p = getApproximateToothPoint(selectedTooth.code);
-
+            // Vẽ vòng tròn tại từng răng được chọn trong màn hình khám.
+            Set<Integer> codesToMark = clinicalSelectionMode
+                    ? selectedToothCodes
+                    : (selectedTooth == null ? java.util.Collections.emptySet() : java.util.Collections.singleton(selectedTooth.code));
+            if (imgW > 0 && imgH > 0) {
+                for (Integer code : codesToMark) {
+                Point2D p = getApproximateToothPoint(code);
                 if (p != null) {
                     int x = imgX + (int) (p.getX() * imgW);
                     int y = imgY + (int) (p.getY() * imgH);
@@ -678,6 +698,7 @@ public class ManHinhSoDoRangChuan extends JPanel {
                     g2.setColor(BLUE);
                     g2.setStroke(new BasicStroke(2.5f));
                     g2.drawOval(x - 12, y - 12, 24, 24);
+                }
                 }
             }
 
@@ -755,7 +776,13 @@ public class ManHinhSoDoRangChuan extends JPanel {
 
     // ================= DÙNG SƠ ĐỒ TRONG KHÁM BỆNH =================
     public JPanel createClinicalChartCard(Consumer<DuLieuRang> listener) {
+        return createClinicalChartCard(listener, null);
+    }
+
+    public JPanel createClinicalChartCard(Consumer<DuLieuRang> listener, Consumer<List<DuLieuRang>> bulkListener) {
+        this.clinicalSelectionMode = true;
         this.toothSelectionListener = listener;
+        this.bulkSelectionListener = bulkListener;
         return createChartCard();
 
 
@@ -1036,7 +1063,7 @@ public class ManHinhSoDoRangChuan extends JPanel {
         card.add(bottom, BorderLayout.SOUTH);
 
         toothTable.getSelectionModel().addListSelectionListener(e -> {
-            if (e.getValueIsAdjusting()) return;
+            if (e.getValueIsAdjusting() || clinicalSelectionMode) return;
 
             int viewRow = toothTable.getSelectedRow();
             if (viewRow < 0) return;
@@ -1050,6 +1077,16 @@ public class ManHinhSoDoRangChuan extends JPanel {
                 selectTooth(tooth);
             }
         });
+        toothTable.addMouseListener(new MouseAdapter() {
+            @Override public void mouseClicked(MouseEvent e) {
+                if (!clinicalSelectionMode || e.getClickCount() != 1) return;
+                int viewRow = toothTable.rowAtPoint(e.getPoint());
+                if (viewRow < 0) return;
+                int modelRow = toothTable.convertRowIndexToModel(viewRow);
+                DuLieuRang tooth = findTooth(Integer.parseInt(tableModel.getValueAt(modelRow, 0).toString()));
+                if (tooth != null) selectTooth(tooth);
+            }
+        });
 
         tableModel.addTableModelListener(e -> {
             rowCount.setText("Hiển thị " + tableModel.getRowCount() + "/" + teeth.size() + " răng");
@@ -1060,6 +1097,10 @@ public class ManHinhSoDoRangChuan extends JPanel {
 
     // ================= SELECT TOOTH =================
     private void selectTooth(DuLieuRang tooth) {
+        if (clinicalSelectionMode && tooth != null) {
+            if (!selectedToothCodes.add(tooth.code)) selectedToothCodes.remove(tooth.code);
+            if (btnSelectAllTeeth != null) btnSelectAllTeeth.setText(selectedToothCodes.size() == teeth.size() ? "Bỏ chọn tất cả" : "Chọn tất cả");
+        }
         selectedTooth = tooth;
 
         if (tooth == null) {
@@ -1106,9 +1147,14 @@ public class ManHinhSoDoRangChuan extends JPanel {
                     : "Chưa có mô tả chi tiết."
             );
 
-            lblSelected.setText("Đang chọn răng " + tooth.code + " - " + tooth.name);
+            if (clinicalSelectionMode) {
+                lblSelected.setText((selectedToothCodes.contains(tooth.code) ? "Đã chọn " : "Đã bỏ chọn ")
+                        + "răng " + tooth.code + " · đang chọn " + selectedToothCodes.size() + " răng");
+            } else {
+                lblSelected.setText("Đang chọn răng " + tooth.code + " - " + tooth.name);
+            }
 
-            if (tableModel != null && toothTable != null) {
+            if (!clinicalSelectionMode && tableModel != null && toothTable != null) {
                 for (int i = 0; i < tableModel.getRowCount(); i++) {
                     int code = Integer.parseInt(tableModel.getValueAt(i, 0).toString());
                     if (code == tooth.code) {
@@ -1173,8 +1219,34 @@ public class ManHinhSoDoRangChuan extends JPanel {
             });
         }
 
-        if (selectedTooth != null && !isToothVisible(selectedTooth.code)) {
+        if (!clinicalSelectionMode && selectedTooth != null && !isToothVisible(selectedTooth.code)) {
             selectTooth(null);
+        }
+    }
+
+    public List<DuLieuRang> getAllTeeth() {
+        return new ArrayList<>(teeth);
+    }
+
+    public void setSelectedToothCodes(Set<Integer> codes) {
+        selectedToothCodes.clear();
+        if (codes != null) selectedToothCodes.addAll(codes);
+        selectedTooth = selectedToothCodes.isEmpty() ? null : findTooth(selectedToothCodes.iterator().next());
+        if (btnSelectAllTeeth != null) btnSelectAllTeeth.setText(selectedToothCodes.size() == teeth.size() ? "Bỏ chọn tất cả" : "Chọn tất cả");
+        if (imagePanel != null) imagePanel.repaint();
+    }
+
+    private void setAllClinicalTeethSelected(boolean selected) {
+        selectedToothCodes.clear();
+        if (selected) for (DuLieuRang tooth : teeth) selectedToothCodes.add(tooth.code);
+        selectedTooth = selectedToothCodes.isEmpty() ? null : findTooth(selectedToothCodes.iterator().next());
+        if (btnSelectAllTeeth != null) btnSelectAllTeeth.setText(selected ? "Bỏ chọn tất cả" : "Chọn tất cả");
+        if (lblSelected != null) lblSelected.setText(selected ? "Đã chọn tất cả " + selectedToothCodes.size() + " răng." : "Đã bỏ chọn tất cả các răng.");
+        if (imagePanel != null) imagePanel.repaint();
+        if (bulkSelectionListener != null) {
+            List<DuLieuRang> selectedTeeth = new ArrayList<>();
+            for (DuLieuRang tooth : teeth) if (selectedToothCodes.contains(tooth.code)) selectedTeeth.add(tooth);
+            bulkSelectionListener.accept(selectedTeeth);
         }
     }
 
