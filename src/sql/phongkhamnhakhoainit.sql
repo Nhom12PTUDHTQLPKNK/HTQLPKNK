@@ -352,6 +352,7 @@ CREATE TABLE HoSoBenhAn (
 -- 19. Bảng Kế Hoạch Điều Trị
 CREATE TABLE KeHoachDieuTri (
     maKeHoach VARCHAR(20) PRIMARY KEY,
+    maChiDinh INT NULL,
     maBenhAn VARCHAR(20),
     maNhanVien VARCHAR(20),
     maDichVu VARCHAR(20),
@@ -727,15 +728,6 @@ INSERT INTO HoSoBenhAn (maBenhAn, maKhachHang, maNhanVien, ngayKham, ketQuaKham,
 ('BA005', 'KH005', 'NV003', '2026-10-20', N'Răng nhạy cảm nhẹ', N'Răng nhạy cảm', N'Hoàn thành'),
 ('BA006', 'KH007', 'NV002', '2026-10-19', N'Cao răng mức độ nhẹ', N'Cao răng', N'Hoàn thành'),
 ('BA007', 'KH008', 'NV003', '2026-10-23', N'Viêm lợi nhẹ', N'Viêm lợi', N'Đang điều trị');
-
--- 11. KeHoachDieuTri
-INSERT INTO KeHoachDieuTri (maKeHoach, maBenhAn, maNhanVien, maDichVu, ngayLap, ghiChu, soLankham, thoiGianDuKien, tongChiPhiDuKien, trangThai) VALUES
-('KHDT001', 'BA001', 'NV002', 'DV001', '2026-10-24', N'Điều trị hoàn tất', 1, '30 phút', 200000.0, N'Hoàn thành'),
-('KHDT002', 'BA002', 'NV003', 'DV002', '2026-10-23', N'Trám răng sâu', 2, '45 phút', 350000.0, N'Đang điều trị'),
-('KHDT003', 'BA003', 'NV002', 'DV002', '2026-10-22', N'Trám răng hàm', 2, '45 phút', 350000.0, N'Đang điều trị'),
-('KHDT004', 'BA004', 'NV001', 'DV006', '2026-10-21', N'Tư vấn niềng răng', 12, '12 tháng', 25000000.0, N'Đang điều trị'),
-('KHDT005', 'BA005', 'NV003', 'DV003', '2026-10-20', N'Tẩy trắng răng', 1, '60 phút', 1500000.0, N'Hoàn thành'),
-('KHDT006', 'BA006', 'NV002', 'DV001', '2026-10-19', N'Lấy cao răng', 1, '30 phút', 200000.0, N'Hoàn thành');
 
 -- 12. DANH MỤC THUỐC GỐC (GIỮ NGUYÊN BẢN 100%)
 INSERT INTO NHOMTHUOC (MaNhomThuoc, TenNhomThuoc, MoTa) VALUES
@@ -1660,4 +1652,25 @@ IF NOT EXISTS (SELECT 1 FROM dbo.DanhMucTinhTrangRang)
     ('TTR001', N'Bình thường'), ('TTR002', N'Sâu răng'), ('TTR003', N'Viêm nướu'),
     ('TTR004', N'Mẻ răng'), ('TTR005', N'Mất răng'), ('TTR006', N'Đã điều trị'),
     ('TTR007', N'Viêm tủy'), ('TTR008', N'Mòn cổ răng'), ('TTR009', N'Răng khôn mọc lệch');
+GO
+
+-- ============================================================================
+-- GỘP TỪ FILE: migration_kehoach_chidinh.sql
+-- ============================================================================
+USE QuanLyPhongKhamNhaKhoa;
+GO
+
+IF COL_LENGTH(N'dbo.KeHoachDieuTri',N'maChiDinh') IS NULL
+    ALTER TABLE dbo.KeHoachDieuTri ADD maChiDinh INT NULL;
+GO
+
+IF OBJECT_ID(N'dbo.FK_KeHoachDieuTri_ChiTietChiDinh',N'F') IS NULL
+    ALTER TABLE dbo.KeHoachDieuTri ADD CONSTRAINT FK_KeHoachDieuTri_ChiTietChiDinh
+        FOREIGN KEY(maChiDinh) REFERENCES dbo.ChiTietChiDinh(maChiDinh) ON DELETE CASCADE;
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID(N'dbo.KeHoachDieuTri')
+               AND name=N'UX_KeHoachDieuTri_maChiDinh')
+    CREATE UNIQUE INDEX UX_KeHoachDieuTri_maChiDinh
+        ON dbo.KeHoachDieuTri(maChiDinh) WHERE maChiDinh IS NOT NULL;
 GO

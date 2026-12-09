@@ -125,6 +125,7 @@ public class init {
                         + "OR (ngayHen > CAST(GETDATE() AS DATE) AND trangThai = N'Đã xác nhận')");
                 applySqlResource(stmt, "migration_hang_thanh_vien_tich_diem.sql");
                 applySqlResource(stmt, "migration_gia_thuoc_vattu.sql");
+                applySqlResource(stmt, "migration_kehoach_chidinh.sql");
                 System.out.println(">>> Cơ sở dữ liệu đã tồn tại; giữ nguyên dữ liệu, đã cập nhật cấu trúc giá thuốc.");
                 return;
             }

@@ -2651,11 +2651,26 @@ public class ManHinhXuLyKhamBenh extends JPanel {
                 JOptionPane.showMessageDialog(this, "Không tìm thấy mã phiếu khám tương ứng!", "Lỗi", JOptionPane.ERROR_MESSAGE);
                 return;
             }
-            try (Connection conn = DBConnection.getConnection();
-                 PreparedStatement ps = conn.prepareStatement("UPDATE HoSoBenhAn SET trangThai = N'Đã lập kế hoạch', soDotDieuTri=? WHERE maBenhAn = ?")) {
-                ps.setInt(1, Math.max(1, routeStepsList.size()));
-                ps.setString(2, currentSelectedMaLichHen);
-                ps.executeUpdate();
+            if (planServiceModel == null || planServiceModel.getRowCount() == 0) {
+                JOptionPane.showMessageDialog(this, "Hãy thêm ít nhất một dịch vụ điều trị trước khi xác nhận kế hoạch.",
+                        "Chưa có dịch vụ", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+            try (Connection conn = DBConnection.getConnection()) {
+                conn.setAutoCommit(false);
+                try {
+                    try (PreparedStatement ps = conn.prepareStatement(
+                            "UPDATE HoSoBenhAn SET trangThai = N'Đã lập kế hoạch', soDotDieuTri=? WHERE maBenhAn = ?")) {
+                        ps.setInt(1, Math.max(1, routeStepsList.size()));
+                        ps.setString(2, currentSelectedMaLichHen);
+                        if (ps.executeUpdate() != 1) throw new SQLException("Không cập nhật được bệnh án.");
+                    }
+                    persistConfirmedTreatmentPlan(conn, currentSelectedMaLichHen);
+                    conn.commit();
+                } catch (SQLException ex) {
+                    conn.rollback();
+                    throw ex;
+                }
                 JOptionPane.showMessageDialog(this, "Đã xác nhận kế hoạch điều trị thành công!");
                 Window owner = SwingUtilities.getWindowAncestor(this);
                 if (owner instanceof ManHinhMenuChinh) {
@@ -2677,6 +2692,33 @@ public class ManHinhXuLyKhamBenh extends JPanel {
         content.add(statusPanel, BorderLayout.EAST);
         card.add(content, BorderLayout.CENTER);
         return card;
+    }
+
+    private void persistConfirmedTreatmentPlan(Connection conn, String maBenhAn) throws SQLException {
+        String sql = "DECLARE @base INT=(SELECT COALESCE(MAX(TRY_CONVERT(INT,SUBSTRING(maKeHoach,5,20))),0) " +
+                "FROM dbo.KeHoachDieuTri WHERE maKeHoach LIKE 'KHDT[0-9]%') " +
+                ";WITH pending AS (" +
+                "SELECT c.maChiDinh,c.maBenhAn,h.maNhanVien,c.maDichVu,c.soLuong," +
+                "CAST(c.soLuong*ISNULL(d.donGia,0)+ISNULL((SELECT SUM(vt.donGia*vt.soLuong) FROM dbo.ChiTietChiDinhVatTu vt " +
+                "WHERE vt.maChiDinh=c.maChiDinh),0) AS FLOAT) tongChiPhi," +
+                "CONCAT(CASE WHEN c.maRang IS NULL THEN N'Chung / không gắn răng' ELSE CONCAT(N'Răng ',c.maRang) END," +
+                "CASE WHEN NULLIF(c.ghiChu,N'') IS NULL THEN N'' ELSE CONCAT(N' · ',c.ghiChu) END," +
+                "CASE WHEN NULLIF(r.tinhTrang,N'') IS NULL THEN N'' ELSE CONCAT(N' · Tình trạng: ',r.tinhTrang) END," +
+                "CASE WHEN NULLIF(r.chanDoan,N'') IS NULL THEN N'' ELSE CONCAT(N' · Chẩn đoán: ',r.chanDoan) END) ghiChu," +
+                "ROW_NUMBER() OVER(ORDER BY c.maChiDinh) rn " +
+                "FROM dbo.ChiTietChiDinh c JOIN dbo.HoSoBenhAn h ON h.maBenhAn=c.maBenhAn " +
+                "JOIN dbo.DichVu d ON d.maDichVu=c.maDichVu " +
+                "LEFT JOIN dbo.ChiTietKhamRang r ON r.maBenhAn=c.maBenhAn AND r.maRang=c.maRang " +
+                "WHERE c.maBenhAn=? AND NOT EXISTS(SELECT 1 FROM dbo.KeHoachDieuTri k WHERE k.maChiDinh=c.maChiDinh)) " +
+                "INSERT INTO dbo.KeHoachDieuTri(maKeHoach,maChiDinh,maBenhAn,maNhanVien,maDichVu,ngayLap,ghiChu," +
+                "soLankham,thoiGianDuKien,tongChiPhiDuKien,trangThai) " +
+                "SELECT CONCAT('KHDT',CASE WHEN @base+rn<1000 THEN RIGHT('000'+CONVERT(VARCHAR(20),@base+rn),3) " +
+                "ELSE CONVERT(VARCHAR(20),@base+rn) END),maChiDinh,maBenhAn,maNhanVien,maDichVu,CAST(GETDATE() AS DATE),ghiChu," +
+                "soLuong,N'Chưa xác định',tongChiPhi,N'Đã lập kế hoạch' FROM pending";
+        try (PreparedStatement ps=conn.prepareStatement(sql)) {
+            ps.setString(1,maBenhAn);
+            ps.executeUpdate();
+        }
     }
 
     private static class DuLieuBuocDieuTri {
